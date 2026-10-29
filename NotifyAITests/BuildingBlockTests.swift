@@ -109,6 +109,35 @@ struct KnowledgeIndexStoreTests {
         #expect(Set(reloaded.notes.keys) == [kept.id])
     }
 
+    @Test("A loaded index reads passage texts from their own file; a new version replaces the old file")
+    func passageTextsOnDisk() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "Index-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let builder = KnowledgeIndexBuilder(embedder: SentenceEmbedder())
+        let first = builder.entry(for: IndexableNote(title: "Budget", bodyText: "Das Budget der Herbstkampagne liegt bei 12.000 Euro."))
+        let store = KnowledgeIndexStore(directory: directory)
+        await store.save(first)
+
+        let loaded = try #require(await store.load().notes[first.id])
+        #expect(loaded.passages.map(\.text) == first.passages.map(\.text))
+        #expect(loaded.passages.contains { $0.text.contains("12.000 Euro") })
+        let plist = try Data(contentsOf: directory.appending(path: "\(first.id.uuidString).plist"))
+        #expect(!plist.contains(Data("Herbstkampagne liegt".utf8)))
+
+        // The same note indexed again with other content: one texts file, the new one.
+        let second = builder.entry(for: IndexableNote(id: first.id, title: "Budget", bodyText: "Das Budget wurde auf 15.000 Euro erhöht."))
+        await store.save(second)
+        let texts = try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).filter { $0.hasSuffix(".texts") }
+        #expect(texts.count == 1)
+        #expect(try #require(await store.load().notes[first.id]).passages.contains { $0.text.contains("15.000 Euro") })
+
+        // Without its texts an entry is not loaded, so the note is indexed again.
+        for name in texts {
+            try FileManager.default.removeItem(at: directory.appending(path: name))
+        }
+        #expect(await store.load().notes.isEmpty)
+    }
+
     @Test("An index in an older format is discarded, the legacy file removed")
     func outdatedFormat() async throws {
         let locations = try StorageLocations.temporary()

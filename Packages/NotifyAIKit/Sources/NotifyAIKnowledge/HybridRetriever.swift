@@ -252,7 +252,7 @@ package struct HybridRetriever: Sendable {
             }
             let (note, passage) = passages[position]
             if !request.filters.persons.isEmpty, !personsRelaxed,
-               request.filters.persons.contains(where: { Self.text(passage.text, mentions: $0) }) {
+               request.filters.persons.contains(where: { Self.passage(passage, of: note, mentions: $0) }) {
                 score *= 1.25
             }
             if let focus = request.filters.preferredFocus, note.focus == focus {
@@ -315,7 +315,7 @@ package struct HybridRetriever: Sendable {
     func mentions(_ note: IndexedNote, anyOf persons: [String]) -> Bool {
         persons.contains { person in
             note.persons.contains { Self.name($0, matches: person) }
-                || note.passages.contains { Self.text($0.text, mentions: person) }
+                || note.passages.contains { Self.passage($0, of: note, mentions: person) }
         }
     }
 
@@ -327,10 +327,13 @@ package struct HybridRetriever: Sendable {
         return queryWords.allSatisfy { nameWords.contains($0) } || nameWords.allSatisfy { queryWords.contains($0) }
     }
 
-    static func text(_ text: String, mentions person: String) -> Bool {
-        let words = Set(TextAnalysis.normalizedWords(in: text))
-        let personWords = TextAnalysis.normalizedWords(in: person)
-        return !personWords.isEmpty && personWords.allSatisfy { words.contains($0) }
+    /// Whether a passage contains every search term of the name. Checked on the passage's
+    /// terms, so a loaded index does not read texts from disk for a person filter.
+    static func passage(_ passage: IndexedPassage, of note: IndexedNote, mentions person: String) -> Bool {
+        let terms = TextAnalysis.terms(in: person, languageCode: note.languageCode)
+        return !terms.isEmpty && terms.allSatisfy { term in
+            note.terms.id(of: term).flatMap(passage.termFrequencies.frequency(of:)) != nil
+        }
     }
 
     // MARK: - Ranking

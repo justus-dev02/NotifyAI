@@ -18,7 +18,8 @@ package protocol KnowledgeIndexPersisting: Sendable {
     func removeAll() async
 }
 
-/// Stores the search index on disk, one file per note.
+/// Stores the search index on disk, two files per note: the entry, and its passage texts
+/// (`PassageTextFile`), which a loaded index reads only for the passages it shows.
 ///
 /// Indexing a note writes only that note's file (a few KB to a few hundred KB) instead of
 /// the whole index, so the cost of an update does not grow with the number of notes.
@@ -36,6 +37,7 @@ package actor KnowledgeIndexStore: KnowledgeIndexPersisting {
     private let encoder: PropertyListEncoder = {
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
+        encoder.userInfo[.passageTextsStoredSeparately] = true
         return encoder
     }()
 
@@ -59,11 +61,17 @@ package actor KnowledgeIndexStore: KnowledgeIndexPersisting {
 
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
         let noteFiles = files.filter { $0.pathExtension == "plist" && $0 != manifestURL }
+        let directory = directory
         let notes = await withTaskGroup(of: IndexedNote?.self) { group in
             for file in noteFiles {
                 group.addTask {
-                    guard let data = try? Data(contentsOf: file) else { return nil }
-                    return try? PropertyListDecoder().decode(IndexedNote.self, from: data)
+                    guard let data = try? Data(contentsOf: file),
+                          var note = try? PropertyListDecoder().decode(IndexedNote.self, from: data),
+                          let texts = PassageTextFile.open(Self.textsURL(for: note, in: directory)),
+                          // Without its texts the entry is useless: the note is indexed again.
+                          note.attachPassageTexts(texts)
+                    else { return nil }
+                    return note
                 }
             }
             var notes: [UUID: IndexedNote] = [:]
@@ -78,7 +86,12 @@ package actor KnowledgeIndexStore: KnowledgeIndexPersisting {
     package func save(_ note: IndexedNote) {
         do {
             try ensureManifest()
+            // The texts first and under a new name: a loaded index may still read the old
+            // file, and the entry must never point to texts that are not there.
+            let texts = Self.textsURL(for: note, in: directory)
+            try write(PassageTextFile.encode(note.passages.map(\.text)), to: texts)
             try write(try encoder.encode(note), to: fileURL(for: note.id))
+            removeTexts(of: note.id, except: texts)
         } catch {
             logger.error("Saving an index entry failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -87,6 +100,7 @@ package actor KnowledgeIndexStore: KnowledgeIndexPersisting {
     package func remove(_ noteIDs: [UUID]) {
         for id in noteIDs {
             try? FileManager.default.removeItem(at: fileURL(for: id))
+            removeTexts(of: id, except: nil)
         }
     }
 
@@ -102,6 +116,20 @@ package actor KnowledgeIndexStore: KnowledgeIndexPersisting {
 
     private func fileURL(for noteID: UUID) -> URL {
         directory.appending(path: "\(noteID.uuidString).plist", directoryHint: .notDirectory)
+    }
+
+    /// Named after the indexed content, so a new version of a note never overwrites the
+    /// texts an earlier snapshot of the index still reads.
+    private static func textsURL(for note: IndexedNote, in directory: URL) -> URL {
+        directory.appending(path: "\(note.id.uuidString)-\(note.contentHash.prefix(16)).texts", directoryHint: .notDirectory)
+    }
+
+    private func removeTexts(of noteID: UUID, except kept: URL?) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.pathExtension == "texts" && file.lastPathComponent.hasPrefix(noteID.uuidString)
+            && file.lastPathComponent != kept?.lastPathComponent {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     private func ensureManifest() throws {

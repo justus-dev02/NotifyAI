@@ -94,10 +94,22 @@ Empfohlene Sitzungen (Release-Build, Profile-Schema):
 Energie; Absturz- und Hänger-Diagnosen) unter `Application Support/NotifyAI/Diagnostics`. Nichts wird hochgeladen. Der
 Diagnosebericht (Einstellungen → „Diagnosebericht exportieren …“) enthält sie zusammen mit dem Protokoll der Sitzung.
 
-## Offen: Suchindex bei sehr großen Bibliotheken
+## Suchindex bei sehr großen Bibliotheken
 
-Der ganze Index liegt nach dem Start im Speicher. Bei 2.000 Notizen (`testLoadingSearchIndexOf2000Notes`) sind das
-325 MB, davon ≈ 123 MB Vektoren (8 Bit) und gut 100 MB Abschnittstexte. Nächste Schritte, in dieser Reihenfolge:
+Der Index liegt nach dem Start im Speicher, die Abschnittstexte nicht mehr: Sie stehen in einer eigenen Datei pro
+Notiz (`PassageTextFile`) und werden nur für die Treffer gelesen, die angezeigt oder beantwortet werden. Die Rangfolge
+braucht nur Begriffe und Vektoren; auch der Personenfilter prüft die Begriffe eines Abschnitts statt seines Texts.
+Gemessen mit `testLoadingSearchIndexOf2000Notes` (2.000 Notizen, 80.000 Abschnitte):
 
-1. Abschnittstexte nicht im Speicher halten, sondern für die Treffer von der Platte lesen.
-2. Ab mehreren tausend Notizen: Volltext in SQLite FTS5 statt eigener Abdeckung/BM25.
+| | Heap nach dem Laden | Spitze physischer Speicher beim Laden |
+|---|---|---|
+| Texte im Index | 325 MB | 58–85 MB |
+| Texte in eigener Datei | 263–267 MB | 180–275 MB |
+
+Die höhere Spitze ist ein Artefakt des Benchmarks: Er erzeugt die 2.000 Notizen vorher im selben Prozess und gibt sie
+frei. Mit Texten belegen die beim Laden neu angelegten Texte genau diesen freien Speicher wieder; ohne sie braucht das
+Dekodieren neue Seiten. Beim Start der App gibt es diesen freien Speicher nicht. Die Dateien tragen den Fingerabdruck
+der Notiz im Namen, damit ein älterer Stand des Index nie die Texte einer neueren Version liest.
+
+Nächster Schritt ab mehreren tausend Notizen: Volltext in SQLite FTS5 statt eigener Abdeckung/BM25. Das ersetzt die
+kalibrierte Abdeckung nicht (BM25 ist zwischen Fragen nicht vergleichbar); FTS5 würde nur die Kandidaten vorauswählen.

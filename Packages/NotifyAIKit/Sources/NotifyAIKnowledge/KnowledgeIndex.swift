@@ -10,26 +10,6 @@ import NotifyAIPersistence
 import NotifyAISummarization
 import NotifyAISupport
 
-/// A searchable piece of a note: a few transcript segments, a paragraph of a document or
-/// the note's summary.
-struct IndexedPassage: Codable, Hashable, Sendable, Identifiable {
-    enum Kind: String, Codable, Sendable {
-        case transcript
-        case text
-        case summary
-    }
-
-    let id: String
-    let noteID: UUID
-    let kind: Kind
-    let text: String
-    /// Position in the recording, for jumping to the passage.
-    let start: TimeInterval?
-    /// Search term frequencies (see `TextAnalysis.terms`), as positions in the note's `terms`.
-    var termFrequencies = PassageTerms()
-    let termCount: Int
-}
-
 /// Everything the search knows about one note.
 public struct IndexedNote: Codable, Hashable, Sendable, Identifiable {
     public let id: UUID
@@ -55,7 +35,19 @@ public struct IndexedNote: Codable, Hashable, Sendable, Identifiable {
     let passageVectors: PassageVectors
     /// The search terms of all passages; `IndexedPassage.termFrequencies` refers to them.
     let terms: NoteTerms
-    let passages: [IndexedPassage]
+    /// Mutated only to attach their texts on disk (`attachPassageTexts(_:)`).
+    var passages: [IndexedPassage]
+
+    /// Reads the passage texts from `file` when needed from now on; returns `false` if the
+    /// file does not belong to the note. In place: a copy would duplicate every passage
+    /// while the index loads.
+    mutating func attachPassageTexts(_ file: PassageTextFile) -> Bool {
+        guard file.count == passages.count else { return false }
+        for index in passages.indices {
+            passages[index].attach(file, index: index)
+        }
+        return true
+    }
 
     /// Everybody the note is about: entered participants and recognized names.
     var persons: [String] {
@@ -73,7 +65,8 @@ public struct KnowledgeIndex: Codable, Sendable {
     /// 6: labels; summaries across several notes index only their summary.
     /// 7: search terms stored once per note (`NoteTerms`) instead of once per passage.
     /// 8: contextual embeddings of 25-word windows (`ContextualSentenceEmbedder`, `PassageVectors`).
-    static let formatVersion = 8
+    /// 9: passage texts in a file of their own per note (`PassageTextFile`).
+    static let formatVersion = 9
 
     var formatVersion = Self.formatVersion
     public var notes: [UUID: IndexedNote] = [:]
