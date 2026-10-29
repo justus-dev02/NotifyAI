@@ -12,7 +12,8 @@ misst, *wie gut* es funktioniert, auf gelabelten Daten. Jede Messung hat eine Un
 | Suche mit Bedeutungsvektoren, umformulierte Fragen | 48 Fragen | Recall@1 / Recall@3 / MRR | 0,44 / 0,58 / 0,52 | 0,40 / 0,50 / 0,45 |
 | | | MRR gegenüber Volltext allein | 0,52 gegenüber 0,25 | + 0,15 |
 | | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,125 | ≤ 0,25 |
-| Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,44 / 0,20 | 0,40 / 0,18 |
+| Suche mit Bedeutungsvektoren, Frage in anderer Sprache als die Notiz | 5 Fragen | Recall@1 | 0,40 (mit Übersetzung 1,00) | 0,40 |
+| Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,56 / 0,24 | 0,40 / 0,18 |
 | Sprechererkennung | Gespräch, 6 Sätze, 2 Systemstimmen | Diarization Error Rate | 5,9 % | ≤ 10 % |
 | Fristen („bis Freitag“, „in zwei Wochen“, „in einem Monat“ …) | 28 Formulierungen | Genauigkeit | 100 % | 100 % |
 | Fragenverständnis (Zeitraum, Person, Art) | 10 Fragen | Genauigkeit | 100 % | 100 % |
@@ -59,12 +60,39 @@ Wie die Entscheidungen zustande kamen, jeweils gemessen:
   „hoch“ nirgends, und das fehlende Wort überstimmte alles. Am Korpus kostet die Glättung eine umformulierte Frage,
   die ihre Notiz nicht mehr als erste findet (R@1 0,46 → 0,44); alles andere bleibt gleich.
 
+### Sprachübergreifende Suche (Oktober 2026)
+
+Vorher fand eine englische Frage zu einer deutschen Notiz diese in keinem der 5 Fälle; jede englische Frage landete bei
+der einzigen englischen Notiz. Im Vektor überwog die Sprache das Thema. Drei Änderungen, jeweils gemessen:
+
+- **Sprache der Frage erkennen** (`TextAnalysis.language`, nur unter den Sprachen der Notizen, ab 3 Wörtern und 80 %
+  Sicherheit). Vorher wurde jede Frage in der Sprache der Einstellungen eingebettet.
+- **Alle Sprachen in den Rahmen des Deutschen** (`ContextualSentenceEmbedder.parallelSentences`): dieselben 20
+  Alltagssätze in sechs Sprachen; der Unterschied ihrer Mittel ist die Sprache, nicht das Thema. Texte einer anderen
+  Sprache werden um diesen Unterschied verschoben, deutsche bleiben Bit für Bit gleich. Sprachübergreifend R@1 0 → 0,40,
+  verwandte Notizen 0,44 / 0,20 → 0,56 / 0,24 (die englische Notiz ähnelt den anderen nicht mehr nur, weil sie
+  englisch ist); alles andere unverändert.
+- **Übersetzung der Frage** in die Sprache der Notizen (`SystemTextTranslator`, Apples Übersetzung auf dem Gerät, nur
+  installierte Sprachen). Volltext und Vektoren der Übersetzung zählen für Notizen dieser Sprache, der bessere Wert
+  gewinnt. Mit installierten Sprachen: 5 von 5 auf Platz 1. In der CI nicht messbar, daher nicht als Untergrenze.
+
+Verworfen, weil gemessen schlechter:
+
+- **Jeden Text um das Mittel seiner eigenen Sprache zentrieren** (statt in den Rahmen des Deutschen): sprachübergreifend
+  ebenso 0,40, aber deutsche umformulierte Fragen MRR 0,52 → 0,44 bei gleicher Schwelle. Ebenso das Herausprojizieren
+  der Sprachrichtungen (0,45). Nur die Frage zu verschieben, nicht die Notizen, zog dagegen jede deutsche Frage zur
+  englischen Notiz (Fehltreffer 0,75): Bei der Normierung teilen dann beide die Sprachrichtung.
+- **Snowball-Stoppwörter** für Deutsch und Englisch: Fehltreffer 0,125 → 0,375, umformuliert MRR 0,52 → 0,47. Die
+  Abdeckung ist ein Anteil; Funktionswörter im Nenner dämpfen einen Treffer über ein einzelnes seltenes Wort.
+- **Ähnlichkeit relativ zur Verteilung über alle Notizen** (z-Wert) als Kriterium für „nichts gefunden“: unbeantwortbare
+  Fragen liegen bei 1,6–2,7, beantwortbare bei 1,4–3,3.
+
 Offen:
 
-- **Sprachübergreifend** (englische Frage zu deutscher Notiz und umgekehrt) findet die Suche die Notiz in keinem der
-  5 Fälle unter den ersten drei, vorher in einem. Das Modell legt beide Sprachen in einen Raum, trennt dort aber zu
-  schwach.
-- **Fragen ohne Antwort**, die ein seltenes Wort mit einer Notiz teilen, ergeben weiter Treffer (1 von 8).
+- **Fragen ohne Antwort:** Der verbleibende Fehltreffer („Wer gewinnt die Bundestagswahl?“) ist ein reiner
+  Bedeutungstreffer (Ähnlichkeit 0,48, kein gemeinsames Wort) und von richtigen Treffern ohne gemeinsames Wort (0,48 bei
+  „Welchen Rabatt bieten wir dem Kunden an?“) nicht zu unterscheiden. Ohne Vektoren bleibt das seltene gemeinsame Wort
+  („Rezept“ beim Kochen und beim Arzt).
 - Die Belegverknüpfung der Zusammenfassung verwendet weiter `NLEmbedding`: Ihre Schwellen sind auf dieses Modell
   abgestimmt, und das neue Modell wäre für jedes Zwei-Segment-Fenster zehnmal langsamer. Umstellen nur mit eigener
   Messung.

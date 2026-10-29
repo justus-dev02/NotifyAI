@@ -38,8 +38,14 @@ package protocol EmbeddingModelAssets: Sendable {
 /// - **Short texts.** Callers embed about 25 words at a time; longer passages blur the one
 ///   statement a question is about.
 ///
-/// One model covers all languages in Latin script, so their vectors are comparable (an English
-/// question finds a German note, though less reliably). The model is a system download; until
+/// One model covers all languages in Latin script, but each language adds its own direction:
+/// an English question lies closer to any English text than to the German note it is about.
+/// Every text is therefore moved into the frame of German, the language the search was
+/// calibrated in: by the difference between the means of the same everyday sentences in its
+/// language and in German (`parallelSentences`), which removes the language and leaves the
+/// topic. German vectors stay exactly as they were; an English question now finds the German
+/// note it is about, and English notes no longer resemble each other just for being English
+/// (docs/Quality.md). Languages without parallel sentences are not moved. The model is a system download; until
 /// it is installed, and for other scripts, `fallback` answers. The model needs about 80 MB of
 /// memory and is released two minutes after its last use.
 package final class ContextualSentenceEmbedder: SentenceEmbedding, EmbeddingModelAssets {
@@ -48,7 +54,10 @@ package final class ContextualSentenceEmbedder: SentenceEmbedding, EmbeddingMode
         let embedding: NLContextualEmbedding
         var isLoaded = false
         var background: [Float]?
-        var space: String { "contextual-\(embedding.modelIdentifier)-\(embedding.revision)" }
+        /// The mean of `parallelSentences` per language code.
+        var languageMeans: [String: [Float]] = [:]
+        /// Part of the space: vectors moved another way are not comparable.
+        var space: String { "contextual-\(embedding.modelIdentifier)-\(embedding.revision)-\(ContextualSentenceEmbedder.alignment)" }
     }
 
     private struct State {
@@ -98,8 +107,14 @@ package final class ContextualSentenceEmbedder: SentenceEmbedding, EmbeddingMode
                 // As measured: normalize, remove the background, normalize again.
                 guard let raw = try Self.meanVector(of: trimmed, language: language, embedding: model.embedding),
                       let unit = EmbeddingVector.normalized(raw),
-                      let background = model.background
+                      var background = model.background
                 else { return .some(nil) }
+                // Into the frame of German: remove this language's direction, add German's.
+                if languageCode != Self.referenceLanguage,
+                   let source = try Self.languageMean(languageCode, model: &model),
+                   let reference = try Self.languageMean(Self.referenceLanguage, model: &model) {
+                    background = vDSP.add(background, vDSP.subtract(source, reference))
+                }
                 return .some(EmbeddingVector.normalized(vDSP.subtract(unit, background)).map(EmbeddingVector.init))
             } catch {
                 logger.error("Contextual embedding failed: \(error.localizedDescription, privacy: .public)")
@@ -202,6 +217,110 @@ package final class ContextualSentenceEmbedder: SentenceEmbedding, EmbeddingMode
         }
         return count > 0 ? vDSP.divide(sum, Float(count)) : sum
     }
+
+    /// The mean of the parallel sentences of a language, `nil` for languages without them.
+    private static func languageMean(_ languageCode: String, model: inout Model) throws -> [Float]? {
+        if let known = model.languageMeans[languageCode] { return known }
+        guard let sentences = parallelSentences[languageCode] else { return nil }
+        var sum = [Float](repeating: 0, count: model.embedding.dimension)
+        var count = 0
+        for sentence in sentences {
+            guard let vector = try meanVector(of: sentence, language: NLLanguage(rawValue: languageCode), embedding: model.embedding),
+                  let normalized = EmbeddingVector.normalized(vector)
+            else { continue }
+            sum = vDSP.add(sum, normalized)
+            count += 1
+        }
+        guard count > 0 else { return nil }
+        let mean = vDSP.divide(sum, Float(count))
+        model.languageMeans[languageCode] = mean
+        return mean
+    }
+
+    /// The language whose vectors stay as they are: the search was calibrated in German.
+    static let referenceLanguage = "de"
+
+    /// How texts of other languages are moved; part of the space, so the search index embeds
+    /// every note again when it changes. 2: into the frame of German (`parallelSentences`).
+    static let alignment = "a2"
+
+    /// The same everyday sentences in several languages: the difference of their means is the
+    /// difference of the languages, not of topics. Changing them changes the vectors of every
+    /// language but German: then raise `alignment`.
+    static let parallelSentences: [String: [String]] = [
+        "de": [
+            "Ich gehe heute Abend noch einkaufen.", "Das Wetter soll am Wochenende besser werden.",
+            "Kannst du mir kurz helfen?", "Wir sehen uns morgen früh im Büro.",
+            "Der Zug hatte wieder zwanzig Minuten Verspätung.", "Hast du die E-Mail schon gelesen?",
+            "Ich habe das Buch fast durch.", "Die Kinder schlafen schon.",
+            "Lass uns später noch einmal telefonieren.", "Das Restaurant an der Ecke hat neu eröffnet.",
+            "Ich muss noch die Wäsche aufhängen.", "Der Termin passt mir leider nicht.",
+            "Wir haben gestern lange über das Thema gesprochen.", "Ich schicke dir die Unterlagen nachher.",
+            "Das hat besser geklappt als gedacht.", "Im Garten blühen schon die ersten Blumen.",
+            "Er hat sich für die Verspätung entschuldigt.", "Wie war dein Urlaub?",
+            "Die Besprechung wurde auf Donnerstag verschoben.", "Ich trinke morgens immer einen Kaffee.",
+        ],
+        "en": [
+            "I am going shopping tonight.", "The weather is supposed to get better at the weekend.",
+            "Can you help me for a moment?", "See you tomorrow morning at the office.",
+            "The train was twenty minutes late again.", "Have you read the email yet?",
+            "I have almost finished the book.", "The children are already asleep.",
+            "Let's talk on the phone again later.", "The restaurant on the corner has just opened.",
+            "I still have to hang up the laundry.", "Unfortunately the appointment doesn't suit me.",
+            "We talked about the subject for a long time yesterday.", "I'll send you the documents later.",
+            "That worked out better than expected.", "The first flowers are already blooming in the garden.",
+            "He apologized for being late.", "How was your holiday?",
+            "The meeting was moved to Thursday.", "I always drink a coffee in the morning.",
+        ],
+        "fr": [
+            "Je vais faire les courses ce soir.", "Le temps devrait s'améliorer ce week-end.",
+            "Tu peux m'aider un instant ?", "On se voit demain matin au bureau.",
+            "Le train avait encore vingt minutes de retard.", "Tu as déjà lu l'e-mail ?",
+            "J'ai presque fini le livre.", "Les enfants dorment déjà.",
+            "On se rappelle plus tard.", "Le restaurant du coin vient d'ouvrir.",
+            "Je dois encore étendre le linge.", "Le rendez-vous ne me convient malheureusement pas.",
+            "Nous avons longuement parlé du sujet hier.", "Je t'envoie les documents tout à l'heure.",
+            "Ça s'est mieux passé que prévu.", "Les premières fleurs fleurissent déjà dans le jardin.",
+            "Il s'est excusé pour son retard.", "Comment étaient tes vacances ?",
+            "La réunion a été reportée à jeudi.", "Je bois toujours un café le matin.",
+        ],
+        "es": [
+            "Esta noche voy a hacer la compra.", "Dicen que el tiempo mejorará el fin de semana.",
+            "¿Me puedes ayudar un momento?", "Nos vemos mañana por la mañana en la oficina.",
+            "El tren volvió a llegar veinte minutos tarde.", "¿Ya has leído el correo?",
+            "Casi he terminado el libro.", "Los niños ya están dormidos.",
+            "Hablemos otra vez por teléfono más tarde.", "El restaurante de la esquina acaba de abrir.",
+            "Todavía tengo que tender la ropa.", "Lamentablemente la cita no me viene bien.",
+            "Ayer hablamos mucho tiempo sobre el tema.", "Luego te envío los documentos.",
+            "Salió mejor de lo esperado.", "Ya florecen las primeras flores en el jardín.",
+            "Se disculpó por el retraso.", "¿Qué tal tus vacaciones?",
+            "La reunión se aplazó al jueves.", "Por la mañana siempre tomo un café.",
+        ],
+        "it": [
+            "Stasera vado a fare la spesa.", "Il tempo dovrebbe migliorare nel fine settimana.",
+            "Mi puoi aiutare un attimo?", "Ci vediamo domattina in ufficio.",
+            "Il treno aveva di nuovo venti minuti di ritardo.", "Hai già letto l'e-mail?",
+            "Ho quasi finito il libro.", "I bambini dormono già.",
+            "Risentiamoci più tardi al telefono.", "Il ristorante all'angolo ha appena aperto.",
+            "Devo ancora stendere il bucato.", "Purtroppo l'appuntamento non mi va bene.",
+            "Ieri abbiamo parlato a lungo dell'argomento.", "Ti mando i documenti più tardi.",
+            "È andata meglio del previsto.", "In giardino sbocciano già i primi fiori.",
+            "Si è scusato per il ritardo.", "Com'è andata la vacanza?",
+            "La riunione è stata spostata a giovedì.", "La mattina bevo sempre un caffè.",
+        ],
+        "nl": [
+            "Ik ga vanavond nog boodschappen doen.", "Het weer zou in het weekend beter worden.",
+            "Kun je me even helpen?", "Tot morgenochtend op kantoor.",
+            "De trein had weer twintig minuten vertraging.", "Heb je de e-mail al gelezen?",
+            "Ik heb het boek bijna uit.", "De kinderen slapen al.",
+            "Laten we later nog even bellen.", "Het restaurant op de hoek is net open.",
+            "Ik moet de was nog ophangen.", "De afspraak komt me helaas niet uit.",
+            "We hebben gisteren lang over het onderwerp gepraat.", "Ik stuur je de documenten straks.",
+            "Dat ging beter dan verwacht.", "In de tuin bloeien al de eerste bloemen.",
+            "Hij verontschuldigde zich voor de vertraging.", "Hoe was je vakantie?",
+            "De vergadering is verplaatst naar donderdag.", "Ik drink 's ochtends altijd een kop koffie.",
+        ],
+    ]
 
     /// Everyday sentences about nothing a note is likely to be about. Changing them changes
     /// every vector: the space then gets a new name only if the model does, so the search

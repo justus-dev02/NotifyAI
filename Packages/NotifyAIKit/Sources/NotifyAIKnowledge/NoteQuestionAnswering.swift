@@ -20,6 +20,7 @@ struct NoteQuestionAnswering {
     let settings: AppSettings
     let assistant: any NoteAssistant
     let availability: @Sendable (TranscriptionLanguage) -> LanguageModelAvailability
+    let translator: any TextTranslating
     private let logger = Logger.summarization
 
     /// Tokens for the sources of one answer. The on-device model has a context of 4096
@@ -34,12 +35,14 @@ struct NoteQuestionAnswering {
         knowledge: KnowledgeIndexService,
         settings: AppSettings,
         assistant: any NoteAssistant,
-        availability: @escaping @Sendable (TranscriptionLanguage) -> LanguageModelAvailability
+        availability: @escaping @Sendable (TranscriptionLanguage) -> LanguageModelAvailability,
+        translator: any TextTranslating = SystemTextTranslator()
     ) {
         self.knowledge = knowledge
         self.settings = settings
         self.assistant = assistant
         self.availability = availability
+        self.translator = translator
     }
 
     var modelAvailability: LanguageModelAvailability {
@@ -59,12 +62,7 @@ struct NoteQuestionAnswering {
 
         let canUseModel = modelAvailability == .available
         let plan = await makePlan(for: question, history: history, index: index, now: date, useModel: canUseModel)
-        let request = SearchRequest(
-            text: plan.searchText,
-            expansions: plan.expansions,
-            filters: plan.filters,
-            languageCode: settings.transcription.language.languageCode
-        )
+        let request = await searchRequest(for: question, plan: plan, index: index)
         let noteLimit = plan.wantsCollectionSummary ? Self.maximumCollectionNotes : 10
         let passageLimit = plan.spansNotes ? CrossNoteAnswering.passageLimit : 12
         let result = await Self.search(request, in: index, embedder: knowledge.embedder, passageLimit: passageLimit, noteLimit: noteLimit)

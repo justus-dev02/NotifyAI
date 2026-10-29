@@ -30,7 +30,11 @@ struct SearchRequest: Sendable {
     /// Extra terms such as synonyms from query expansion. They count less than the question itself.
     var expansions: [String] = []
     var filters = SearchFilters()
+    /// The language the question is written in.
     var languageCode: String
+    /// The question translated into the languages of other notes, by language code. A note in
+    /// such a language is searched with the translation as well as with the question.
+    var translations: [String: String] = [:]
 }
 
 /// A passage that matches a request.
@@ -134,7 +138,7 @@ package struct HybridRetriever: Sendable {
         }
 
         // 1. Full text: coverage of the question's terms, BM25 to break ties.
-        let lexical = lexicalScores(queryTerms: queryTerms, expansionTerms: expansionTerms, notes: candidates, passageCount: passages.count)
+        let lexical = lexicalScores(for: request, queryTerms: queryTerms, expansionTerms: expansionTerms, notes: candidates, passageCount: passages.count)
         // 2. Meaning: the best window of each passage.
         let semantic = semanticScores(of: candidates, passageCount: passages.count, for: request)
         // 3. One score per passage; only passages that answer remain.
@@ -177,6 +181,9 @@ package struct HybridRetriever: Sendable {
     ///
     /// The question is embedded once per vector space. Notes are compared only with a
     /// question vector of their own space; one space can hold several languages.
+    ///
+    /// A translation into the note's language is compared too, and the better similarity
+    /// counts: the model aligns languages, but not perfectly.
     func semanticScores(of notes: [IndexedNote], passageCount: Int, for request: SearchRequest) -> [Double] {
         let semanticText = ([request.text] + request.expansions).joined(separator: " ")
         var queryVectors: [String: [Float]?] = [:]
@@ -188,19 +195,37 @@ package struct HybridRetriever: Sendable {
             queryVectors[space] = vector
             return vector
         }
+        var translatedVectors: [String: [Float]?] = [:]
+        func translatedVector(in space: String, noteLanguage: String) -> [Float]? {
+            guard noteLanguage != request.languageCode, let translation = request.translations[noteLanguage],
+                  embedder.space(for: noteLanguage) == space
+            else { return nil }
+            if let known = translatedVectors[noteLanguage] { return known }
+            let vector = embedder.vector(for: translation, languageCode: noteLanguage)?.values
+            translatedVectors[noteLanguage] = vector
+            return vector
+        }
 
         var semantic: [Double] = []
         semantic.reserveCapacity(passageCount)
         var scratch: [Float] = []
         for note in notes {
-            guard let space = note.embeddingSpace, ContextualSentenceEmbedder.isCalibrated(space: space),
-                  let query = queryVector(in: space, noteLanguage: note.languageCode)
-            else {
+            guard let space = note.embeddingSpace, ContextualSentenceEmbedder.isCalibrated(space: space) else {
                 semantic += repeatElement(-1, count: note.passages.count)
                 continue
             }
-            let scores = note.passageVectors.bestScores(for: query, passageCount: note.passages.count, scratch: &scratch)
-            semantic += scores.map(Double.init)
+            let queries = [queryVector(in: space, noteLanguage: note.languageCode), translatedVector(in: space, noteLanguage: note.languageCode)]
+                .compactMap { $0 }
+            guard !queries.isEmpty else {
+                semantic += repeatElement(-1, count: note.passages.count)
+                continue
+            }
+            var best = [Float](repeating: -1, count: note.passages.count)
+            for query in queries {
+                let scores = note.passageVectors.bestScores(for: query, passageCount: note.passages.count, scratch: &scratch)
+                best = zip(best, scores).map { max($0, $1) }
+            }
+            semantic += best.map(Double.init)
         }
         return semantic
     }
@@ -325,7 +350,7 @@ package struct HybridRetriever: Sendable {
     ///
     /// Walks the notes and their passages in the order of `passages` in `search` (note by
     /// note), so the scores line up with it without copying a note for every passage.
-    private func lexicalScores(
+    func lexicalScores(
         queryTerms: [String],
         expansionTerms: [String],
         notes: [IndexedNote],

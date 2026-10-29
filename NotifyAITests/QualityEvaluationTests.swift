@@ -124,11 +124,16 @@ private struct SearchCorpus: Decodable {
         return (index, ids)
     }
 
+    /// A question as the app asks it: in the language it is written in, German if unclear.
+    static func request(_ text: String, in index: KnowledgeIndex) -> SearchRequest {
+        SearchRequest(text: text, languageCode: TextAnalysis.language(of: text, among: index.noteLanguages, fallback: "de"))
+    }
+
     /// Recall at 1 and 3 and the mean reciprocal rank of the notes found.
     static func evaluate(_ queries: [Query], retriever: HybridRetriever, ids: [String: UUID]) -> Metrics {
         var metrics = Metrics()
         for query in queries {
-            let ranking = retriever.search(SearchRequest(text: query.text, languageCode: "de")).notes.map(\.note.id)
+            let ranking = retriever.search(request(query.text, in: retriever.index)).notes.map(\.note.id)
             let relevant = Set(query.relevant.compactMap { ids[$0] })
             guard let rank = ranking.firstIndex(where: relevant.contains) else { continue }
             if rank == 0 { metrics.recallAt1 += 1 }
@@ -141,7 +146,7 @@ private struct SearchCorpus: Decodable {
 
     /// Share of the questions that no note answers for which the search still names a note.
     static func falseHitRate(_ queries: [Query], retriever: HybridRetriever) -> Double {
-        let hits = queries.filter { !retriever.search(SearchRequest(text: $0.text, languageCode: "de")).notes.isEmpty }
+        let hits = queries.filter { !retriever.search(request($0.text, in: retriever.index)).notes.isEmpty }
         return Double(hits.count) / Double(max(queries.count, 1))
     }
 }
@@ -201,6 +206,8 @@ struct SearchQualityTests {
         #expect(paraphrases.recallAt3 >= QualityLevels.paraphraseRecallAt3, "other words: Recall@3 \(paraphrases.recallAt3)")
         #expect(paraphrases.mrr >= QualityLevels.paraphraseMRR, "other words: MRR \(paraphrases.mrr)")
         #expect(falseHits <= QualityLevels.falseHits, "false hits \(falseHits)")
+        let crosslingual = SearchCorpus.evaluate(corpus.queries(.crosslingual), retriever: retriever, ids: ids)
+        #expect(crosslingual.recallAt1 >= QualityLevels.crosslingualRecallAt1, "other language: Recall@1 \(crosslingual.recallAt1)")
 
         // The vectors must add clearly over full text alone.
         let (plainIndex, plainIDs) = corpus.index(embedder: NoEmbedding())
@@ -478,7 +485,9 @@ private enum QualityLevels {
     static let paraphraseMRR = 0.45
     /// Measured 0.125 (one of eight questions). Only eight such questions: one more is allowed.
     static let falseHits = 0.25
-    /// Measured 0.44 / 0.20 (previous relative score with sentence embeddings: 0.22 / 0.13).
+    /// Measured 0.4 without translation (two of five; before moving languages into one frame: 0).
+    static let crosslingualRecallAt1 = 0.4
+    /// Measured 0.56 / 0.24 with languages moved into one frame; 0.44 / 0.20 before (previous relative score with sentence embeddings: 0.22 / 0.13).
     static let relatedRecallAt3 = 0.4
     static let relatedPrecision = 0.18
     /// Measured 0.059 on the synthesized conversation.

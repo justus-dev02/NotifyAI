@@ -86,6 +86,11 @@ public struct KnowledgeIndex: Codable, Sendable {
         return notes.values.flatMap(\.persons).filter { seen.insert(TextAnalysis.key($0)).inserted }
     }
 
+    /// The languages of the notes, for recognizing the language of a question.
+    package var noteLanguages: Set<String> {
+        Set(notes.values.map(\.languageCode))
+    }
+
     /// All distinct labels, for recognizing them in questions.
     var knownLabels: [String] {
         NoteLabel.unique(notes.values.sorted { $0.createdAt < $1.createdAt }.flatMap(\.labels))

@@ -63,6 +63,27 @@ package enum TextAnalysis {
         return word
     }
 
+    // MARK: Language
+
+    /// The language a short text such as a question is written in, among `candidates`
+    /// (language codes, e.g. those of the user's notes), or `fallback` when the text is too
+    /// short or too ambiguous to tell: a question of two words or one that mixes languages is
+    /// better treated as written in the language the user set.
+    package static func language(of text: String, among candidates: Set<String>, fallback: String) -> String {
+        let languages = candidates.union([fallback])
+        guard languages.count > 1, normalizedWords(in: text).count >= 3 else { return fallback }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = languages.map { NLLanguage(rawValue: $0) }
+        recognizer.processString(text)
+        guard let (language, probability) = recognizer.languageHypotheses(withMaximum: 1).first,
+              probability >= minimumLanguageProbability
+        else { return fallback }
+        return language.rawValue
+    }
+
+    /// Below this probability the language of a text counts as unknown.
+    static let minimumLanguageProbability = 0.8
+
     // MARK: Keywords
 
     /// The nouns and names that characterise a text, most significant first.

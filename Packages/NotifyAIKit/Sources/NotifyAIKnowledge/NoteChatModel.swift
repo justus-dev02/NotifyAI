@@ -91,9 +91,12 @@ public final class NoteChatModel {
         settings: AppSettings,
         assistant: any NoteAssistant = FoundationModelNoteAssistant(),
         availability: @escaping @Sendable (TranscriptionLanguage) -> LanguageModelAvailability = LanguageModelAvailability.current,
+        translator: any TextTranslating = SystemTextTranslator(),
         now: @escaping @Sendable () -> Date = { .now }
     ) {
-        answering = NoteQuestionAnswering(knowledge: knowledge, settings: settings, assistant: assistant, availability: availability)
+        answering = NoteQuestionAnswering(
+            knowledge: knowledge, settings: settings, assistant: assistant, availability: availability, translator: translator
+        )
         self.now = now
     }
 
