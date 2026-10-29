@@ -103,25 +103,33 @@ final class ScriptedResponder: LanguageModelResponder {
 }
 
 enum Scripted {
-    static func notes(_ points: [String]) -> PartialNotes {
-        PartialNotes(keyPoints: points, decisions: [], actionItems: [], openQuestions: [])
+    static func notes(_ points: [String], quote: String = "") -> PartialNotes {
+        PartialNotes(keyPoints: statements(points, quote: quote), decisions: [], actionItems: [], openQuestions: [])
     }
 
-    static let summary = GeneratedSummary(
-        title: "Titel",
-        overview: "Überblick",
-        keyPoints: ["Kernpunkt"],
-        decisions: [],
-        actionItems: [],
-        openQuestions: [],
-        topics: [],
-        keywords: []
-    )
+    static func statements(_ texts: [String], quote: String = "") -> [GeneratedStatement] {
+        texts.map { GeneratedStatement(quote: quote, text: $0) }
+    }
+
+    static func generatedSummary(keyPoints: [String]) -> GeneratedSummary {
+        GeneratedSummary(
+            title: "Titel",
+            overview: "Überblick",
+            keyPoints: statements(keyPoints),
+            decisions: [],
+            actionItems: [],
+            openQuestions: [],
+            topics: [],
+            keywords: []
+        )
+    }
+
+    static let summary = generatedSummary(keyPoints: ["Kernpunkt"])
 
     static let chapter = GeneratedChapterDigest(
         title: "Kapitel",
         overview: "Überblick",
-        keyPoints: ["Kernpunkt"],
+        keyPoints: statements(["Kernpunkt"]),
         decisions: [],
         actionItems: [],
         openQuestions: []
@@ -308,13 +316,33 @@ struct SummaryLimitationTests {
         #expect(decodedSummary.processingNotes.isEmpty)
         #expect(decodedSummary.overview == "Alt")
 
-        let digest = ChapterDigest(title: "Alt", overview: "", source: .appleIntelligence, failedExcerpts: 2, wasShortened: true)
+        let digest = ChapterDigest(
+            title: "Alt", overview: "", keyPoints: ["Punkt"], source: .appleIntelligence, failedExcerpts: 2, wasShortened: true,
+            evidence: ["Punkt": "Das ist der Punkt."]
+        )
         var digestJSON = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(digest)) as? [String: Any])
         digestJSON["failedExcerpts"] = nil
         digestJSON["wasShortened"] = nil
+        digestJSON["evidence"] = nil
         let decodedDigest = try JSONDecoder().decode(ChapterDigest.self, from: JSONSerialization.data(withJSONObject: digestJSON))
         #expect(decodedDigest.failedExcerpts == 0)
         #expect(!decodedDigest.wasShortened)
+        #expect(decodedDigest.evidence.isEmpty)
+        // A stored digest keeps its quotes for the summary of the whole recording.
         #expect(try JSONDecoder().decode(ChapterDigest.self, from: JSONEncoder().encode(digest)) == digest)
+    }
+
+    @Test("The quotes of a note's summary are saved with it; older summaries decode without them")
+    func summaryQuotesAreSaved() throws {
+        let summary = NoteSummary(overview: "", keyPoints: ["Punkt"], source: .appleIntelligence, evidence: ["Punkt": "Das ist der Punkt."])
+        let decoded = try JSONDecoder().decode(NoteSummary.self, from: JSONEncoder().encode(summary))
+        #expect(decoded == summary)
+        #expect(decoded.evidence == ["Punkt": "Das ist der Punkt."])
+
+        var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(summary)) as? [String: Any])
+        json["evidence"] = nil
+        let older = try JSONDecoder().decode(NoteSummary.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(older.keyPoints == ["Punkt"])
+        #expect(older.evidence.isEmpty)
     }
 }

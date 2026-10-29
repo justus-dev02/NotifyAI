@@ -39,6 +39,10 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
     public var failedExcerpts: Int = 0
     /// Whether the chapter's notes had to be cut to fit into the model's context.
     public var wasShortened = false
+    /// The words of the transcript each key point, decision and open question rests on, by
+    /// item text. Stored with the digest, so the summary of the whole can still be checked
+    /// against the transcript.
+    public var evidence: [String: String] = [:]
 
     public init(
         title: String,
@@ -49,8 +53,10 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
         openQuestions: [String] = [],
         source: NoteSummary.Source,
         failedExcerpts: Int = 0,
-        wasShortened: Bool = false
+        wasShortened: Bool = false,
+        evidence: [String: String] = [:]
     ) {
+        self.evidence = evidence
         self.title = title
         self.overview = overview
         self.keyPoints = keyPoints
@@ -63,10 +69,11 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case title, overview, keyPoints, decisions, actionItems, openQuestions, source, failedExcerpts, wasShortened
+        case title, overview, keyPoints, decisions, actionItems, openQuestions, source, failedExcerpts, wasShortened, evidence
     }
 
-    /// Digests stored before `failedExcerpts` and `wasShortened` existed decode as complete.
+    /// Digests stored before `failedExcerpts` and `wasShortened` existed decode as complete,
+    /// those stored before `evidence` without quotes.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         title = try container.decode(String.self, forKey: .title)
@@ -78,5 +85,6 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
         source = try container.decode(NoteSummary.Source.self, forKey: .source)
         failedExcerpts = try container.decodeIfPresent(Int.self, forKey: .failedExcerpts) ?? 0
         wasShortened = try container.decodeIfPresent(Bool.self, forKey: .wasShortened) ?? false
+        evidence = try container.decodeIfPresent([String: String].self, forKey: .evidence) ?? [:]
     }
 }

@@ -13,27 +13,43 @@ import NotifyAISupport
 
 @Generable(description: "Structured notes about part of a text")
 struct PartialNotes {
-    @Guide(description: "Important facts and statements, each as one short sentence", .maximumCount(8))
-    var keyPoints: [String]
+    @Guide(description: "Important facts and statements", .maximumCount(8))
+    var keyPoints: [GeneratedStatement]
 
     @Guide(description: "Decisions that were explicitly made; empty if none were made", .maximumCount(6))
-    var decisions: [String]
+    var decisions: [GeneratedStatement]
 
     @Guide(description: "Tasks a person explicitly committed to or was asked to do; empty if there are none", .maximumCount(8))
     var actionItems: [GeneratedActionItem]
 
     @Guide(description: "Questions or problems that were explicitly left open; empty if there are none", .maximumCount(5))
-    var openQuestions: [String]
+    var openQuestions: [GeneratedStatement]
 
-    /// Compact text representation used as input for the next reduce step.
+    /// Compact text representation used as input for the next reduce step. Quotes of
+    /// statements stay out of it to save the model's context; `EvidencePool` keeps them.
     var promptText: String {
         FoundationModelSummarizer.notesText(
-            keyPoints: keyPoints,
-            decisions: decisions,
+            keyPoints: keyPoints.texts,
+            decisions: decisions.texts,
             actionItems: actionItems.compactMap(\.actionItem),
-            openQuestions: openQuestions
+            openQuestions: openQuestions.texts
         )
     }
+
+    /// Every statement with its quote.
+    var evidence: [String: String] {
+        (keyPoints + decisions + openQuestions).evidence
+    }
+}
+
+@Generable(description: "A statement of the text together with the words it rests on")
+struct GeneratedStatement {
+    // The quote comes first: the model finds the place before it phrases the statement.
+    @Guide(description: "The words of the text the statement rests on, copied word for word, at most 15 words; an empty string if you only received notes about the text")
+    var quote: String
+
+    @Guide(description: "The statement itself as one short sentence")
+    var text: String
 }
 
 @Generable(description: "A concrete action a person explicitly committed to or was asked to do")
@@ -77,26 +93,27 @@ struct GeneratedChapterDigest {
     var overview: String
 
     @Guide(description: "The most important points of this chapter", .maximumCount(5))
-    var keyPoints: [String]
+    var keyPoints: [GeneratedStatement]
 
     @Guide(description: "Decisions that were explicitly made in this chapter; empty if none were made", .maximumCount(4))
-    var decisions: [String]
+    var decisions: [GeneratedStatement]
 
     @Guide(description: "Tasks a person explicitly committed to or was asked to do in this chapter; empty if there are none", .maximumCount(6))
     var actionItems: [GeneratedActionItem]
 
     @Guide(description: "Questions or problems explicitly left open in this chapter; empty if there are none", .maximumCount(3))
-    var openQuestions: [String]
+    var openQuestions: [GeneratedStatement]
 
     func chapterDigest() -> ChapterDigest {
         ChapterDigest(
             title: title.cleaned,
             overview: overview.cleaned,
-            keyPoints: keyPoints.cleaned,
-            decisions: decisions.cleaned,
+            keyPoints: keyPoints.texts,
+            decisions: decisions.texts,
             actionItems: actionItems.compactMap(\.actionItem),
-            openQuestions: openQuestions.cleaned,
-            source: .appleIntelligence
+            openQuestions: openQuestions.texts,
+            source: .appleIntelligence,
+            evidence: (keyPoints + decisions + openQuestions).evidence
         )
     }
 }
@@ -110,16 +127,16 @@ struct GeneratedSummary {
     var overview: String
 
     @Guide(description: "The most important points", .maximumCount(7))
-    var keyPoints: [String]
+    var keyPoints: [GeneratedStatement]
 
     @Guide(description: "Decisions that were explicitly made; empty if none were made", .maximumCount(6))
-    var decisions: [String]
+    var decisions: [GeneratedStatement]
 
     @Guide(description: "Tasks a person explicitly committed to or was asked to do; empty if there are none", .maximumCount(10))
     var actionItems: [GeneratedActionItem]
 
     @Guide(description: "Questions or problems that were explicitly left open; empty if there are none", .maximumCount(5))
-    var openQuestions: [String]
+    var openQuestions: [GeneratedStatement]
 
     @Guide(description: "The main topics in the order they came up", .maximumCount(5))
     var topics: [GeneratedTopic]
@@ -131,18 +148,36 @@ struct GeneratedSummary {
         NoteSummary(
             suggestedTitle: title.cleaned.nilIfEmpty,
             overview: overview.cleaned,
-            keyPoints: keyPoints.cleaned,
-            decisions: decisions.cleaned,
+            keyPoints: keyPoints.texts,
+            decisions: decisions.texts,
             actionItems: actionItems.compactMap(\.actionItem),
-            openQuestions: openQuestions.cleaned,
+            openQuestions: openQuestions.texts,
             topics: topics.compactMap { topic in
                 let title = topic.title.cleaned
                 guard !title.isEmpty else { return nil }
                 return SummaryTopic(title: title, points: topic.points.cleaned)
             },
             source: .appleIntelligence,
-            keywords: keywords.cleaned
+            keywords: keywords.cleaned,
+            evidence: (keyPoints + decisions + openQuestions).evidence
         )
+    }
+}
+
+extension [GeneratedStatement] {
+    /// The statements without empty ones.
+    var texts: [String] { map(\.text).cleaned }
+
+    /// The quote of every statement that has one, by statement text.
+    var evidence: [String: String] {
+        var evidence: [String: String] = [:]
+        for statement in self {
+            let text = statement.text.cleaned
+            let quote = statement.quote.cleaned
+            guard !text.isEmpty, !quote.isEmpty else { continue }
+            evidence[text] = quote
+        }
+        return evidence
     }
 }
 

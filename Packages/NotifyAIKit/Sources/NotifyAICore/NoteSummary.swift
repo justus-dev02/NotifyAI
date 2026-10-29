@@ -38,6 +38,11 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     public var processingNotes: [String]
     /// The headings of the user's template with their points, in the template's order.
     public var templateSections: [SummaryTopic]
+    /// The words of the text each key point, decision and open question rests on, by item
+    /// text, as the summarizer quoted them. Used to check the summary against the text and to
+    /// link items to the transcript. Saved with the summary, so the quotes remain after a
+    /// relaunch, like those of the chapter digests (`ChapterDigest.evidence`).
+    public var evidence: [String: String]
 
     public init(
         suggestedTitle: String? = nil,
@@ -54,8 +59,10 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         sourceTimes: [String: TimeInterval] = [:],
         chapters: [SummaryChapter] = [],
         processingNotes: [String] = [],
-        templateSections: [SummaryTopic] = []
+        templateSections: [SummaryTopic] = [],
+        evidence: [String: String] = [:]
     ) {
+        self.evidence = evidence
         self.templateSections = templateSections
         self.chapters = chapters
         self.processingNotes = processingNotes
@@ -76,10 +83,11 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case suggestedTitle, overview, keyPoints, decisions, actionItems, openQuestions, topics
         case source, fallbackReason, createdAt, keywords, sourceTimes, chapters, processingNotes, templateSections
+        case evidence
     }
 
-    /// Summaries saved before `keywords`, `sourceTimes`, `chapters`, `processingNotes` and
-    /// `templateSections` existed decode with empty values.
+    /// Summaries saved before `keywords`, `sourceTimes`, `chapters`, `processingNotes`,
+    /// `templateSections` and `evidence` existed decode with empty values.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         suggestedTitle = try container.decodeIfPresent(String.self, forKey: .suggestedTitle)
@@ -97,6 +105,7 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         chapters = try container.decodeIfPresent([SummaryChapter].self, forKey: .chapters) ?? []
         processingNotes = try container.decodeIfPresent([String].self, forKey: .processingNotes) ?? []
         templateSections = try container.decodeIfPresent([SummaryTopic].self, forKey: .templateSections) ?? []
+        evidence = try container.decodeIfPresent([String: String].self, forKey: .evidence) ?? [:]
     }
 }
 

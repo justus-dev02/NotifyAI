@@ -44,10 +44,10 @@ final class TemplateResponder: LanguageModelResponder {
         let summary = GeneratedSummary(
             title: "Kundentermin",
             overview: "Der Kunde wünscht einen Relaunch der Website.",
-            keyPoints: ["Der Kunde wünscht einen Relaunch."],
-            decisions: ["Das Budget liegt bei 18.000 Euro."],
+            keyPoints: Scripted.statements(["Der Kunde wünscht einen Relaunch."]),
+            decisions: Scripted.statements(["Das Budget liegt bei 18.000 Euro."]),
             actionItems: [GeneratedActionItem(quote: "", task: "Angebot an den Kunden schicken", owner: "Anna", due: "")],
-            openQuestions: ["Wer pflegt die Website?"],
+            openQuestions: Scripted.statements(["Wer pflegt die Website?"]),
             topics: [GeneratedTopic(title: "Website", points: ["Relaunch"])],
             keywords: ["Relaunch"]
         )

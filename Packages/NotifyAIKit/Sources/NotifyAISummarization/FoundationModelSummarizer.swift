@@ -59,6 +59,9 @@ struct FoundationModelSummarizer: Summarizer {
         let generated: GeneratedSummary
         // What the template's own headings are filled from: the text, or the merged notes.
         let sectionSource: String
+        // The quotes of the excerpts' statements when the final request sees only notes;
+        // `nil` when it sees the text and quotes it itself.
+        var notedEvidence: EvidencePool?
         if await measure(text) <= finalChunker.budget {
             progress(0.1)
             sectionSource = "Text:\n\n\(text)"
@@ -75,12 +78,14 @@ struct FoundationModelSummarizer: Summarizer {
             }
             limitations.failedExcerpts = extracted.failed
             limitations.excerptCount = chunks.count
+            notedEvidence = extracted.evidence
 
             // Reduce: merge notes until they fit into the final request.
             var reduced = try await reduce(extracted.notes, request: request, fitting: finalChunker)
             if reduced.text.isEmpty {
                 // Nothing usable came back: summarize the beginning and say so.
                 reduced = ReducedNotes(text: await finalChunker.chunks(of: text).first ?? "", isShortened: true)
+                notedEvidence = nil
             }
             limitations.isShortened = reduced.isShortened
             sectionSource = "Notes covering the whole content:\n\n\(reduced.text)"
@@ -91,6 +96,9 @@ struct FoundationModelSummarizer: Summarizer {
             )
         }
         var summary = generated.noteSummary()
+        if let notedEvidence {
+            summary.evidence = notedEvidence.evidence(for: summary.quotedStatements)
+        }
         summary.processingNotes = limitations.messages
         await fillTemplateSections(of: &summary, request: request, source: sectionSource)
         progress(1)
@@ -110,15 +118,18 @@ struct FoundationModelSummarizer: Summarizer {
         let source: String
         var failedExcerpts = 0
         var wasShortened = false
+        var notedEvidence: EvidencePool?
         if await measure(text) <= finalChunker.budget {
             source = "Transcript of chapter \(chapter.number) of \(chapter.count):\n\n\(text)"
         } else {
             let chunks = await TextChunker(budget: inputTokenBudget, measure: measure).chunks(of: text)
             let extracted = try await extractNotes(from: chunks, request: chapter.context) { _ in }
             failedExcerpts = extracted.failed
+            notedEvidence = extracted.evidence
             var reduced = try await reduce(extracted.notes, request: chapter.context, fitting: finalChunker)
             if reduced.text.isEmpty {
                 reduced = ReducedNotes(text: await finalChunker.chunks(of: text).first ?? "", isShortened: true)
+                notedEvidence = nil
             }
             wasShortened = reduced.isShortened
             source = "Notes covering chapter \(chapter.number) of \(chapter.count):\n\n\(reduced.text)"
@@ -130,6 +141,9 @@ struct FoundationModelSummarizer: Summarizer {
             prompt: source + marked.text
         )
         var digest = generated.chapterDigest()
+        if let notedEvidence {
+            digest.evidence = notedEvidence.evidence(for: digest.quotedStatements)
+        }
         digest.failedExcerpts = failedExcerpts
         digest.wasShortened = wasShortened
         return digest
@@ -150,6 +164,13 @@ struct FoundationModelSummarizer: Summarizer {
             prompt: source
         )
         var summary = generated.noteSummary()
+        // The final request sees only the chapters' notes: its statements take the quotes
+        // of the chapters' statements.
+        var evidence = EvidencePool(languageCode: request.language.languageCode)
+        for chapter in chapters {
+            evidence.add(chapter.digest)
+        }
+        summary.evidence = evidence.evidence(for: summary.quotedStatements)
         var limitations = SummaryLimitations()
         limitations.isShortened = notes.isShortened
         summary.processingNotes = limitations.messages

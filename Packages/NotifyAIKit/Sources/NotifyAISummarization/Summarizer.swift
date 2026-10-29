@@ -113,7 +113,8 @@ extension Summarizer {
             decisions: summary.decisions,
             actionItems: summary.actionItems,
             openQuestions: summary.openQuestions,
-            source: summary.source
+            source: summary.source,
+            evidence: summary.evidence
         )
     }
 
@@ -158,7 +159,11 @@ enum ChapterMerger {
             actionItems: Array(digests.flatMap(\.actionItems).prefix(15)),
             openQuestions: unique(digests.flatMap(\.openQuestions), limit: 6),
             topics: digests.map { SummaryTopic(title: $0.title, points: Array($0.keyPoints.prefix(3))) },
-            source: digests.allSatisfy { $0.source == .appleIntelligence } ? .appleIntelligence : .extractive
+            source: digests.allSatisfy { $0.source == .appleIntelligence } ? .appleIntelligence : .extractive,
+            // The statements are the chapters' own, so are their quotes.
+            evidence: digests.reduce(into: [:]) { evidence, digest in
+                evidence.merge(digest.evidence) { first, _ in first }
+            }
         )
     }
 

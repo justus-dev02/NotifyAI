@@ -120,17 +120,23 @@ package struct ActionItemRefiner: Sendable {
 
     private func bestPassage(for statement: String, minimumOverlap: Double) -> Passage? {
         let terms = Self.terms(in: statement, languageCode: languageCode)
+        return Self.bestMatch(for: terms, in: passages.map(\.terms), minimumOverlap: minimumOverlap).map { passages[$0] }
+    }
+
+    /// The index of the candidate that contains the largest share of `terms`: at least
+    /// `minimumOverlap`, and two shared words unless `terms` has only one. On a tie the
+    /// earlier candidate wins.
+    static func bestMatch(for terms: Set<String>, in candidates: [Set<String>], minimumOverlap: Double) -> Int? {
         guard !terms.isEmpty else { return nil }
-        // Two shared words at least, unless the statement has only one.
         let minimumShared = min(2, terms.count)
-        var best: (score: Double, passage: Passage)?
-        for passage in passages {
-            let shared = terms.intersection(passage.terms).count
+        var best: (score: Double, index: Int)?
+        for (index, candidate) in candidates.enumerated() {
+            let shared = terms.intersection(candidate).count
             let score = Double(shared) / Double(terms.count)
             guard shared >= minimumShared, score >= minimumOverlap, score > (best?.score ?? 0) else { continue }
-            best = (score, passage)
+            best = (score, index)
         }
-        return best?.passage
+        return best?.index
     }
 
     /// Single segments (they carry the speaker) and pairs of consecutive ones (statements span

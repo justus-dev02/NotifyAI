@@ -140,6 +140,194 @@ struct SummaryGroundingTests {
     }
 }
 
+@Suite("Quotes of summary statements")
+struct StatementQuoteTests {
+    /// From a real recording: a question about Söder, a commitment and small talk.
+    private let transcript = """
+    Speaker 1: Die Landes- und die Gemeindedatei habe ich nochmal heruntergeladen und minimal angepasst.
+    Speaker 2: Aber Markus Söder bleibt dann doch noch länger erhalten, oder nicht?
+    Speaker 1: Ja, das hatte ich auch gelesen.
+    Speaker 2: Ich schreib mir mal Mittwoch auf. Aber Mittwoch ist es fertig.
+    Speaker 1: Hast du das mit Brasilien mitbekommen?
+    """
+
+    private func grounded(_ summary: NoteSummary) -> NoteSummary {
+        SummaryGrounding(text: transcript, languageCode: "de").apply(to: summary)
+    }
+
+    @Test("A key point stays when its quote is in the text and it says what the quote says")
+    func quotedKeyPoints() {
+        let summary = grounded(NoteSummary(
+            overview: "",
+            keyPoints: [
+                "Die Dateien des Landes und der Gemeinden wurden angepasst.",
+                "Das Projekt hat eine gewisse Reichweite erreicht.",
+                "Die Website wurde für die Wahl in Sachsen-Anhalt neu gestaltet.",
+            ],
+            source: .appleIntelligence,
+            evidence: [
+                "Die Dateien des Landes und der Gemeinden wurden angepasst.": "Die Landes- und die Gemeindedatei habe ich nochmal heruntergeladen und minimal angepasst",
+                // A quote that is nowhere in the text.
+                "Das Projekt hat eine gewisse Reichweite erreicht.": "Das Projekt hat jetzt eine gewisse Reichweite",
+                // A real quote does not vouch for a statement about something else.
+                "Die Website wurde für die Wahl in Sachsen-Anhalt neu gestaltet.": "Ja, das hatte ich auch gelesen.",
+            ]
+        ))
+        #expect(summary.keyPoints == ["Die Dateien des Landes und der Gemeinden wurden angepasst."])
+        #expect(Array(summary.evidence.keys) == ["Die Dateien des Landes und der Gemeinden wurden angepasst."])
+    }
+
+    @Test("A question is not turned into a fact or a decision")
+    func questionsStayQuestions() {
+        let quote = "Aber Markus Söder bleibt dann doch noch länger erhalten, oder nicht?"
+        let summary = grounded(NoteSummary(
+            overview: "",
+            keyPoints: ["Markus Söder bleibt als Ministerpräsident erhalten.", "Speaker 2 fragt, ob Markus Söder länger erhalten bleibt."],
+            decisions: ["Markus Söder bleibt erhalten."],
+            openQuestions: ["Bleibt Markus Söder länger erhalten?"],
+            source: .appleIntelligence,
+            evidence: [
+                "Markus Söder bleibt als Ministerpräsident erhalten.": quote,
+                "Speaker 2 fragt, ob Markus Söder länger erhalten bleibt.": quote,
+                "Markus Söder bleibt erhalten.": quote,
+                "Bleibt Markus Söder länger erhalten?": quote,
+            ]
+        ))
+        #expect(summary.keyPoints == ["Speaker 2 fragt, ob Markus Söder länger erhalten bleibt."])
+        #expect(summary.decisions.isEmpty)
+        #expect(summary.openQuestions == ["Bleibt Markus Söder länger erhalten?"])
+    }
+
+    @Test("Without a quote a statement needs its own words in one passage, and a question there counts too")
+    func statementsWithoutQuote() {
+        let summary = grounded(NoteSummary(
+            overview: "",
+            keyPoints: ["Markus Söder bleibt länger erhalten.", "Die CDU sucht nach alternativen Ministerpräsidenten."],
+            decisions: ["Mittwoch ist es fertig."],
+            source: .appleIntelligence
+        ))
+        #expect(summary.keyPoints.isEmpty)
+        #expect(summary.decisions == ["Mittwoch ist es fertig."])
+    }
+
+    @Test("A quote also vouches for a statement about its neighbouring sentence and for parts of compounds")
+    func quoteContext() {
+        let text = """
+        Speaker 1: Soll ich gleich die beiden Dateien für Sachsen-Anhalt auch mit pushen oder brauchst du die nicht?
+        Speaker 1: Die Landes und die Gemeindedatei. Achso, ich habe die nochmal gedonloadet und minimal angepasst.
+        """
+        let statement = "Die Dateien für Sachsen-Anhalt wurden aktualisiert."
+        let summary = SummaryGrounding(text: text, languageCode: "de").apply(to: NoteSummary(
+            overview: "",
+            keyPoints: [statement],
+            source: .appleIntelligence,
+            evidence: [statement: "Die Landes und die Gemeindedatei. Achso, ich habe die nochmal gedonloadet und minimal angepasst."]
+        ))
+        #expect(summary.keyPoints == [statement])
+    }
+
+    @Test("Without a quote, an answer in the text counts before a question with the same words")
+    func answerBeforeQuestion() {
+        let text = "Pushen wir die Dateien für Sachsen-Anhalt? Ja, die Dateien für Sachsen-Anhalt pushen wir."
+        let summary = SummaryGrounding(text: text, languageCode: "de").apply(to: NoteSummary(
+            overview: "",
+            decisions: ["Die Dateien für Sachsen-Anhalt werden gepusht."],
+            source: .appleIntelligence
+        ))
+        #expect(summary.decisions == ["Die Dateien für Sachsen-Anhalt werden gepusht."])
+    }
+
+    @Test("A question split over two lines of the transcript still counts as a question")
+    func questionOverTwoLines() {
+        let text = """
+        Speaker 2: Aber Markus Söder bleibt dann doch noch länger erhalten, oder
+        Speaker 1: nicht? als Ministerpräsident oder als...
+        Speaker 2: Ich habe heute wählen lassen.
+        """
+        let summary = SummaryGrounding(text: text, languageCode: "de").apply(to: NoteSummary(
+            overview: "",
+            keyPoints: ["Markus Söder bleibt als Ministerpräsident erhalten."],
+            decisions: ["Markus Söder bleibt Ministerpräsident."],
+            source: .appleIntelligence
+        ))
+        #expect(summary.keyPoints.isEmpty)
+        #expect(summary.decisions.isEmpty)
+    }
+
+    @Test("Questions are recognized by their mark or their tag", arguments: [
+        ("Bleibt Söder länger?", true),
+        ("Söder bleibt dann doch noch länger erhalten, oder", true),
+        ("Das passt so, ne", true),
+        ("Das ist es, oder nicht.", true),
+        ("Mittwoch ist es fertig.", false),
+        ("Wir nehmen entweder Chrome oder Safari.", false),
+    ])
+    func questionTags(sentence: String, isQuestion: Bool) {
+        #expect(SummaryGrounding.isQuestion(sentence) == isQuestion)
+    }
+
+    @Test("The model's quotes become the summary's evidence")
+    func quotesOfTheModel() {
+        let generated = GeneratedSummary(
+            title: "Titel",
+            overview: "",
+            keyPoints: [
+                GeneratedStatement(quote: " Aber Mittwoch ist es fertig. ", text: "Fertig bis Mittwoch."),
+                GeneratedStatement(quote: "", text: "Ohne Zitat."),
+            ],
+            decisions: [],
+            actionItems: [],
+            openQuestions: [GeneratedStatement(quote: "Hast du das mit Brasilien mitbekommen?", text: "")],
+            topics: [],
+            keywords: []
+        )
+        let summary = generated.noteSummary()
+        #expect(summary.keyPoints == ["Fertig bis Mittwoch.", "Ohne Zitat."])
+        #expect(summary.openQuestions.isEmpty)
+        #expect(summary.evidence == ["Fertig bis Mittwoch.": "Aber Mittwoch ist es fertig."])
+    }
+
+    @Test("Statements made from notes take the quotes of the noted statements")
+    func quotesFromNotes() async throws {
+        let quote = "Anna übernimmt die nächsten Schritte bis Freitag"
+        let responder = ScriptedResponder { type, _ in
+            if type == PartialNotes.self { return Scripted.notes(["Anna kümmert sich um das Budget."], quote: quote) }
+            return Scripted.generatedSummary(keyPoints: ["Anna kümmert sich bis Freitag um das Budget.", "Der Messestand wird abgesagt."])
+        }
+        let text = Scripted.transcript(tokens: 4_000, topic: "das Budget")
+        let summary = try await FoundationModelSummarizer(responder: responder, measure: TextChunker.estimatedTokens)
+            .summarize(Scripted.request(text)) { _ in }
+
+        #expect(responder.recorded.count > 2)
+        // The quotes stay out of the model's context.
+        #expect(!responder.recorded.contains { $0.prompt.contains("übernimmt die nächsten Schritte bis Freitag\"") })
+        #expect(summary.evidence == ["Anna kümmert sich bis Freitag um das Budget.": quote])
+    }
+
+    @Test("The summary of a long recording takes the quotes of its chapters")
+    func quotesFromChapters() async throws {
+        let responder = ScriptedResponder { _, _ in
+            Scripted.generatedSummary(keyPoints: ["Die Gemeindedatei wurde angepasst.", "Brasilien hat knapp gewählt."])
+        }
+        let chapters = [
+            TimedDigest(start: 0, end: 600, digest: ChapterDigest(
+                title: "Dateien", overview: "", keyPoints: ["Gemeindedatei angepasst."], source: .appleIntelligence,
+                evidence: ["Gemeindedatei angepasst.": "Die Gemeindedatei habe ich minimal angepasst."]
+            )),
+            // The extractive fallback's statements are the transcript's own sentences.
+            TimedDigest(start: 600, end: 1_200, digest: ChapterDigest(
+                title: "Wahl", overview: "", keyPoints: ["Die Wahl in Brasilien war aber echt knapp."], source: .extractive
+            )),
+        ]
+        let summary = try await FoundationModelSummarizer(responder: responder, measure: TextChunker.estimatedTokens)
+            .combine(chapters, request: Scripted.request("")) { _ in }
+        #expect(summary.evidence == [
+            "Die Gemeindedatei wurde angepasst.": "Die Gemeindedatei habe ich minimal angepasst.",
+            "Brasilien hat knapp gewählt.": "Die Wahl in Brasilien war aber echt knapp.",
+        ])
+    }
+}
+
 /// Counts calls; never expected to be asked for a thin transcript.
 private final class CountingSummarizer: Summarizer {
     private let count = Mutex(0)

@@ -41,7 +41,9 @@ package struct SummaryEvidenceLinker: Sendable {
 
         var result: [String: TimeInterval] = [:]
         for item in items where result[item] == nil {
-            if let time = bestMatch(for: item, in: windows, languageCode: languageCode) {
+            // The quoted words of the transcript locate an item better than its paraphrase.
+            if let time = summary.evidence[item].flatMap({ bestMatch(for: $0, in: windows, languageCode: languageCode) })
+                ?? bestMatch(for: item, in: windows, languageCode: languageCode) {
                 result[item] = time
             }
         }

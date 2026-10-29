@@ -14,15 +14,17 @@ extension FoundationModelSummarizer {
     ///
     /// A chunk the model cannot process is condensed from its key sentences instead, so a
     /// single refused excerpt never costs the whole summary. Only if the model fails on
-    /// every chunk is its error thrown.
+    /// every chunk is its error thrown. The quotes of the notes' statements are collected in
+    /// `evidence`, for the statements made from the notes later.
     func extractNotes(
         from chunks: [String],
         request: SummaryRequest,
         progress: (Double) -> Void
-    ) async throws -> (notes: [String], failed: Int) {
+    ) async throws -> (notes: [String], failed: Int, evidence: EvidencePool) {
         var notes: [String] = []
         var failed = 0
         var lastError: (any Error)?
+        var evidence = EvidencePool(languageCode: request.language.languageCode)
         for (index, chunk) in chunks.enumerated() {
             try Task.checkCancellation()
             do {
@@ -32,19 +34,25 @@ extension FoundationModelSummarizer {
                     prompt: "Excerpt \(index + 1) of \(chunks.count):\n\n\(chunk)"
                 )
                 notes.append(partial.promptText)
+                evidence.add(partial.evidence)
             } catch {
                 try Task.checkCancellation()
                 Logger.summarization.error("Excerpt \(index + 1, privacy: .public) of \(chunks.count, privacy: .public) failed, condensing it without the model: \(error.localizedDescription, privacy: .public)")
                 failed += 1
                 lastError = error
-                notes.append(await Self.extractiveNotes(from: chunk, request: request))
+                let extracted = await Self.extractiveNotes(from: chunk, request: request)
+                notes.append(extracted.text)
+                // Key sentences are the excerpt's own words.
+                for statement in extracted.statements {
+                    evidence.add(statement, quote: statement)
+                }
             }
             progress(Double(index + 1) / Double(chunks.count))
         }
         if failed == chunks.count, let lastError {
             throw lastError
         }
-        return (notes.filter { !$0.isEmpty }, failed)
+        return (notes.filter { !$0.isEmpty }, failed, evidence)
     }
 
     /// Notes merged until they fit into `target`, and whether they had to be cut.
@@ -93,13 +101,15 @@ extension FoundationModelSummarizer {
         return ReducedNotes(text: kept, isShortened: true)
     }
 
-    /// Key sentences of an excerpt the model could not process, in the format of `PartialNotes`.
-    static func extractiveNotes(from chunk: String, request: SummaryRequest) async -> String {
+    /// Key sentences of an excerpt the model could not process, in the format of `PartialNotes`,
+    /// and its key points, decisions and open questions.
+    static func extractiveNotes(from chunk: String, request: SummaryRequest) async -> (text: String, statements: [String]) {
         var excerpt = request
         excerpt.text = chunk
         excerpt.markedPassages = []
-        guard let summary = try? await ExtractiveSummarizer().summarize(excerpt, progress: { _ in }) else { return "" }
-        return notesText(keyPoints: summary.keyPoints, decisions: summary.decisions, actionItems: summary.actionItems, openQuestions: summary.openQuestions)
+        guard let summary = try? await ExtractiveSummarizer().summarize(excerpt, progress: { _ in }) else { return ("", []) }
+        let text = notesText(keyPoints: summary.keyPoints, decisions: summary.decisions, actionItems: summary.actionItems, openQuestions: summary.openQuestions)
+        return (text, summary.quotedStatements)
     }
 
     /// At most this many characters of a task's quote are passed on between requests.
