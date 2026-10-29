@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import RegexBuilder
 
 /// Turns a spoken deadline ("bis Freitag", "3. Oktober", "next week") into a calendar day,
 /// relative to the day the note was recorded.
@@ -16,8 +17,11 @@ import Foundation
 /// Supported (German and English): ISO dates, `3.10.2026`, `3.10.`, `3. Oktober 2026`,
 /// `October 3`, heute/today, morgen/tomorrow, übermorgen, weekdays (the next such day after
 /// the recording), Ende der Woche/end of the week, nächste Woche/next week, Ende des
-/// Monats/end of the month, in N Tagen/Wochen/Monaten, in N days/weeks/months (N also as a
-/// word from two to twelve).
+/// Monats/end of the month, nächsten Monat/next month (its last day; Anfang/Mitte: the 1st or
+/// 15th), in N Tagen/Wochen/Monaten, in N days/weeks/months, innerhalb/binnen/within N … (N
+/// also as a word from one to twelve: "in einem Monat", "in a week").
+///
+/// Vague amounts stay unresolved: "in ein paar Tagen", "in ein bis zwei Wochen", "bald".
 public struct DueDateResolver {
     public var calendar: Calendar
 
@@ -120,9 +124,11 @@ public struct DueDateResolver {
         ([" samstag", " sonnabend", " saturday"], 7),
     ]
 
-    /// Spelled-out counts in "in zwei Wochen". "ein"/"einem" are left out on purpose: "in
-    /// einem Monat" is usually meant vaguely and stays unresolved.
+    /// Spelled-out counts in "in zwei Wochen" and "in einem Monat". A spoken "in einem Monat"
+    /// is not always meant to the day, but it is the date the speaker named; a task without
+    /// any date would drop out of "this month" and "later" altogether.
     private static let numberWords: [String: Int] = [
+        "ein": 1, "eine": 1, "einem": 1, "einen": 1, "einer": 1, "eines": 1, "a": 1, "an": 1, "one": 1,
         "zwei": 2, "drei": 3, "vier": 4, "funf": 5, "fuenf": 5, "sechs": 6, "sieben": 7, "acht": 8,
         "neun": 9, "zehn": 10, "elf": 11, "zwolf": 12, "zwoelf": 12,
         "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
@@ -132,12 +138,21 @@ public struct DueDateResolver {
         func contains(_ words: [String]) -> Bool { words.contains { text.contains($0) } }
         func days(_ count: Int) -> Date? { calendar.date(byAdding: .day, value: count, to: reference) }
 
-        if let match = text.firstMatch(of: /\bin\s+([a-z]+|\d{1,3})\s+(tag|tagen|day|days|woche|wochen|week|weeks|monat|monaten|month|months)\b/),
+        // "in zwei Wochen", "innerhalb eines Monats", "within a week".
+        let units = /(tag|tage|tagen|tages|day|days|woche|wochen|week|weeks|monat|monate|monaten|monats|month|months)/
+        if let match = text.firstMatch(of: Regex {
+            /\b(?:in|innerhalb|binnen|within)\s+([a-z]+|\d{1,3})\s+/
+            units
+            /\b/
+        }),
            let count = Int(match.1) ?? Self.numberWords[String(match.1)] {
             let unit = String(match.2)
             if unit.hasPrefix("tag") || unit.hasPrefix("day") { return days(count) }
             if unit.hasPrefix("woche") || unit.hasPrefix("week") { return days(count * 7) }
             return calendar.date(byAdding: .month, value: count, to: reference)
+        }
+        if let date = nextMonth(in: text, reference: reference) {
+            return date
         }
         if contains([" ubermorgen", " uebermorgen", " day after tomorrow"]) { return days(2) }
         if contains([" morgen ", " morgen,", " morgen.", " tomorrow"]) { return days(1) }
@@ -172,6 +187,22 @@ public struct DueDateResolver {
         let friday = 6
         if weekday == 7 || weekday == 1 { return date }
         return calendar.date(byAdding: .day, value: friday - weekday, to: date)
+    }
+
+    /// "nächsten Monat", "Ende nächsten Monats", "next month": the last day of the next month;
+    /// "Anfang"/"beginning of" the 1st, "Mitte"/"middle of" the 15th.
+    private func nextMonth(in text: String, reference: Date) -> Date? {
+        guard text.firstMatch(of: /\b(?:nachste[nmr]?|naechste[nmr]?|kommende[nmr]?|next)\s+(?:monat|monats|month)\b/) != nil,
+              let sameDay = calendar.date(byAdding: .month, value: 1, to: reference),
+              let first = calendar.date(from: calendar.dateComponents([.year, .month], from: sameDay))
+        else { return nil }
+        if text.contains(" anfang") || text.contains(" beginning of") || text.contains(" early next") || text.contains(" start of") {
+            return first
+        }
+        if text.contains(" mitte") || text.contains(" middle of") || text.contains(" mid next") || text.contains(" mid-") {
+            return calendar.date(byAdding: .day, value: 14, to: first)
+        }
+        return endOfMonth(first)
     }
 
     private func endOfMonth(_ date: Date) -> Date? {

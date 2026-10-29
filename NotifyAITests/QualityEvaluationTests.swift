@@ -381,7 +381,9 @@ struct UnderstandingQualityTests {
         ("in 3 Tagen", day(2026, 10, 3)), ("bis zum 15. Oktober", day(2026, 10, 15)), ("bis 12.10.", day(2026, 10, 12)),
         ("am 1. November", day(2026, 11, 1)), ("bis Ende des Monats", day(2026, 9, 30)), ("ASAP", day(2026, 9, 30)),
         ("tomorrow", day(2026, 10, 1)), ("next Friday", day(2026, 10, 2)), ("by October 20", day(2026, 10, 20)),
-        ("irgendwann", nil), ("wenn es passt", nil),
+        ("in einem Monat", day(2026, 10, 30)), ("innerhalb einer Woche", day(2026, 10, 7)), ("in a month", day(2026, 10, 30)),
+        ("nächsten Monat", day(2026, 10, 31)), ("Anfang nächsten Monats", day(2026, 10, 1)), ("by the middle of next month", day(2026, 10, 15)),
+        ("irgendwann", nil), ("wenn es passt", nil), ("in ein paar Tagen", nil), ("in ein bis zwei Wochen", nil),
     ]
 
     @Test("Spoken deadlines become the right day")

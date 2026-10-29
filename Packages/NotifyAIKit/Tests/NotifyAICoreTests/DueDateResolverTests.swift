@@ -44,7 +44,14 @@ struct DueDateResolverTests {
         ("in 2 weeks", day(2026, 10, 14)),
         ("in zwei Wochen", day(2026, 10, 14)),
         ("in drei Tagen", day(2026, 10, 3)),
-        ("in einem Monat", nil),
+        ("in einem Monat", day(2026, 10, 30)),
+        ("innerhalb eines Monats", day(2026, 10, 30)),
+        ("within a week", day(2026, 10, 7)),
+        ("nächsten Monat", day(2026, 10, 31)),
+        ("Ende nächsten Monats", day(2026, 10, 31)),
+        ("Mitte nächsten Monats", day(2026, 10, 15)),
+        ("in ein paar Tagen", nil),
+        ("in ein bis zwei Wochen", nil),
     ])
     func relative(text: String, expected: Date?) {
         #expect(resolver.resolve(text, relativeTo: recordedAt) == expected)

@@ -14,7 +14,7 @@ misst, *wie gut* es funktioniert, auf gelabelten Daten. Jede Messung hat eine Un
 | | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,125 | ≤ 0,25 |
 | Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,44 / 0,20 | 0,40 / 0,18 |
 | Sprechererkennung | Gespräch, 6 Sätze, 2 Systemstimmen | Diarization Error Rate | 5,9 % | ≤ 10 % |
-| Fristen („bis Freitag“, „in zwei Wochen“ …) | 20 Formulierungen | Genauigkeit | 100 % | 100 % |
+| Fristen („bis Freitag“, „in zwei Wochen“, „in einem Monat“ …) | 28 Formulierungen | Genauigkeit | 100 % | 100 % |
 | Fragenverständnis (Zeitraum, Person, Art) | 10 Fragen | Genauigkeit | 100 % | 100 % |
 | Kapitelgrenzen | 50 Minuten, 4 Themen | mittlere Abweichung | 6,7 s | ≤ 30 s |
 
@@ -87,8 +87,11 @@ Personen, Organisationen, Labels und die Stichworte der Zusammenfassung hinzu.
 
 ### Frühere Befunde
 
-- **„in zwei Wochen“** wurde vor der Messung nicht erkannt (nur Ziffern). Behoben; „in einem
-  Monat“ bleibt bewusst offen, weil es meist vage gemeint ist.
+- **„in zwei Wochen“** wurde vor der Messung nicht erkannt (nur Ziffern). Behoben.
+- **„in einem Monat“** blieb zunächst offen, weil es oft vage gemeint ist. Eine Aufgabe ohne Datum fällt aber aus
+  „diese Woche“ und „später“ ganz heraus; jetzt gilt das genannte Datum, ebenso für „innerhalb einer Woche“,
+  „within a month“ und „nächsten Monat“ (letzter Tag des Monats, „Anfang“/„Mitte“ der 1. bzw. 15.). Unbestimmte
+  Mengen bleiben ohne Datum: „in ein paar Tagen“, „in ein bis zwei Wochen“.
 
 ## Messdaten
 
