@@ -4,7 +4,6 @@
 //
 
 import Foundation
-import RegexBuilder
 
 /// Turns a spoken deadline ("bis Freitag", "3. Oktober", "next week") into a calendar day,
 /// relative to the day the note was recorded.
@@ -139,12 +138,10 @@ public struct DueDateResolver {
         func days(_ count: Int) -> Date? { calendar.date(byAdding: .day, value: count, to: reference) }
 
         // "in zwei Wochen", "innerhalb eines Monats", "within a week".
-        let units = /(tag|tage|tagen|tages|day|days|woche|wochen|week|weeks|monat|monate|monaten|monats|month|months)/
-        if let match = text.firstMatch(of: Regex {
-            /\b(?:in|innerhalb|binnen|within)\s+([a-z]+|\d{1,3})\s+/
-            units
-            /\b/
-        }),
+        if let match = text.firstMatch(of: #/
+            \b(?:in|innerhalb|binnen|within)\s+([a-z]+|\d{1,3})\s+
+            (tag|tage|tagen|tages|day|days|woche|wochen|week|weeks|monat|monate|monaten|monats|month|months)\b
+        /#),
            let count = Int(match.1) ?? Self.numberWords[String(match.1)] {
             let unit = String(match.2)
             if unit.hasPrefix("tag") || unit.hasPrefix("day") { return days(count) }
