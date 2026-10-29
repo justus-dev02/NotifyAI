@@ -33,7 +33,7 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
   Budget der Herbstkampagne …“): ein Sprachmodell von Apple auf dem Gerät, einmalig über die Einstellungen geladen.
   Passt nichts, sagt die App das, statt aus unpassenden Stellen zu antworten.
   Zeiträume, Personen und Arten werden als Filter erkannt; Antworten nennen ihre Quellen.
-- **Verwandte Notizen:** gleiche Personen, Orte, Organisationen, seltene gemeinsame Themen, ähnlicher Inhalt – mit Begründung.
+- **Verwandte Notizen:** gleiche Labels, gleiche Personen, Orte, Organisationen, seltene gemeinsame Themen, ähnlicher Inhalt – mit Begründung.
 - **Wiedergabe** mit Timeline inkl. Markern, Mitlesen im Transkript, Sprung per Tipp.
 - **Transkript korrigieren:** Text direkt im Transkript bearbeiten (Wortzeiten bleiben erhalten, wo die Wörter gleich
   sind), Abschnitte entfernen, Füllwörter („äh“, „ähm“) je Sprache entfernen – auf Wunsch automatisch für neue

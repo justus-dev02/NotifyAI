@@ -4,10 +4,13 @@
 //
 
 import Foundation
+import NotifyAICore
 import NotifyAISupport
 
 /// Why two notes are related.
 public enum RelationReason: Hashable, Sendable {
+    /// A label both notes carry ("Samsung").
+    case label(String)
     case person(String)
     case place(String)
     case organization(String)
@@ -17,6 +20,7 @@ public enum RelationReason: Hashable, Sendable {
 
     public var title: String {
         switch self {
+        case .label(let name): name
         case .person(let name): name
         case .place(let name): name
         case .organization(let name): name
@@ -28,6 +32,7 @@ public enum RelationReason: Hashable, Sendable {
 
     public var symbolName: String {
         switch self {
+        case .label: "tag.fill"
         case .person: "person"
         case .place: "mappin.and.ellipse"
         case .organization: "building.2"
@@ -49,12 +54,16 @@ public struct RelatedNote: Identifiable, Sendable {
 /// Connects notes that belong together: the same topic, the same people, places or
 /// organizations, similar content, close in time.
 ///
-/// Every signal is scored between 0 and 1 and weighted. Shared keywords are weighted by
-/// how rare they are across all notes (inverse document frequency): two notes sharing
-/// "Website-Relaunch" are related, two notes sharing "Projekt" are not.
+/// Every signal is scored between 0 and 1 and weighted. Shared keywords and labels are
+/// weighted by how rare they are across all notes (inverse document frequency): two notes
+/// sharing "Website-Relaunch" are related, two notes sharing "Projekt" are not. A label is
+/// the user's own statement that notes belong together, so a rare shared label alone makes
+/// two notes related.
 struct RelatedNotesFinder: Sendable {
     struct Weights: Sendable {
         var content = 0.40
+        /// From the threshold on: a label only two notes share relates them on its own.
+        var labels = 0.25
         var persons = 0.25
         var placesAndOrganizations = 0.10
         var topics = 0.20
@@ -85,6 +94,8 @@ struct RelatedNotesFinder: Sendable {
     func related(to noteID: UUID, limit: Int = 5) -> [RelatedNote] {
         guard let source = index.notes[noteID] else { return [] }
         let keywordIDF = keywordRarity()
+        let labelIDF = labelRarity()
+        let sourceLabels = Dictionary(source.labels.map { (NoteLabel.key($0), $0) }) { first, _ in first }
         let sourceKeywords = keywordKeys(of: source)
         let contentScores = contentScores(for: source)
 
@@ -98,6 +109,14 @@ struct RelatedNotesFinder: Sendable {
                 if let contentScore = contentScores[candidate.id] {
                     score += weights.content * contentScore
                     if contentScore >= 0.75 { reasons.append(.similarContent) }
+                }
+
+                // Labels the user gave both notes, the rarest one counts.
+                let sharedLabels = candidate.labels.map(NoteLabel.key).filter { sourceLabels[$0] != nil }
+                if let rarest = sharedLabels.max(by: { (labelIDF[$0] ?? 0) < (labelIDF[$1] ?? 0) }) {
+                    score += weights.labels * (labelIDF[rarest] ?? 0)
+                    // The user's own grouping is the first reason shown.
+                    reasons.insert(contentsOf: sharedLabels.prefix(2).compactMap { sourceLabels[$0] }.map(RelationReason.label), at: 0)
                 }
 
                 // People.
@@ -206,12 +225,23 @@ struct RelatedNotesFinder: Sendable {
         return keys
     }
 
+    /// Inverse document frequency of every label, scaled like `keywordRarity`.
+    private func labelRarity() -> [String: Double] {
+        rarity(of: index.notes.values.map { Set($0.labels.map(NoteLabel.key)) })
+    }
+
     /// Inverse document frequency of every keyword, scaled so a keyword that appears in only
     /// two notes scores about 1 and one that appears everywhere about 0.
     private func keywordRarity() -> [String: Double] {
+        rarity(of: index.notes.values.map { Set(keywordKeys(of: $0).keys) })
+    }
+
+    /// Scaled inverse document frequency of every key: 1 for a key two notes share, 0 for one
+    /// every note has.
+    private func rarity(of keysPerNote: [Set<String>]) -> [String: Double] {
         var documentFrequency: [String: Int] = [:]
-        for note in index.notes.values {
-            for key in keywordKeys(of: note).keys {
+        for keys in keysPerNote {
+            for key in keys {
                 documentFrequency[key, default: 0] += 1
             }
         }

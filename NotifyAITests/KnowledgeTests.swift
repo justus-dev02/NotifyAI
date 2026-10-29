@@ -237,6 +237,21 @@ struct RelatedNotesTests {
         #expect(first?.reasons.contains(.topic("Herbstkampagne")) == true)
         #expect(!related.contains { $0.note.title == "Vorlesung Statistik" })
     }
+
+    @Test("A label only some notes share relates them; one on every note does not")
+    func labels() {
+        func note(_ title: String, _ text: String, labels: [String], daysAgo: Int) -> IndexableNote {
+            IndexableNote(title: title, createdAt: Fixture.date(daysAgo: daysAgo), labels: labels, bodyText: "", segments: Fixture.segments([text]))
+        }
+        let call = note("Telefonat", "Wir klären den Liefertermin für die Displays.", labels: ["Samsung", "Arbeit"], daysAgo: 30)
+        let workshop = note("Workshop", "Die Präsentation braucht noch drei Folien.", labels: ["samsung", "Arbeit"], daysAgo: 60)
+        let others = (0..<4).map { note("Notiz \($0)", "Thema Nummer \($0) ohne Bezug.", labels: ["Arbeit"], daysAgo: 90 + $0 * 10) }
+        let index = Fixture.index([call, workshop] + others)
+
+        let related = RelatedNotesFinder(index: index).related(to: call.id)
+        #expect(related.map(\.note.id) == [workshop.id])
+        #expect(related.first?.reasons.first == .label("Samsung"))
+    }
 }
 
 // MARK: - Query understanding

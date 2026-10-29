@@ -13,7 +13,7 @@ misst, *wie gut* es funktioniert, auf gelabelten Daten. Jede Messung hat eine Un
 | | | MRR gegenüber Volltext allein | 0,52 gegenüber 0,25 | + 0,15 |
 | | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,125 | ≤ 0,25 |
 | Suche mit Bedeutungsvektoren, Frage in anderer Sprache als die Notiz | 5 Fragen | Recall@1 | 0,40 (mit Übersetzung 1,00) | 0,40 |
-| Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,56 / 0,24 | 0,40 / 0,18 |
+| Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,56 / 0,24 | 0,50 / 0,22 |
 | Sprechererkennung | Gespräch, 6 Sätze, 2 Systemstimmen | Diarization Error Rate | 5,9 % | ≤ 10 % |
 | Fristen („bis Freitag“, „in zwei Wochen“, „in einem Monat“ …) | 28 Formulierungen | Genauigkeit | 100 % | 100 % |
 | Fragenverständnis (Zeitraum, Person, Art) | 10 Fragen | Genauigkeit | 100 % | 100 % |
