@@ -44,6 +44,10 @@ struct LiveRecordingView: View {
                 .frame(maxHeight: .infinity)
                 .padding(.horizontal, Theme.Spacing.large)
 
+            LiveNotesPanel()
+                .frame(height: 120)
+                .padding(.horizontal, Theme.Spacing.large)
+
             if recording.phase == .finishing {
                 ProgressView("Transkript wird abgeschlossen …")
                     .padding(.bottom, Theme.Spacing.xLarge)
@@ -59,6 +63,11 @@ struct LiveRecordingView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+            #if os(macOS)
+            ToolbarItem(placement: .primaryAction) {
+                FloatingRecorderButton()
+            }
+            #endif
             ToolbarItem(placement: .destructiveAction) {
                 Button("Verwerfen", systemImage: "trash", role: .destructive) {
                     isConfirmingDiscard = true

@@ -49,7 +49,7 @@ private func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
 }
 
 /// Search without meaning vectors: measures the full-text part of the hybrid search alone.
-private struct NoEmbedding: SentenceEmbedding {
+struct NoEmbedding: SentenceEmbedding {
     func vector(for text: String, languageCode: String) -> EmbeddingVector? { nil }
 }
 
@@ -57,7 +57,7 @@ private struct NoEmbedding: SentenceEmbedding {
 
 /// `SearchEvaluationCorpus.json`: 25 transcripts, labeled questions and notes that belong
 /// together. Several notes share a domain on purpose, so a topic alone does not find the answer.
-private struct SearchCorpus: Decodable {
+struct SearchCorpus: Decodable {
     struct Note: Decodable {
         let id: String
         let title: String
@@ -154,7 +154,7 @@ private struct SearchCorpus: Decodable {
 private final class CorpusBundleMarker {}
 
 /// Remembers vectors, so evaluating many settings embeds every text once.
-private final class CachingEmbedder: SentenceEmbedding {
+final class CachingEmbedder: SentenceEmbedding {
     private let base: any SentenceEmbedding
     private let cache = Mutex<[String: EmbeddingVector?]>([:])
 
@@ -163,9 +163,17 @@ private final class CachingEmbedder: SentenceEmbedding {
     }
 
     func vector(for text: String, languageCode: String) -> EmbeddingVector? {
-        let key = languageCode + "\u{1F}" + text
+        cached("p", text, languageCode) { base.vector(for: text, languageCode: languageCode) }
+    }
+
+    func queryVector(for text: String, languageCode: String) -> EmbeddingVector? {
+        cached("q", text, languageCode) { base.queryVector(for: text, languageCode: languageCode) }
+    }
+
+    private func cached(_ role: String, _ text: String, _ languageCode: String, _ make: () -> EmbeddingVector?) -> EmbeddingVector? {
+        let key = role + languageCode + "\u{1F}" + text
         if let cached = cache.withLock({ $0[key] }) { return cached }
-        let vector = base.vector(for: text, languageCode: languageCode)
+        let vector = make()
         cache.withLock { $0[key] = vector }
         return vector
     }
@@ -221,7 +229,7 @@ struct RelatedNotesQualityTests {
     /// For every labeled pair, whether each note lists the other among its first three
     /// related notes; and the share of all listed relations that are labeled. Unlabeled
     /// relations are not necessarily wrong, so precision is a lower bound.
-    fileprivate static func evaluate(
+    static func evaluate(
         _ index: KnowledgeIndex, ids: [String: UUID], corpus: SearchCorpus, finder: RelatedNotesFinder
     ) -> (recallAt3: Double, precision: Double, listed: Int) {
         let pairs = Set(corpus.related.flatMap { pair in [[pair[0], pair[1]], [pair[1], pair[0]]] })
@@ -465,35 +473,4 @@ struct ChapterQualityTests {
         #expect(chapters.count == 4, "\(chapters.count) chapters")
         #expect(meanError <= QualityLevels.chapterBoundaryError, "mean error \(meanError) s")
     }
-}
-
-// MARK: - Levels
-
-/// The levels the analysis reaches today (docs/Quality.md). Raise them when it improves;
-/// lowering one needs a reason in the commit.
-private enum QualityLevels {
-    // Search on SearchEvaluationCorpus.json, without Apple Intelligence's query expansion.
-    /// Measured 0.96 (coverage alone, no meaning vectors).
-    static let fullTextRecallAt1 = 0.9
-    /// Measured 0.25: a question no note answers still shares a rare word with some note.
-    static let fullTextFalseHits = 0.25
-    /// Measured 0.96 with meaning vectors.
-    static let lexicalRecallAt1 = 0.9
-    /// Measured 0.46 / 0.58 / 0.52 for questions in other words (full text alone: 0.23 / 0.29 / 0.27).
-    static let paraphraseRecallAt1 = 0.4
-    static let paraphraseRecallAt3 = 0.5
-    static let paraphraseMRR = 0.45
-    /// Measured 0.125 (one of eight questions). Only eight such questions: one more is allowed.
-    static let falseHits = 0.25
-    /// Measured 0.4 without translation (two of five; before moving languages into one frame: 0).
-    static let crosslingualRecallAt1 = 0.4
-    /// Measured 0.56 / 0.24 with languages moved into one frame; 0.44 / 0.20 before (previous relative score with sentence embeddings: 0.22 / 0.13).
-    static let relatedRecallAt3 = 0.5
-    static let relatedPrecision = 0.22
-    /// Measured 0.059 on the synthesized conversation.
-    static let diarizationErrorRate = 0.1
-    static let deadlineAccuracy = 1.0
-    static let questionAccuracy = 1.0
-    /// Measured 6.7 s; a sentence lasts 20 s.
-    static let chapterBoundaryError: TimeInterval = 30
 }

@@ -38,6 +38,7 @@ final class TemplateResponder: LanguageModelResponder {
     }
 
     var instructions: [String] { calls.withLock { $0.map(\.instructions) } }
+    var prompts: [String] { calls.withLock { $0.map(\.prompt) } }
 
     func respond<Content: Generable>(generating type: Content.Type, instructions: String, prompt: String) async throws -> Content {
         calls.withLock { $0.append((instructions, prompt)) }

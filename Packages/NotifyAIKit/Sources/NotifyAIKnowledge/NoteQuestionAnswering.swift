@@ -65,12 +65,16 @@ struct NoteQuestionAnswering {
         let request = await searchRequest(for: question, plan: plan, index: index)
         let noteLimit = plan.wantsCollectionSummary ? Self.maximumCollectionNotes : 10
         let passageLimit = plan.spansNotes ? CrossNoteAnswering.passageLimit : 12
-        let result = await Self.search(request, in: index, embedder: knowledge.embedder, passageLimit: passageLimit, noteLimit: noteLimit)
+        let result = await Self.search(
+            request, in: index, embedder: knowledge.embedder, relevance: knowledge.learning.models,
+            limits: ResultLimits(passages: passageLimit, notes: noteLimit)
+        )
 
         var message = ChatMessage(role: .assistant, text: "", filters: plan.filterDescriptions)
         message.notes = result.notes.map {
             ChatNoteLink(noteID: $0.note.id, title: $0.note.title, date: $0.note.createdAt, kind: $0.note.kind, reasons: $0.reasons)
         }
+        message.observations = Dictionary(result.notes.compactMap { hit in hit.observation.map { (hit.note.id, $0) } }) { first, _ in first }
         if !result.relaxedPersons.isEmpty {
             message.notice = String(localized: "Keine Notiz erwähnt \(result.relaxedPersons.joined(separator: ", ")). Ich habe ohne diesen Filter gesucht.", bundle: .module)
         }
@@ -134,10 +138,17 @@ struct NoteQuestionAnswering {
         _ request: SearchRequest,
         in index: KnowledgeIndex,
         embedder: any SentenceEmbedding,
-        passageLimit: Int,
-        noteLimit: Int
+        relevance: RelevanceModels,
+        limits: ResultLimits
     ) async -> SearchResult {
-        HybridRetriever(index: index, embedder: embedder).search(request, passageLimit: passageLimit, noteLimit: noteLimit)
+        HybridRetriever(index: index, embedder: embedder, relevance: relevance)
+            .search(request, passageLimit: limits.passages, noteLimit: limits.notes)
+    }
+
+    /// How many passages and notes a search returns.
+    private struct ResultLimits {
+        var passages: Int
+        var notes: Int
     }
 
     /// What an answer across notes adds to the message.

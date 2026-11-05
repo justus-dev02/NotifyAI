@@ -48,8 +48,11 @@ struct PassageHit: Identifiable, Sendable {
 /// A note that matches a request, with the reasons shown to the user.
 struct NoteHit: Identifiable, Sendable {
     let note: IndexedNote
+    /// The probability that the note answers, raised for mentioned people and the preferred focus.
     let score: Double
     let reasons: [String]
+    /// What the decision was made from, for learning from the user's response (`nil` for listings).
+    var observation: RelevanceObservation?
     var id: UUID { note.id }
 }
 
@@ -66,41 +69,37 @@ struct SearchResult: Sendable {
 
 /// Finds the passages and notes that answer a request.
 ///
-/// Every passage gets one score from two signals:
+/// Every passage is described by two signals:
 /// - **Coverage:** the share of the question's terms the passage contains, each weighted by
 ///   how rare it is among the candidate passages (inverse document frequency). It finds exact
 ///   names, numbers and technical terms, which meaning vectors blur.
 /// - **Meaning:** the similarity of the passage's best 25-word window to the question
 ///   (`ContextualSentenceEmbedder`), which finds the same thing said in other words.
 ///
-/// `score = 0.7 · similarity + 0.3 · coverage`, and a passage answers the question from a
-/// score of 0.32. Both values were chosen on `SearchEvaluationCorpus.json` and checked by
-/// cross-validation (docs/Quality.md): compared with the previous rank fusion, questions with
-/// the note's own words find it first in 96 % instead of 72 % of cases, questions in other
-/// words in 46 % instead of 29 %, and a question no note answers names a note in 12 % instead
-/// of 50 % of cases. The threshold is what makes the answer "nothing found" possible.
+/// A learned model (`RelevanceModels`) turns both into the probability that the passage
+/// answers the question; a passage answers from the model's threshold on, and a note answers
+/// if one of its passages does. How much meaning and full text count, and from what values a
+/// passage answers, is learned: offline on synthetic data, and on the device from what the
+/// user opens and rates (`RelevanceLearning`). The threshold is what makes the answer
+/// "nothing found" possible; probabilities of different models are comparable, so notes with
+/// and without vectors are ranked together.
 ///
-/// Only vectors of the contextual model are calibrated for this. Passages without them (the
-/// model is not installed, or the language has none) are scored by coverage alone, from 0.22:
-/// measured, the older sentence embeddings made rankings worse, not better.
+/// Similarities only mean something to the model learned for their embedding. Passages
+/// without such vectors (no model installed, or the language has none, or an embedding no
+/// model was learned for) are decided by coverage alone, with a model of its own: measured,
+/// the older sentence embeddings made rankings worse, not better.
 ///
 /// Filters are applied first; mentioned people and the preferred focus raise the score of a
 /// passage that already answers.
 package struct HybridRetriever: Sendable {
-    /// How full text and meaning are weighed; tests evaluate other values.
-    struct Tuning: Sendable {
-        var semanticWeight = 0.7
-        /// Score from which a passage with a meaning vector answers the question.
-        var threshold = 0.32
-        /// Coverage from which a passage without a meaning vector answers the question.
-        var fullTextThreshold = 0.22
-        /// Synonyms from the query expansion count less than the question's own words.
-        var expansionWeight = 0.4
-    }
-
     let index: KnowledgeIndex
     let embedder: any SentenceEmbedding
-    var tuning = Tuning()
+    /// The learned decisions: in the app those adapted to the user.
+    var relevance = RelevanceModels.shipped
+    /// Synonyms from the query expansion count less than the question's own words. Not
+    /// learned: the training data has no expansions (Apple Intelligence writes them), and
+    /// they only add to the coverage of passages the question's words already describe.
+    var expansionWeight = 0.4
 
     private let k1 = 1.2
     private let b = 0.75
@@ -153,10 +152,17 @@ package struct HybridRetriever: Sendable {
 
     // MARK: - Steps
 
+    struct ScoredPassage {
+        let position: Int
+        let score: Double
+        let bm25: Double
+        let observation: RelevanceObservation
+    }
+
     /// The notes the filters allow. A label or person filter that matches no note is dropped
     /// and reported in `result.relaxedLabels` / `relaxedPersons`, so the search still finds
     /// something.
-    private func candidates(for filters: SearchFilters, result: inout SearchResult) -> [IndexedNote] {
+    func candidates(for filters: SearchFilters, result: inout SearchResult) -> [IndexedNote] {
         var candidates = index.notes.values.filter { matches($0, filters, includePersons: false) }
         if !filters.labels.isEmpty {
             let keys = Set(filters.labels.map(NoteLabel.key))
@@ -176,8 +182,8 @@ package struct HybridRetriever: Sendable {
         return withPersons
     }
 
-    /// The best window similarity of every passage, -1 for passages without calibrated
-    /// vectors, in the order of `passages` in `search` (note by note).
+    /// The best window similarity of every passage, -1 for passages without vectors a model
+    /// was learned for, in the order of `passages` in `search` (note by note).
     ///
     /// The question is embedded once per vector space. Notes are compared only with a
     /// question vector of their own space; one space can hold several languages.
@@ -191,7 +197,7 @@ package struct HybridRetriever: Sendable {
             if let known = queryVectors[space] { return known }
             // The question's language first: in a shared space it is the more faithful vector.
             let language = [request.languageCode, noteLanguage].first { embedder.space(for: $0) == space }
-            let vector = language.flatMap { embedder.vector(for: semanticText, languageCode: $0)?.values }
+            let vector = language.flatMap { embedder.queryVector(for: semanticText, languageCode: $0)?.values }
             queryVectors[space] = vector
             return vector
         }
@@ -201,7 +207,7 @@ package struct HybridRetriever: Sendable {
                   embedder.space(for: noteLanguage) == space
             else { return nil }
             if let known = translatedVectors[noteLanguage] { return known }
-            let vector = embedder.vector(for: translation, languageCode: noteLanguage)?.values
+            let vector = embedder.queryVector(for: translation, languageCode: noteLanguage)?.values
             translatedVectors[noteLanguage] = vector
             return vector
         }
@@ -210,7 +216,7 @@ package struct HybridRetriever: Sendable {
         semantic.reserveCapacity(passageCount)
         var scratch: [Float] = []
         for note in notes {
-            guard let space = note.embeddingSpace, ContextualSentenceEmbedder.isCalibrated(space: space) else {
+            guard let space = note.embeddingSpace, relevance.searchDecision(for: space) != nil else {
                 semantic += repeatElement(-1, count: note.passages.count)
                 continue
             }
@@ -238,18 +244,14 @@ package struct HybridRetriever: Sendable {
         semantic: [Double],
         request: SearchRequest,
         personsRelaxed: Bool
-    ) -> [(position: Int, score: Double)] {
-        var scored: [(position: Int, score: Double, bm25: Double)] = []
+    ) -> [ScoredPassage] {
+        var scored: [ScoredPassage] = []
         for position in passages.indices {
-            let coverage = lexical[position].coverage
-            var score: Double
-            if semantic[position] > -1 {
-                score = tuning.semanticWeight * max(0, semantic[position]) + (1 - tuning.semanticWeight) * coverage
-                guard score >= tuning.threshold else { continue }
-            } else {
-                score = coverage
-                guard score > 0, score >= tuning.fullTextThreshold else { continue }
-            }
+            guard let observation = observation(of: passages[position].0, similarity: semantic[position], coverage: lexical[position].coverage),
+                  let decision = relevance.decision(for: observation)
+            else { continue }
+            var score = decision.probability(observation.features)
+            guard score >= decision.threshold else { continue }
             let (note, passage) = passages[position]
             if !request.filters.persons.isEmpty, !personsRelaxed,
                request.filters.persons.contains(where: { Self.passage(passage, of: note, mentions: $0) }) {
@@ -258,15 +260,23 @@ package struct HybridRetriever: Sendable {
             if let focus = request.filters.preferredFocus, note.focus == focus {
                 score *= 1.1
             }
-            scored.append((position, score, lexical[position].bm25))
+            scored.append(ScoredPassage(position: position, score: score, bm25: lexical[position].bm25, observation: observation))
         }
-        return scored
-            .sorted { $0.score != $1.score ? $0.score > $1.score : $0.bm25 > $1.bm25 }
-            .map { ($0.position, $0.score) }
+        return scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.bm25 > $1.bm25 }
+    }
+
+    /// The signals of a passage for the model of its vectors, or for the full-text model.
+    /// `nil` if no model applies or a passage without vectors shares no term with the question.
+    func observation(of note: IndexedNote, similarity: Double, coverage: Double) -> RelevanceObservation? {
+        if similarity > -1, let family = RelevanceModels.family(of: note.embeddingSpace), relevance.search[family] != nil {
+            return RelevanceObservation(family: family, features: [max(0, similarity), coverage])
+        }
+        guard coverage > 0, relevance.fullTextDecision != nil else { return nil }
+        return RelevanceObservation(family: RelevanceModels.fullText, features: [coverage])
     }
 
     private func diversePassages(
-        _ scored: [(position: Int, score: Double)],
+        _ scored: [ScoredPassage],
         passages: [(IndexedNote, IndexedPassage)],
         limit: Int
     ) -> [PassageHit] {
@@ -284,7 +294,7 @@ package struct HybridRetriever: Sendable {
 
     /// Notes ranked by their best answering passage.
     private func rankedNotes(
-        _ scored: [(position: Int, score: Double)],
+        _ scored: [ScoredPassage],
         passages: [(IndexedNote, IndexedPassage)],
         request: SearchRequest,
         limit: Int
@@ -295,7 +305,10 @@ package struct HybridRetriever: Sendable {
         // `scored` is sorted, so a note's first entry is its best passage.
         for entry in scored where seen.insert(passages[entry.position].0.id).inserted {
             let note = passages[entry.position].0
-            hits.append(NoteHit(note: note, score: entry.score, reasons: reasons(for: note, matchedTerms: matchedTerms, filters: request.filters)))
+            hits.append(NoteHit(
+                note: note, score: entry.score, reasons: reasons(for: note, matchedTerms: matchedTerms, filters: request.filters),
+                observation: entry.observation
+            ))
             if hits.count >= limit { break }
         }
         return hits
@@ -343,7 +356,8 @@ package struct HybridRetriever: Sendable {
     /// Coverage is the sum of the inverse document frequencies of the terms a passage contains
     /// divided by that of all the question's terms (synonyms from the expansion count with
     /// `expansionWeight`), at most 1. Unlike BM25 it is comparable between questions, so one
-    /// threshold can decide what answers. BM25 only breaks ties between equal coverage.
+    /// learned model can decide what answers. BM25 only breaks ties between equal
+    /// probabilities, with its usual constants.
     ///
     /// Rarity is a property of the library, not of a filter: document frequencies count all
     /// passages of the index. And it is smoothed (`log((N + 1) / (df + 1)) + 1`, at least 1):
@@ -362,7 +376,7 @@ package struct HybridRetriever: Sendable {
         guard passageCount > 0 else { return [] }
         var weights: [String: Double] = [:]
         for term in queryTerms { weights[term, default: 0] = max(weights[term, default: 0], 1) }
-        for term in expansionTerms where weights[term] == nil { weights[term] = tuning.expansionWeight }
+        for term in expansionTerms where weights[term] == nil { weights[term] = expansionWeight }
         let weighted = Array(weights)
 
         // How often each query term occurs in each passage, 0 where it does not: one buffer

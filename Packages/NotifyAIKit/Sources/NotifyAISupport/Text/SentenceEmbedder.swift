@@ -114,6 +114,10 @@ package protocol SentenceEmbedding: Sendable {
     /// The normalized vector of `text`, or `nil` if the language has no embedding.
     func vector(for text: String, languageCode: String) -> EmbeddingVector?
 
+    /// The vector of a question, compared with the vectors of passages (`vector(for:)`).
+    /// Models trained on question–passage pairs embed both sides differently.
+    func queryVector(for text: String, languageCode: String) -> EmbeddingVector?
+
     /// The vector space of `languageCode`'s vectors, `nil` if the language has no embedding.
     /// Only vectors of the same space can be compared; the space changes when the model does.
     func space(for languageCode: String) -> String?
@@ -123,6 +127,11 @@ extension SentenceEmbedding {
     /// One space per language, for embeddings that know no better.
     package func space(for languageCode: String) -> String? {
         "language-\(languageCode)"
+    }
+
+    /// Questions and passages alike, for embeddings that know no better.
+    package func queryVector(for text: String, languageCode: String) -> EmbeddingVector? {
+        vector(for: text, languageCode: languageCode)
     }
 }
 

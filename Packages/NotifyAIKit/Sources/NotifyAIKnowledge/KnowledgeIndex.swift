@@ -108,6 +108,8 @@ struct IndexableNote: Sendable {
     let bodyText: String
     let transcriptData: Data?
     let summary: NoteSummary?
+    /// What the user wrote themselves; it is indexed with the summary.
+    let userNotes: String
 
     /// - Parameter embeddingSpace: The space the note's vectors would have now; a note
     ///   indexed in another space (the model was installed or updated) is indexed again.
@@ -126,6 +128,7 @@ struct IndexableNote: Sendable {
         bodyText = note.bodyText
         transcriptData = note.transcriptData
         summary = note.summary
+        userNotes = note.userNotes
     }
 
     init(
@@ -140,7 +143,8 @@ struct IndexableNote: Sendable {
         labels: [String] = [],
         bodyText: String,
         segments: [TranscriptSegment] = [],
-        summary: NoteSummary? = nil
+        summary: NoteSummary? = nil,
+        userNotes: String = ""
     ) {
         self.id = id
         self.title = title
@@ -154,6 +158,7 @@ struct IndexableNote: Sendable {
         self.bodyText = bodyText
         self.transcriptData = segments.isEmpty ? nil : try? Transcript.encode(segments)
         self.summary = summary
+        self.userNotes = userNotes
         contentHash = UUID().uuidString
     }
 
@@ -358,6 +363,10 @@ struct KnowledgeIndexBuilder: Sendable {
         if let summary = note.summary {
             parts.append(Self.summaryText(summary))
         }
+        if !note.userNotes.isEmpty {
+            // One line, so the passage's units are the user's own lines.
+            parts.append("Eigene Notizen: " + note.userNotes.split(whereSeparator: \.isNewline).joined(separator: "; "))
+        }
         let text = parts.joined(separator: "\n")
         // Very long summaries are split so each passage stays precise.
         let chunks = text.count > 1_200 ? TextChunker.sentences(in: text).chunked(maxCharacters: 900) : [text]
@@ -375,7 +384,9 @@ struct KnowledgeIndexBuilder: Sendable {
         }
     }
 
-    private static let sectionLabels = ["Titel", "Labels", "Zusammenfassung", "Kernpunkte", "Entscheidungen", "Aufgaben", "Offene Fragen", "Stichworte"]
+    private static let sectionLabels = [
+        "Titel", "Labels", "Zusammenfassung", "Kernpunkte", "Entscheidungen", "Aufgaben", "Offene Fragen", "Stichworte", "Eigene Notizen",
+    ]
 
     static func removingLabels(from text: String) -> String {
         text.split(separator: "\n").map { line in

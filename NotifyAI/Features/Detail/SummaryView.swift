@@ -28,6 +28,10 @@ struct SummaryView: View {
                 }
                 overview(summary)
 
+                if note.hasUserNotes {
+                    UserNotesSection(note: note)
+                }
+
                 if !summary.chapters.isEmpty {
                     ContentSection(title: "Kapitel", systemImage: "list.number", tint: .indigo) {
                         ChapterList(chapters: summary.chapters, onOpen: onOpenTime)

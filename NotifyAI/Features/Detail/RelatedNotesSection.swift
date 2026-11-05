@@ -21,6 +21,8 @@ struct RelatedNotesSection: View {
                     VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
                         ForEach(related) { item in
                             Button {
+                                // Teaches related notes what belongs together (RelevanceLearning).
+                                knowledge.learnFromOpening(item, among: related)
                                 navigation.open(noteID: item.note.id)
                             } label: {
                                 row(item)

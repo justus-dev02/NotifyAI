@@ -46,6 +46,8 @@ public struct MarkdownExporter {
         package var labels: [String] = []
         /// For a summary across several notes: its notes ("Weekly · 14. Okt. 2026").
         var sources: [String] = []
+        /// What the user wrote themselves, e.g. during the recording.
+        var userNotes: String = ""
     }
 
     package func markdown(for note: NoteSnapshot, options: Options = Options()) -> String {
@@ -158,7 +160,8 @@ extension MarkdownExporter.NoteSnapshot {
             audioSource: note.audioSourceDescription,
             keywords: note.summary?.keywords ?? [],
             labels: note.labels,
-            sources: sourceNotes.map { "\($0.title) · \($0.createdAt.formatted(date: .abbreviated, time: .omitted))" }
+            sources: sourceNotes.map { "\($0.title) · \($0.createdAt.formatted(date: .abbreviated, time: .omitted))" },
+            userNotes: note.userNotes
         )
     }
 }

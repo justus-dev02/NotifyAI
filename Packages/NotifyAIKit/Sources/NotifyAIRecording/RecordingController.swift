@@ -16,7 +16,7 @@ import NotifyAITranscription
 import Observation
 import OSLog
 
-/// Drives a recording session: start, pause, markers, interruptions and stop.
+/// Drives a recording session: start, pause, markers, notes, interruptions and stop.
 ///
 /// The details live in collaborators: an `AudioRecording` captures, `RecordingMeter` holds
 /// the levels and time, `LiveTranscriptFeed` the live transcript, `RecordingNoteWriter`
@@ -29,6 +29,10 @@ import OSLog
 /// pause or stop on their own; they report (`CaptureEvent`) and the controller decides, so
 /// what the UI shows always matches what is recorded. It reports typed values
 /// (`RecordingPauseReason`, `RecordingEvent`); the app turns them into text.
+///
+/// The notes the user types while recording (`liveNotes`) are saved into the note a moment
+/// after the last keystroke, so a crash loses at most a second of typing. When the recording
+/// stops they become `Note.userNotes`, which the summary takes into account.
 ///
 /// Robustness:
 /// - A write error or an almost full disk stops the recording; what was recorded is kept
@@ -54,6 +58,15 @@ public final class RecordingController {
     /// The app whose audio is recorded, for display.
     public private(set) var systemAudioTarget: SystemAudioTarget = .allApps
     public private(set) var markers: [Marker] = []
+    /// What the user writes down during the recording. Editable while recording or paused;
+    /// saved into the note shortly after each change and completed when the recording stops.
+    public var liveNotes = "" {
+        didSet {
+            if liveNotes != oldValue {
+                scheduleNotesSave()
+            }
+        }
+    }
     /// Set briefly after a marker was added, for visual feedback.
     public private(set) var lastMarker: Marker?
     /// Why starting or resuming failed; shown until `dismissError()`.
@@ -70,6 +83,8 @@ public final class RecordingController {
     @ObservationIgnored public let events = EventChannel<RecordingEvent>()
 
     public var isActive: Bool { phase != .idle }
+    /// Whether the user can write notes: while the recording runs or is paused.
+    public var canEditNotes: Bool { phase == .recording || phase == .paused }
     public var canStart: Bool { phase == .idle && draft.consentConfirmed }
 
     /// No system audio arrived yet: either nothing is playing, or macOS denied the permission.
@@ -93,6 +108,10 @@ public final class RecordingController {
     /// Delivers the recorder's streams; they end when the recorder stops.
     @ObservationIgnored private var captureStreams: CaptureStreamConsumer?
     @ObservationIgnored private var lastMarkerReset: Task<Void, Never>?
+    /// Saves `liveNotes` a moment after the last change.
+    @ObservationIgnored private var notesSave: Task<Void, Never>?
+    /// How long `liveNotes` stays unchanged before it is saved into the note.
+    @ObservationIgnored static let notesSaveDelay: Duration = .seconds(1)
     /// Decides whether the end of an interruption may resume the recording.
     @ObservationIgnored var interruptions = InterruptionPolicy()
     /// A resume is waiting for the devices to restart; further toggles are ignored.
@@ -177,6 +196,7 @@ public final class RecordingController {
             recorder.setReducedLevelUpdates(!meter.showsLevels)
             markers = []
             lastMarker = nil
+            liveNotes = ""
             phase = .recording
             interruptions = InterruptionPolicy()
             system.beginRecordingActivity()
@@ -262,6 +282,8 @@ public final class RecordingController {
     public func stop() async -> UUID? {
         guard phase == .recording || phase == .paused, let noteID else { return nil }
         phase = .finishing
+        // What was typed last is written together with the rest of the note below.
+        notesSave?.cancel()
         let result = await recorder.stop()
         captureStreams?.stopEvents()
         // Chapters condensed so far stay in the digest store; the rest is done by the processing.
@@ -273,7 +295,7 @@ public final class RecordingController {
         await noteWriter.complete(
             noteID: noteID,
             result: result,
-            markers: markers,
+            annotations: RecordingNoteWriter.Annotations(markers: markers, notes: liveNotes),
             transcript: finalTranscript,
             engine: transcript.engineKind
         )
@@ -287,6 +309,7 @@ public final class RecordingController {
     /// Stops and deletes the recording.
     public func discard() async {
         guard isActive, let noteID else { return }
+        notesSave?.cancel()
         await recorder.stop()
         captureStreams?.cancel()
         // Digests of this recording are removed together with the note (`NoteStoreEvent.deleted`).
@@ -319,6 +342,27 @@ public final class RecordingController {
 
     // MARK: - Private
 
+    /// Saves the notes a moment after the last change: typing does not write to the database
+    /// on every key.
+    private func scheduleNotesSave() {
+        guard noteID != nil else { return }
+        notesSave?.cancel()
+        notesSave = Task { [weak self] in
+            try? await Task.sleep(for: Self.notesSaveDelay)
+            guard !Task.isCancelled else { return }
+            self?.saveNotes()
+        }
+    }
+
+    /// Writes `liveNotes` into the note of the running recording. The change is not yet a
+    /// content change for the search index; stopping the recording counts it.
+    private func saveNotes() {
+        guard let noteID, let note = store.note(id: noteID) else { return }
+        if note.setUserNotes(liveNotes, countsAsContentChange: false) {
+            store.saveReportingErrors()
+        }
+    }
+
     private func startLiveTranscription(for note: Note) {
         guard settings.transcription.liveTranscription else {
             transcript.reset()
@@ -350,12 +394,15 @@ public final class RecordingController {
     }
 
     private func reset() {
+        notesSave?.cancel()
+        notesSave = nil
         meter.reset()
         transcript.reset()
         noteID = nil
         captureStreams = nil
         markers = []
         lastMarker = nil
+        liveNotes = ""
         pauseReason = nil
         interruptions = InterruptionPolicy()
         audioSource = .microphone

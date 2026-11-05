@@ -346,4 +346,74 @@ struct RecordingControllerTests {
         #expect(harness.recorder.calls.last == .stop)
         #expect(!harness.processing.isPaused)
     }
+
+    // MARK: Notes during the recording
+
+    @Test("Notes can be written while recording or paused, and only then")
+    func notesAreEditableWhileActive() async throws {
+        let harness = try Harness()
+        #expect(!harness.controller.canEditNotes)
+        _ = try await harness.startRecording()
+        #expect(harness.controller.canEditNotes)
+        await harness.controller.togglePause()
+        #expect(harness.controller.phase == .paused)
+        #expect(harness.controller.canEditNotes)
+        _ = await harness.controller.stop()
+        #expect(!harness.controller.canEditNotes)
+    }
+
+    @Test("Typed notes are saved into the note a moment later, without counting as a content change")
+    func notesAreSavedWhileTyping() async throws {
+        let harness = try Harness()
+        let note = try await harness.startRecording()
+        let revision = note.contentRevision
+        #expect(note.userNotes.isEmpty)
+
+        harness.controller.liveNotes = "Budget klären"
+        harness.controller.liveNotes = "Budget klären\n- Angebot an Frau Berger schicken\n"
+        // Not at once: typing does not write on every key.
+        #expect(note.userNotes.isEmpty)
+        await waitUntil { note.userNotes == "Budget klären\n- Angebot an Frau Berger schicken" }
+        #expect(note.contentRevision == revision)
+    }
+
+    @Test("Stopping keeps what was typed last and counts it as part of the note's content")
+    func notesSurviveStop() async throws {
+        let harness = try Harness()
+        let note = try await harness.startRecording()
+        let revision = note.contentRevision
+
+        // Typed just before stopping: the save a moment later never ran.
+        harness.controller.liveNotes = "Rückruf bis Freitag"
+        #expect(note.userNotes.isEmpty)
+        let stoppedID = await harness.controller.stop()
+
+        #expect(stoppedID == note.id)
+        #expect(note.userNotes == "Rückruf bis Freitag")
+        #expect(note.contentRevision > revision)
+        // The next recording starts with empty notes.
+        #expect(harness.controller.liveNotes.isEmpty)
+    }
+
+    @Test("Notes written before pausing are in the note when the recording ends")
+    func notesAcrossPause() async throws {
+        let harness = try Harness()
+        let note = try await harness.startRecording()
+        harness.controller.liveNotes = "Vor der Pause"
+        await harness.controller.togglePause()
+        harness.controller.liveNotes += "\nIn der Pause"
+        await harness.controller.togglePause()
+        _ = await harness.controller.stop()
+        #expect(note.userNotes == "Vor der Pause\nIn der Pause")
+    }
+
+    @Test("Discarding the recording discards its notes")
+    func notesAreDiscarded() async throws {
+        let harness = try Harness()
+        _ = try await harness.startRecording()
+        harness.controller.liveNotes = "Nicht aufheben"
+        await harness.controller.discard()
+        #expect(harness.controller.liveNotes.isEmpty)
+        #expect(harness.store.fetch(FetchDescriptor<Note>()).isEmpty)
+    }
 }

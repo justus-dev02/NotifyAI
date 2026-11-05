@@ -69,6 +69,19 @@ public final class NoteLibrary {
         return store.saveReportingErrors()
     }
 
+    // MARK: Notes of the user's own
+
+    /// Replaces the notes the user wrote to the note, e.g. to correct them afterwards. An
+    /// empty text removes them. The summary takes the change into account the next time it
+    /// is made. The notes of a recording that is still running belong to the recording.
+    /// - Returns: `false` for a note that is being recorded or when saving failed.
+    @discardableResult
+    public func setUserNotes(_ text: String, for note: Note) -> Bool {
+        guard note.status != .recording else { return false }
+        guard note.setUserNotes(text) else { return true }
+        return store.saveReportingErrors()
+    }
+
     // MARK: Tasks
 
     /// Adds a task of the user's own to the note. Summarizing again keeps it.

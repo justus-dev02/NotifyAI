@@ -75,9 +75,6 @@ public final class ServiceContainer {
         whisperModels = WhisperModelManager(store: modelStore, usage: whisperEngine)
         neuralModels = NeuralModelManager(store: neuralStore, usages: [parakeetEngine, speakerDetection.neural])
 
-        // Search and related notes use the contextual model. The summary's evidence links keep
-        // the sentence embeddings their thresholds were measured with.
-        let embedder = ContextualSentenceEmbedder(fallback: SentenceEmbedder())
         let summarization = SummarizationService()
         let digestStore = ChapterDigestStore(directory: inMemory ? nil : locations.processingDirectory)
         processing = ProcessingCoordinator(
@@ -89,14 +86,7 @@ public final class ServiceContainer {
             embedder: SentenceEmbedder(),
             digestStore: digestStore
         )
-        knowledge = KnowledgeIndexService(
-            store: store,
-            embedder: embedder,
-            persistence: inMemory ? nil : KnowledgeIndexStore(
-                directory: locations.knowledgeIndexDirectory,
-                legacyFile: locations.legacyKnowledgeIndexURL
-            )
-        )
+        knowledge = Self.makeKnowledge(store: store, settings: settings, locations: locations, inMemory: inMemory)
         chat = NoteChatModel(knowledge: knowledge, settings: settings)
         recording = RecordingController(
             store: store,
@@ -125,6 +115,26 @@ public final class ServiceContainer {
         storage = StorageMaintenance(locations: locations, settings: settings, library: library)
         appLock = AppLock(settings: settings.privacy)
         storage.applyBackupPreference()
+    }
+
+    /// The search index. Search and related notes use the contextual model, or the search's
+    /// own model where it is installed (ml/README.md). The summary's evidence links keep the
+    /// sentence embeddings their thresholds were measured with.
+    private static func makeKnowledge(
+        store: NoteStore, settings: AppSettings, locations: StorageLocations, inMemory: Bool
+    ) -> KnowledgeIndexService {
+        let contextual = ContextualSentenceEmbedder(fallback: SentenceEmbedder())
+        let embedder: any SentenceEmbedding = (try? CoreMLSentenceEmbedder(directory: locations.searchModelDirectory, fallback: contextual))
+            ?? contextual
+        return KnowledgeIndexService(
+            store: store,
+            embedder: embedder,
+            persistence: inMemory ? nil : KnowledgeIndexStore(
+                directory: locations.knowledgeIndexDirectory,
+                legacyFile: locations.legacyKnowledgeIndexURL
+            ),
+            learning: RelevanceLearning(fileURL: inMemory ? nil : locations.relevanceLearningURL, privacy: settings.privacy)
+        )
     }
 
     /// Starts the work that runs without the user: interrupted processing continues, old

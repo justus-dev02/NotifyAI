@@ -1,6 +1,96 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "Bearbeiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "Dieses Fenster zeigt eine laufende Aufnahme. Starte sie in NotifyAI." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This window shows a recording in progress. Start one in NotifyAI."
+          }
+        }
+      }
+    },
+    "Eigene Notizen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Notes"
+          }
+        }
+      }
+    },
+    "Eigene Notizen bearbeiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit your notes"
+          }
+        }
+      }
+    },
+    "Eigene Notizen … Sie fließen in die Zusammenfassung ein und erscheinen als eigener Abschnitt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own notes … They feed into the summary and appear as a section of their own."
+          }
+        }
+      }
+    },
+    "Im Vordergrund" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep in Front"
+          }
+        }
+      }
+    },
+    "Keine Aufnahme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Recording"
+          }
+        }
+      }
+    },
+    "Sichern und neu zusammenfassen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and Summarize Again"
+          }
+        }
+      }
+    },
+    "Öffnet ein Fenster, das über allen anderen Fenstern bleibt – zum Mitschreiben während der Aufnahme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens a window that stays above all other windows – for taking notes while recording"
+          }
+        }
+      }
+    },
     "„%@“" : {
       "localizations" : {
         "en" : {

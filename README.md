@@ -7,6 +7,10 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
 
 - **Aufnahme** mit Live-Transkript, Pause und Markierung wichtiger Stellen („Wichtig“ / ⇧⌘M).
   Im Transkript werden markierte Stellen 5 Sekunden davor und danach hervorgehoben.
+- **Eigene Notizen während der Aufnahme:** Zu jeder laufenden Aufnahme lassen sich Notizen schreiben (Aufnahme-Ansicht,
+  Menüleiste, unter macOS auch im Fenster „Im Vordergrund“, das über allen anderen Fenstern bleibt). Sie werden beim
+  Tippen gesichert, fließen in die Zusammenfassung ein (auch für Aufgaben, Entscheidungen und offene Fragen), stehen in der
+  Notiz als eigener Abschnitt „Eigene Notizen“, sind durchsuchbar und Teil jedes Exports.
 - **Drei Spracherkennungen:** Apple Speech (`SpeechAnalyzer`, ohne Download), Whisper (WhisperKit) oder Parakeet TDT 0.6B
   (FluidAudio, 25 europäische Sprachen, um ein Vielfaches schneller als Whisper). Modelle werden einmalig geladen und laufen
   danach ohne Internet auf der Neural Engine.
@@ -129,7 +133,7 @@ Ausführlich in [docs/Architecture.md](docs/Architecture.md).
 Packages/NotifyAIKit/     Lokales Swift Package, vom Compiler erzwungene Schichten
 ├── NotifyAICore          Werte und Regeln, Logging, EventChannel, BackgroundWork
 ├── AudioCapture          Echtzeit-Aufnahmepfad: lock-freie Ringpuffer, Mischen, Echo, Schreiben  (→ Core)
-├── NotifyAIPersistence   SwiftData-Schema V1–V7 mit Migrationen, NoteStore, Abfragen, Ablage  (→ Core)
+├── NotifyAIPersistence   SwiftData-Schema V1–V8 mit Migrationen, NoteStore, Abfragen, Ablage  (→ Core)
 ├── NotifyAISupport       Textanalyse, Embeddings, Plattform, Anzeigenamen, Schlüsselbund      (→ Persistence)
 ├── NotifyAIAudio         Rekorder, Wiedergabe, Session, Geräte, Systemton, Audiodateien
 ├── NotifyAINeuralModels  Download und Prüfung der Core-ML-Modelle

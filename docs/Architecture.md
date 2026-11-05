@@ -36,7 +36,7 @@ Zusammenfassung, die Zusammenfassung keine Warteschlange, die Suche keine Aufnah
 |---|---|---|
 | `NotifyAICore` | Werttypen (Transkript, Zusammenfassung, Marker, Fristen, Labels, Vorlagenwahl), Logging, `EventChannel`, `BackgroundWork` | UI, Daten, Services kennen |
 | `AudioCapture` | Echtzeit-Aufnahme: lock-freie Ringpuffer, Konvertieren, Mischen, Echo-Unterdrückung, Schreiben | UI, Daten |
-| `NotifyAIPersistence` | SwiftData-Schema V1–V7 mit Migrationen, `NoteStore`, `NoteQueries`, Dateiablage | UI, Services |
+| `NotifyAIPersistence` | SwiftData-Schema V1–V8 mit Migrationen, `NoteStore`, `NoteQueries`, Dateiablage | UI, Services |
 | `NotifyAISupport` | `TextAnalysis`, `ContextualSentenceEmbedder` (Suche) und `SentenceEmbedder` (Belege der Zusammenfassung), `DeviceLoad`, Plattform-Adapter, Anzeigenamen, `SpeakerLabels`, Schlüsselbund | andere Services; UIKit/AppKit nur in `Platform/` |
 | `NotifyAIAudio` | `AudioRecorder`, `AudioPlayer`, Audio-Session, Mikrofon, Systemton, `MonoAudioFile` | höhere Services; UIKit/AppKit nur in `SystemAudio/` |
 | `NotifyAINeuralModels` | `NeuralModelManager`, `NeuralModelStore`, `LoadedModel`; kennt Parakeet und Sprechererkennung nur über `NeuralModelUsage` | Transkription, Sprecher |
@@ -156,6 +156,16 @@ Schritt läuft danach erst wieder beim erneuten Transkribieren. „Stimme merken
 Profil des Namens (gewichtetes Mittel), überschreibt aber nie ein anderes Profil.
 
 ## Daten
+
+- **Schema V8:** eigene Notizen des Nutzers (`Note.userNotes`), meist während der Aufnahme geschrieben.
+  Ein Attribut mit Standardwert: leichtgewichtige Migration. `RecordingController.liveNotes` hält den
+  Text, sichert ihn eine Sekunde nach der letzten Eingabe in die Notiz (ohne die Suche neu zu indizieren)
+  und übergibt ihn beim Beenden an `RecordingNoteWriter`. Die Zusammenfassung bekommt die Notizen als
+  eigenen, begrenzten Abschnitt der Anfrage (`FoundationModelSummarizer+UserNotes`, 500 Token); die
+  Faktenprüfung (`SummaryGrounding`) und die Aufgabenprüfung (`ActionItemRefiner`) lassen sie als
+  Beleg gelten, der Extraktiv-Fallback setzt sie an den Anfang der Kernpunkte. Export und Suche lesen sie
+  über `ExportDocument` und `KnowledgeIndex`. Das macOS-Fenster „Im Vordergrund“
+  (`FloatingRecorderView`, `windowLevel(.floating)`) zeigt dieselben Notizen wie die Aufnahme-Ansicht.
 
 - **Schema V5:** gemerkte Stimmen (`VoiceProfile`), eigene Vorlagen (`SummaryTemplate`), Sprecher einer
   Notiz mit Stimmabdrücken (`Note.speakersData`), Vorlage einer Notiz und Bearbeitungsstand des

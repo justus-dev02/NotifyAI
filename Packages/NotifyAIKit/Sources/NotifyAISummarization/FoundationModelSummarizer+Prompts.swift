@@ -43,20 +43,7 @@ extension FoundationModelSummarizer {
             """
         }
 
-        let date = request.recordedAt.formatted(Date.FormatStyle(date: .complete, time: .shortened).locale(Locale(identifier: "en_US")))
-        var context = request.kind == .collection
-            ? "Every note has its own date; the latest is from \(date)."
-            : "The content was recorded on \(date)."
-        if !request.participants.isEmpty {
-            context += " Participants: \(request.participants.joined(separator: ", "))."
-        }
-        if !request.labels.isEmpty {
-            context += " The user labeled this content with: \(request.labels.joined(separator: ", ")). Labels name its context, "
-                + "such as the company, project or course; use them to understand the content, but state only what the text says."
-        }
-        if request.kind.hasAudio {
-            context += " Lines starting with \"\(SpeakerLabels.user):\" are spoken by the user who recorded; other labels are the other participants."
-        }
+        let context = Self.context(for: request)
 
         return """
         \(taskDescription)
@@ -79,5 +66,29 @@ extension FoundationModelSummarizer {
         When a deadline is relative ("Friday", "next week"), keep it and add the calendar date based on the recording date.
         Write every field in \(languageName). Be concise and specific.
         """
+    }
+
+    /// What the model should know about the content besides its text: when it was recorded,
+    /// who took part, how the user labeled it and what else the user wrote.
+    private static func context(for request: SummaryRequest) -> String {
+        let date = request.recordedAt.formatted(Date.FormatStyle(date: .complete, time: .shortened).locale(Locale(identifier: "en_US")))
+        var context = request.kind == .collection
+            ? "Every note has its own date; the latest is from \(date)."
+            : "The content was recorded on \(date)."
+        if !request.participants.isEmpty {
+            context += " Participants: \(request.participants.joined(separator: ", "))."
+        }
+        if !request.labels.isEmpty {
+            context += " The user labeled this content with: \(request.labels.joined(separator: ", ")). Labels name its context, "
+                + "such as the company, project or course; use them to understand the content, but state only what the text says."
+        }
+        if !request.userNotes.isEmpty {
+            context += " The user also wrote notes of their own; they follow the text. Treat them as part of the content: "
+                + "reflect them in the summary, and a task, decision or open question the user noted counts as one."
+        }
+        if request.kind.hasAudio {
+            context += " Lines starting with \"\(SpeakerLabels.user):\" are spoken by the user who recorded; other labels are the other participants."
+        }
+        return context
     }
 }

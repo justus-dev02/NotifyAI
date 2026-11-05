@@ -45,11 +45,21 @@ package struct ActionItemRefiner: Sendable {
     let passages: [Passage]
     package let recordedAt: Date
 
-    package init(text: String, segments: [TranscriptSegment], languageCode: String, people: [String], recordedAt: Date) {
+    /// - Parameter userNotes: What the user wrote themselves. A task they noted is supported
+    ///   by their notes; it has neither a speaker nor a position in the recording.
+    package init(
+        text: String,
+        segments: [TranscriptSegment],
+        languageCode: String,
+        people: [String],
+        recordedAt: Date,
+        userNotes: String = ""
+    ) {
         self.languageCode = languageCode
         self.people = people
         self.recordedAt = recordedAt
         passages = Self.passages(text: text, segments: segments, languageCode: languageCode)
+            + Self.passages(text: userNotes, segments: [], languageCode: languageCode)
     }
 
     /// The refined tasks with the recording positions that support them, by task text.

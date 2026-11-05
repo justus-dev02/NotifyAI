@@ -223,9 +223,11 @@ final class PerformanceBenchmarks: XCTestCase {
         let index = KnowledgeIndex(notes: Dictionary(uniqueKeysWithValues: notes.map { ($0.id, $0) }))
         // Random words and vectors answer nothing; without thresholds every passage is scored,
         // sorted and considered, the most work a question can cause.
-        let retriever = HybridRetriever(
-            index: index, embedder: SyntheticIndex.Embedder(), tuning: HybridRetriever.Tuning(threshold: 0, fullTextThreshold: 0)
-        )
+        var relevance = RelevanceModels.shipped
+        for family in relevance.search.keys {
+            relevance.search[family]?.threshold = 0
+        }
+        let retriever = HybridRetriever(index: index, embedder: SyntheticIndex.Embedder(), relevance: relevance)
 
         measure(metrics: [XCTClockMetric(), XCTMemoryMetric()]) {
             let result = retriever.search(SearchRequest(text: "budget kampagne agentur", languageCode: "de"))

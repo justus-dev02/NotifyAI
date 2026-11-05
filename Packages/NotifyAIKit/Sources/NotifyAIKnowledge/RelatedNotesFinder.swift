@@ -45,132 +45,141 @@ public enum RelationReason: Hashable, Sendable {
 
 public struct RelatedNote: Identifiable, Sendable {
     public let note: IndexedNote
-    /// 0…1.
+    /// The probability that the notes belong together.
     let score: Double
     public let reasons: [RelationReason]
+    /// What the decision was made from, for learning from whether the user opens the note.
+    let observation: RelevanceObservation
     public var id: UUID { note.id }
 }
 
 /// Connects notes that belong together: the same topic, the same people, places or
 /// organizations, similar content, close in time.
 ///
-/// Every signal is scored between 0 and 1 and weighted. Shared keywords and labels are
-/// weighted by how rare they are across all notes (inverse document frequency): two notes
-/// sharing "Website-Relaunch" are related, two notes sharing "Projekt" are not. A label is
-/// the user's own statement that notes belong together, so a rare shared label alone makes
-/// two notes related.
+/// Each signal is measured, and a learned model (`RelevanceModels.related`) turns them into
+/// the probability that the notes belong together; notes from its threshold on are shown, the
+/// most probable first. How much each signal counts is learned, offline on synthetic projects
+/// and on the device from the related notes the user opens (`RelevanceLearning`).
+///
+/// Shared keywords and labels are measured by how rare they are across all notes (inverse
+/// document frequency): two notes sharing "Website-Relaunch" have more in common than two
+/// notes sharing "Projekt". A label is the user's own statement that notes belong together.
 struct RelatedNotesFinder: Sendable {
-    struct Weights: Sendable {
-        var content = 0.40
-        /// From the threshold on: a label only two notes share relates them on its own.
-        var labels = 0.25
-        var persons = 0.25
-        var placesAndOrganizations = 0.10
-        var topics = 0.20
-        var time = 0.05
+    /// Signals of one pair, in the order of `RelevanceModels.relatedFeatures`.
+    struct Signals {
+        /// Content: centered similarity, or for the fallback how far the similarity stands out.
+        var content = 0.0
+        /// Rarity of the rarest shared label, 0…1.
+        var label = 0.0
+        var persons = 0.0
+        var placesAndOrganizations = 0.0
+        /// Summed rarity of the shared keywords and topics.
+        var topics = 0.0
+        var sameWeek = 0.0
+
+        var features: [Double] { [content, label, persons, placesAndOrganizations, topics, sameWeek] }
     }
 
     let index: KnowledgeIndex
-    var weights = Weights()
-    /// Minimum score for a note to be shown as related.
-    var threshold = 0.22
-    /// How many standard deviations above the average similarity content counts fully.
-    ///
-    /// Apple's German sentence embeddings share a common direction: averaged note vectors of
-    /// a marketing meeting and a statistics lecture measured 0.60. Absolute similarities
-    /// therefore mean little; what matters is how much more similar a note is than the
-    /// others. This needs a few notes to compare with (`minimumNotesForContent`).
-    var contentDeviations = 2.0
+    var relevance = RelevanceModels.shipped
+    /// Content is only compared once there are a few notes to compare with: the mean that is
+    /// removed, or the spread the fallback measures against, needs them.
     var minimumNotesForContent = 4
-    /// Vectors of the contextual model are compared after removing the mean of all notes:
-    /// transcripts resemble each other more than anything else, so what two notes share beyond
-    /// that decides. From this similarity on, content counts fully; content alone makes a note
-    /// related from 0.22. Measured on `SearchEvaluationCorpus.json` (docs/Quality.md): notes
-    /// that belong together are listed twice as often as with the previous relative score
-    /// (44 % instead of 22 %), and more of the listed notes belong together (20 % instead of
-    /// 13 %). Lower values find more pairs but list three notes for almost every note.
-    var centeredSimilarityForFullContent = 0.4
+    /// Counts of shared people, places and keywords are capped: one more shared name in two
+    /// long transcripts says little more.
+    private let maximumCount = 3.0
+
+    /// A candidate with its measured signals, before the model decides.
+    struct Candidate {
+        let note: IndexedNote
+        let signals: Signals
+        /// Shared labels, people, organizations, places and topics, in the order shown.
+        let reasons: [RelationReason]
+    }
 
     func related(to noteID: UUID, limit: Int = 5) -> [RelatedNote] {
         guard let source = index.notes[noteID] else { return [] }
-        let keywordIDF = keywordRarity()
-        let labelIDF = labelRarity()
-        let sourceLabels = Dictionary(source.labels.map { (NoteLabel.key($0), $0) }) { first, _ in first }
-        let sourceKeywords = keywordKeys(of: source)
-        let contentScores = contentScores(for: source)
-
-        return index.notes.values
-            .filter { $0.id != noteID }
+        let family = relevance.relatedFamily(for: source.embeddingSpace)
+        guard let decision = relevance.related[family] else { return [] }
+        // Content is named when it carries at least half of what a pair needs beyond the
+        // model's baseline to count as related.
+        let neededForContent = (logit(decision.threshold) - decision.model.bias) / 2
+        return candidates(for: source, family: family)
             .compactMap { candidate -> RelatedNote? in
-                var reasons: [RelationReason] = []
-                var score = 0.0
-
-                // Content: clearly more similar than the other notes (same language only).
-                if let contentScore = contentScores[candidate.id] {
-                    score += weights.content * contentScore
-                    if contentScore >= 0.75 { reasons.append(.similarContent) }
+                let features = candidate.signals.features
+                let probability = decision.probability(features)
+                guard probability >= decision.threshold else { return nil }
+                var reasons = candidate.reasons
+                if let weight = decision.model.weights.first, weight * candidate.signals.content >= neededForContent {
+                    reasons.insert(.similarContent, at: reasons.firstIndex { if case .label = $0 { false } else { true } } ?? reasons.endIndex)
                 }
-
-                // Labels the user gave both notes, the rarest one counts.
-                let sharedLabels = candidate.labels.map(NoteLabel.key).filter { sourceLabels[$0] != nil }
-                if let rarest = sharedLabels.max(by: { (labelIDF[$0] ?? 0) < (labelIDF[$1] ?? 0) }) {
-                    score += weights.labels * (labelIDF[rarest] ?? 0)
-                    // The user's own grouping is the first reason shown.
-                    reasons.insert(contentsOf: sharedLabels.prefix(2).compactMap { sourceLabels[$0] }.map(RelationReason.label), at: 0)
-                }
-
-                // People.
-                let persons = shared(source.persons, candidate.persons)
-                if !persons.isEmpty {
-                    score += weights.persons * min(1, Double(persons.count) * 0.6)
-                    reasons += persons.prefix(2).map(RelationReason.person)
-                }
-
-                // Places and organizations.
-                let places = shared(source.entities.places, candidate.entities.places)
-                let organizations = shared(source.entities.organizations, candidate.entities.organizations)
-                if !places.isEmpty || !organizations.isEmpty {
-                    score += weights.placesAndOrganizations * min(1, Double(places.count + organizations.count) * 0.6)
-                    reasons += organizations.prefix(1).map(RelationReason.organization)
-                    reasons += places.prefix(1).map(RelationReason.place)
-                }
-
-                // Topics and keywords, weighted by rarity.
-                let candidateKeywords = keywordKeys(of: candidate)
-                let sharedKeywords = sourceKeywords.keys.filter { candidateKeywords[$0] != nil }
-                if !sharedKeywords.isEmpty {
-                    let rarity = sharedKeywords.reduce(0.0) { $0 + (keywordIDF[$1] ?? 0) }
-                    score += weights.topics * min(1, rarity / 2)
-                    let strongest = sharedKeywords.sorted { (keywordIDF[$0] ?? 0) > (keywordIDF[$1] ?? 0) }
-                    reasons += strongest.prefix(2).compactMap { sourceKeywords[$0] }.map(RelationReason.topic)
-                }
-
-                // Time.
-                if abs(source.createdAt.timeIntervalSince(candidate.createdAt)) <= 7 * 24 * 3_600 {
-                    score += weights.time
-                    if !reasons.isEmpty { reasons.append(.sameWeek) }
-                }
-
-                guard score >= threshold, reasons.contains(where: { $0 != .sameWeek }) else { return nil }
-                return RelatedNote(note: candidate, score: min(1, score), reasons: reasons)
+                guard !reasons.isEmpty else { return nil }
+                if candidate.signals.sameWeek > 0 { reasons.append(.sameWeek) }
+                return RelatedNote(
+                    note: candidate.note, score: probability, reasons: reasons,
+                    observation: RelevanceObservation(family: family, features: features)
+                )
             }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.note.createdAt > $1.note.createdAt }
             .prefix(limit)
             .map { $0 }
     }
 
-    // MARK: - Helpers
+    /// Every other note with its signals for `source`. Internal for training the model.
+    func candidates(for source: IndexedNote, family: String) -> [Candidate] {
+        let keywordIDF = keywordRarity()
+        let labelIDF = labelRarity()
+        let sourceLabels = Dictionary(source.labels.map { (NoteLabel.key($0), $0) }) { first, _ in first }
+        let sourceKeywords = keywordKeys(of: source)
+        let contentScores = family == RelevanceModels.fallback ? relativeContentScores(for: source) : centeredContentScores(for: source)
 
-    /// 0…1 per candidate: how much the content of the notes has in common.
-    private func contentScores(for source: IndexedNote) -> [UUID: Double] {
-        if let space = source.embeddingSpace, ContextualSentenceEmbedder.isCalibrated(space: space) {
-            return centeredContentScores(for: source, space: space)
+        return index.notes.values.filter { $0.id != source.id }.map { candidate in
+            var reasons: [RelationReason] = []
+            var signals = Signals()
+            signals.content = contentScores[candidate.id] ?? 0
+
+            // Labels the user gave both notes, the rarest one counts.
+            let sharedLabels = candidate.labels.map(NoteLabel.key).filter { sourceLabels[$0] != nil }
+            if let rarest = sharedLabels.max(by: { (labelIDF[$0] ?? 0) < (labelIDF[$1] ?? 0) }) {
+                signals.label = labelIDF[rarest] ?? 0
+                reasons += sharedLabels.prefix(2).compactMap { sourceLabels[$0] }.map(RelationReason.label)
+            }
+
+            let persons = shared(source.persons, candidate.persons)
+            signals.persons = min(maximumCount, Double(persons.count))
+            reasons += persons.prefix(2).map(RelationReason.person)
+
+            let places = shared(source.entities.places, candidate.entities.places)
+            let organizations = shared(source.entities.organizations, candidate.entities.organizations)
+            signals.placesAndOrganizations = min(maximumCount, Double(places.count + organizations.count))
+            reasons += organizations.prefix(1).map(RelationReason.organization)
+            reasons += places.prefix(1).map(RelationReason.place)
+
+            let candidateKeywords = keywordKeys(of: candidate)
+            let sharedKeywords = sourceKeywords.keys.filter { candidateKeywords[$0] != nil }
+            signals.topics = min(maximumCount, sharedKeywords.reduce(0.0) { $0 + (keywordIDF[$1] ?? 0) })
+            let strongest = sharedKeywords.sorted { (keywordIDF[$0] ?? 0) > (keywordIDF[$1] ?? 0) }
+            reasons += strongest.prefix(2).compactMap { sourceKeywords[$0] }.map(RelationReason.topic)
+
+            if abs(source.createdAt.timeIntervalSince(candidate.createdAt)) <= 7 * 24 * 3_600 {
+                signals.sameWeek = 1
+            }
+            return Candidate(note: candidate, signals: signals, reasons: reasons)
         }
-        return relativeContentScores(for: source)
     }
 
-    /// Similarity of the note vectors after removing the mean of all notes in the same space.
-    private func centeredContentScores(for source: IndexedNote, space: String) -> [UUID: Double] {
+    private func logit(_ probability: Double) -> Double {
+        let clamped = min(max(probability, 1e-9), 1 - 1e-9)
+        return log(clamped / (1 - clamped))
+    }
+
+    // MARK: - Helpers
+
+    /// Similarity of the note vectors after removing the mean of all notes in the same space:
+    /// transcripts resemble each other more than anything else, so what two notes share beyond
+    /// that decides.
+    private func centeredContentScores(for source: IndexedNote) -> [UUID: Double] {
+        guard let space = source.embeddingSpace else { return [:] }
         let peers = index.notes.values.filter { $0.embeddingSpace == space && $0.vector != nil }
         guard peers.count >= minimumNotesForContent, let mean = EmbeddingVector.mean(of: peers.compactMap(\.vector)),
               let sourceVector = source.vector.flatMap({ centered($0, mean) })
@@ -178,8 +187,7 @@ struct RelatedNotesFinder: Sendable {
         var scores: [UUID: Double] = [:]
         for candidate in peers where candidate.id != source.id {
             guard let vector = candidate.vector.flatMap({ centered($0, mean) }) else { continue }
-            let similarity = Double(sourceVector.similarity(to: vector))
-            scores[candidate.id] = min(1, max(0, similarity / centeredSimilarityForFullContent))
+            scores[candidate.id] = Double(sourceVector.similarity(to: vector))
         }
         return scores
     }
@@ -188,7 +196,11 @@ struct RelatedNotesFinder: Sendable {
         EmbeddingVector.normalized(zip(vector.values, mean.values).map { $0 - $1 }).map(EmbeddingVector.init)
     }
 
-    /// 0…1 per candidate: how far its similarity lies above the average, in standard deviations.
+    /// How far each candidate's similarity lies above the average, in standard deviations.
+    ///
+    /// Apple's sentence embeddings share a common direction: averaged note vectors of a
+    /// marketing meeting and a statistics lecture measured 0.60. Absolute similarities mean
+    /// little; what matters is how much more similar a note is than the others.
     private func relativeContentScores(for source: IndexedNote) -> [UUID: Double] {
         guard let sourceVector = source.vector else { return [:] }
         let similarities: [(UUID, Double)] = index.notes.values.compactMap { candidate in
@@ -202,7 +214,7 @@ struct RelatedNotesFinder: Sendable {
         let deviation = variance.squareRoot()
         guard deviation > 1e-6 else { return [:] }
         return Dictionary(uniqueKeysWithValues: similarities.map { id, similarity in
-            (id, min(1, max(0, (similarity - mean) / (contentDeviations * deviation))))
+            (id, (similarity - mean) / deviation)
         })
     }
 

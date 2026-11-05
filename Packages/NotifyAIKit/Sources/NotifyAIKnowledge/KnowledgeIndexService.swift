@@ -27,6 +27,8 @@ public final class KnowledgeIndexService {
     public private(set) var revision = 0
 
     @ObservationIgnored let embedder: any SentenceEmbedding
+    /// What search and related notes learned from the user; they decide with its models.
+    public let learning: RelevanceLearning
     @ObservationIgnored private let store: NoteStore
     /// `nil` keeps the index in memory only (tests).
     @ObservationIgnored private let persistence: (any KnowledgeIndexPersisting)?
@@ -39,9 +41,15 @@ public final class KnowledgeIndexService {
     @ObservationIgnored private var subscriptions: [EventSubscription] = []
     @ObservationIgnored private let logger = Logger.processing
 
-    package init(store: NoteStore, embedder: any SentenceEmbedding, persistence: (any KnowledgeIndexPersisting)?) {
+    package init(
+        store: NoteStore,
+        embedder: any SentenceEmbedding,
+        persistence: (any KnowledgeIndexPersisting)?,
+        learning: RelevanceLearning = RelevanceLearning(fileURL: nil)
+    ) {
         self.store = store
         self.embedder = embedder
+        self.learning = learning
         self.persistence = persistence
         store.events.subscribe { [weak self] event in
             switch event {
@@ -134,12 +142,22 @@ public final class KnowledgeIndexService {
     }
 
     public func related(to noteID: UUID, limit: Int = 5) async -> [RelatedNote] {
-        await Self.related(to: noteID, in: index, limit: limit)
+        await Self.related(to: noteID, in: index, relevance: learning.models, limit: limit)
     }
 
     @concurrent
-    private static func related(to noteID: UUID, in index: KnowledgeIndex, limit: Int) async -> [RelatedNote] {
-        RelatedNotesFinder(index: index).related(to: noteID, limit: limit)
+    private static func related(to noteID: UUID, in index: KnowledgeIndex, relevance: RelevanceModels, limit: Int) async -> [RelatedNote] {
+        RelatedNotesFinder(index: index, relevance: relevance).related(to: noteID, limit: limit)
+    }
+
+    /// The user opened `opened` from the related notes shown in this order: it belongs to the
+    /// note, the ones listed above it and passed over do not (`RelevanceLearning`).
+    public func learnFromOpening(_ opened: RelatedNote, among shown: [RelatedNote]) {
+        guard let position = shown.firstIndex(where: { $0.id == opened.id }) else { return }
+        for skipped in shown[..<position] {
+            learning.learnRelated(skipped.observation, related: false)
+        }
+        learning.learnRelated(opened.observation, related: true)
     }
 
     // MARK: - Refresh

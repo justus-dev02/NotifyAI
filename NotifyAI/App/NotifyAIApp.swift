@@ -21,6 +21,7 @@ struct NotifyAIApp: App {
     var body: some Scene {
         mainWindow
         #if os(macOS)
+        recorderWindow
         settingsWindow
         menuBarItem
         #endif
@@ -47,6 +48,22 @@ struct NotifyAIApp: App {
         .commands {
             AppCommands(launch: launch, updater: appDelegate.updater)
         }
+    }
+
+    /// The small recorder that stays in front of other apps (`FloatingRecorderView`). It opens
+    /// only on request and is not restored at launch; it closes with the recording.
+    private var recorderWindow: some Scene {
+        Window("Aufnahme", id: SceneID.recorder) {
+            if let app = launch.environment {
+                FloatingRecorderView()
+                    .appEnvironment(app)
+            }
+        }
+        .windowLevel(.floating)
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 380, height: 520)
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
     }
 
     private var settingsWindow: some Scene {
@@ -103,4 +120,6 @@ struct NotifyAIApp: App {
 
 enum SceneID {
     static let main = "main"
+    /// The recorder window above all other windows (macOS).
+    static let recorder = "recorder"
 }

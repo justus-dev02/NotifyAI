@@ -25,6 +25,9 @@ package struct SummaryRequest: Sendable {
     var labels: [String] = []
     /// The user's own template; `nil` uses the guidance of `focus`.
     package var template: TemplateGuidance?
+    /// What the user wrote down themselves, usually while recording. It counts as part of
+    /// the content: the summary reflects it, and it supports what the summary states.
+    package var userNotes: String = ""
 
     package init(
         text: String,
@@ -35,7 +38,8 @@ package struct SummaryRequest: Sendable {
         recordedAt: Date = .now,
         participants: [String] = [],
         labels: [String] = [],
-        template: TemplateGuidance? = nil
+        template: TemplateGuidance? = nil,
+        userNotes: String = ""
     ) {
         self.text = text
         self.language = language
@@ -46,6 +50,7 @@ package struct SummaryRequest: Sendable {
         self.participants = participants
         self.labels = labels
         self.template = template
+        self.userNotes = userNotes
     }
 }
 
@@ -183,6 +188,8 @@ struct SummaryLimitations {
     var isShortened = false
     /// Marked passages that did not fit into the request.
     var omittedMarkedPassages = 0
+    /// Lines of the user's own notes that did not fit into the request.
+    var omittedUserNoteLines = 0
     /// Chapters of a long recording with excerpts the model could not process.
     var chaptersWithFailedExcerpts = 0
     /// Chapters of a long recording whose notes had to be cut.
@@ -212,6 +219,9 @@ struct SummaryLimitations {
         }
         if omittedMarkedPassages > 0 {
             messages.append(String(localized: "\(omittedMarkedPassages) markierte Stellen passten nicht mehr in die Anfrage und wurden nicht gesondert berücksichtigt.", bundle: .module))
+        }
+        if omittedUserNoteLines > 0 {
+            messages.append(String(localized: "\(omittedUserNoteLines) Zeilen deiner Notizen passten nicht mehr in die Anfrage und wurden nicht berücksichtigt.", bundle: .module))
         }
         return messages
     }

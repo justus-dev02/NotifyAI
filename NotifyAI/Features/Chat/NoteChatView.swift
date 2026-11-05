@@ -28,9 +28,16 @@ struct NoteChatView: View {
                             introduction
                         }
                         ForEach(chat.messages) { message in
-                            ChatMessageView(message: message, onOpen: open) { ids in
-                                collectionRequest = CollectionRequest(noteIDs: ids)
-                            }
+                            ChatMessageView(
+                                message: message,
+                                onOpen: { noteID, time in
+                                    // Opening a found note teaches the search what answers (RelevanceLearning).
+                                    chat.noteOpened(noteID, from: message.id)
+                                    open(noteID, time)
+                                },
+                                onRate: { helpful in chat.rate(message.id, helpful: helpful) },
+                                onSummarize: { ids in collectionRequest = CollectionRequest(noteIDs: ids) }
+                            )
                             .id(message.id)
                         }
                     }
@@ -159,6 +166,8 @@ struct NoteChatView: View {
 private struct ChatMessageView: View {
     let message: ChatMessage
     let onOpen: (UUID, TimeInterval?) -> Void
+    /// Rates the answer helpful or not.
+    let onRate: (Bool) -> Void
     /// Offers a summary across the notes the question found.
     let onSummarize: ([UUID]) -> Void
 
@@ -230,6 +239,10 @@ private struct ChatMessageView: View {
                     }
                 }
 
+                if !message.sources.isEmpty {
+                    rating
+                }
+
                 let sourceNotes = Set(message.sources.map(\.noteID))
                 let otherNotes = message.notes.filter { !sourceNotes.contains($0.noteID) }
                 if !otherNotes.isEmpty {
@@ -244,6 +257,19 @@ private struct ChatMessageView: View {
                 }
             }
         }
+    }
+
+    /// Whether the answer helped; the search learns from it.
+    private var rating: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            Button("Hilfreich", systemImage: message.rating == true ? "hand.thumbsup.fill" : "hand.thumbsup") { onRate(true) }
+            Button("Nicht hilfreich", systemImage: message.rating == false ? "hand.thumbsdown.fill" : "hand.thumbsdown") { onRate(false) }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .disabled(message.rating != nil)
+        .help("Bewerte die Antwort, damit die Suche lernt, was dir weiterhilft.")
     }
 
     /// Source numbers like "[2]" are shown as small superscript badges that open their source.

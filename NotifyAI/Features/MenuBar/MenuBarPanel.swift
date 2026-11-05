@@ -106,7 +106,10 @@ struct MenuBarPanel: View {
             SystemAudioStatus(isCompact: true)
 
             LiveTranscriptPanel(recentSegmentLimit: 12)
-                .frame(height: 140)
+                .frame(height: 120)
+
+            LiveNotesPanel()
+                .frame(height: 80)
 
             if recording.phase == .finishing {
                 ProgressView("Transkript wird abgeschlossen …")
@@ -129,6 +132,10 @@ struct MenuBarPanel: View {
         HStack {
             Button("NotifyAI öffnen") {
                 showMainWindow()
+            }
+            if recording.isActive {
+                FloatingRecorderButton()
+                    .labelStyle(.iconOnly)
             }
             Spacer()
             Button("Einstellungen", systemImage: "gearshape") {

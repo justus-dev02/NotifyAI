@@ -121,6 +121,8 @@ struct SummaryInput: Sendable {
     let isRecording: Bool
     /// Participants and speakers, the people a task can belong to.
     let people: [String]
+    /// What the user wrote themselves; the summary supports its statements with it as well.
+    let userNotes: String
 
     @MainActor
     init(note: Note, segments: [TranscriptSegment], template: TemplateGuidance? = nil) {
@@ -129,6 +131,7 @@ struct SummaryInput: Sendable {
         var seen = Set<String>()
         people = (note.participants + note.speakers.map(\.label) + segments.compactMap(\.speaker))
             .filter { seen.insert($0).inserted }
+        userNotes = note.userNotes
         markers = note.markers
         duration = note.duration
         createdAt = note.createdAt
@@ -146,8 +149,15 @@ struct SummaryInput: Sendable {
             recordedAt: note.createdAt,
             participants: note.participants,
             labels: note.labels,
-            template: template
+            template: template,
+            userNotes: note.userNotes
         )
+    }
+
+    /// The text the summary's statements are checked against: the transcript, then the
+    /// user's notes.
+    var groundingText: String {
+        userNotes.isEmpty ? request.text : request.text + "\n\n" + userNotes
     }
 
     /// Transcript passages the user marked inside `from..<to`.
@@ -167,13 +177,14 @@ private struct SummaryFinishing: Sendable {
     let titleKeywords: [String]
 
     init(summary generated: NoteSummary, input: SummaryInput, embedder: any SentenceEmbedding) {
-        var summary = SummaryGrounding(text: input.request.text, languageCode: input.languageCode).apply(to: generated)
+        var summary = SummaryGrounding(text: input.groundingText, languageCode: input.languageCode).apply(to: generated)
         let tasks = ActionItemRefiner(
             text: input.request.text,
             segments: input.segments,
             languageCode: input.languageCode,
             people: input.people,
-            recordedAt: input.createdAt
+            recordedAt: input.createdAt,
+            userNotes: input.userNotes
         )
         .refine(summary.actionItems)
         summary.actionItems = tasks.items

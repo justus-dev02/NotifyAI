@@ -69,6 +69,10 @@ public struct ExportDocument: Equatable, Sendable {
         if !note.sources.isEmpty {
             blocks += [.heading(String(localized: "Zusammengefasste Notizen", bundle: .module), level: 1), .bullets(note.sources)]
         }
+        let userNotes = UserNotes.lines(of: note.userNotes)
+        if !userNotes.isEmpty {
+            blocks += [.heading(String(localized: "Eigene Notizen", bundle: .module), level: 1), .bullets(userNotes)]
+        }
         blocks += Self.markerBlocks(of: note)
         if options.includesTranscript {
             blocks += Self.textBlocks(of: note)

@@ -1,0 +1,30 @@
+{
+  "search": {
+    "contextual": {
+      "features": ["similarity", "coverage"],
+      "model": {"bias": -3.2, "weights": [7.0, 3.0]},
+      "threshold": 0.5,
+      "provenance": "bootstrap: the former hand-set rule 0.7 * similarity + 0.3 * coverage >= 0.32"
+    },
+    "fulltext": {
+      "features": ["coverage"],
+      "model": {"bias": -2.2, "weights": [10.0]},
+      "threshold": 0.5,
+      "provenance": "bootstrap: the former hand-set rule coverage >= 0.22"
+    }
+  },
+  "related": {
+    "contextual": {
+      "features": ["content", "label", "persons", "placesAndOrganizations", "topics", "sameWeek"],
+      "model": {"bias": -2.2, "weights": [10.0, 2.5, 1.5, 0.6, 1.0, 0.5]},
+      "threshold": 0.5,
+      "provenance": "bootstrap: roughly the former hand-set weights"
+    },
+    "fallback": {
+      "features": ["content", "label", "persons", "placesAndOrganizations", "topics", "sameWeek"],
+      "model": {"bias": -2.2, "weights": [2.0, 2.5, 1.5, 0.6, 1.0, 0.5]},
+      "threshold": 0.5,
+      "provenance": "bootstrap: roughly the former hand-set weights"
+    }
+  }
+}

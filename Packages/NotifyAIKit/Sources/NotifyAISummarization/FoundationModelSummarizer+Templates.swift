@@ -38,6 +38,7 @@ extension FoundationModelSummarizer {
             + "Fill each list with what the text says about that heading, each point as one short, concrete sentence. "
             + "Leave a list empty when the text says nothing about its heading. "
             + "Only use information that is stated in the text; never invent names, numbers or facts. "
+            + (request.userNotes.isEmpty ? "" : "Notes the user wrote themselves, given after the text, count as part of it. ")
             + "Write every point in \(languageName)."
         if let guidance = request.template?.instructions, !guidance.isEmpty {
             instructions += "\nThe user describes what matters to them: \(guidance)"

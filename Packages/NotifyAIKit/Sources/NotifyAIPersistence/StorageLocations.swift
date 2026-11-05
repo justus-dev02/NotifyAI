@@ -24,6 +24,10 @@ public struct StorageLocations: Sendable {
     public var knowledgeIndexDirectory: URL { root.appending(path: "KnowledgeIndex", directoryHint: .isDirectory) }
     /// The single-file index of earlier versions; removed when the new index loads.
     public var legacyKnowledgeIndexURL: URL { root.appending(path: "KnowledgeIndex.plist", directoryHint: .notDirectory) }
+    /// What search and related notes learned from the user: feature values and outcomes, no text.
+    public var relevanceLearningURL: URL { root.appending(path: "Learning/Relevance.json", directoryHint: .notDirectory) }
+    /// The search's own embedding model (ml/README.md), when installed.
+    public var searchModelDirectory: URL { root.appending(path: "Models/Search", directoryHint: .isDirectory) }
     /// Intermediate results of long summaries (chapter digests), removed when a summary is done.
     public var processingDirectory: URL { root.appending(path: "Processing", directoryHint: .isDirectory) }
     /// Which Notion page each note was sent to, so sending again replaces the page.

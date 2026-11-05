@@ -11,10 +11,10 @@ enum NotifyAIMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [
             NotifyAISchemaV1.self, NotifyAISchemaV2.self, NotifyAISchemaV3.self,
-            NotifyAISchemaV4.self, NotifyAISchemaV5.self, NotifyAISchemaV6.self, NotifyAISchemaV7.self,
+            NotifyAISchemaV4.self, NotifyAISchemaV5.self, NotifyAISchemaV6.self, NotifyAISchemaV7.self, NotifyAISchemaV8.self,
         ]
     }
-    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7] }
+    static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8] }
 
     /// V2 only adds optional attributes, which SwiftData migrates without custom code.
     static var v1ToV2: MigrationStage {
@@ -66,6 +66,11 @@ enum NotifyAIMigrationPlan: SchemaMigrationPlan {
     /// V7 only adds attributes with default values.
     static var v6ToV7: MigrationStage {
         .lightweight(fromVersion: NotifyAISchemaV6.self, toVersion: NotifyAISchemaV7.self)
+    }
+
+    /// V8 only adds an attribute with a default value.
+    static var v7ToV8: MigrationStage {
+        .lightweight(fromVersion: NotifyAISchemaV7.self, toVersion: NotifyAISchemaV8.self)
     }
 
     /// The new entity and relationship are inferred; afterwards the tasks move out of every

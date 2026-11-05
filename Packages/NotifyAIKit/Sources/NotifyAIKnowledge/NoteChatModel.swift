@@ -56,6 +56,12 @@ public struct ChatMessage: Identifiable, Sendable {
     public var isPending = false
     /// While pending: the current step of a longer answer ("Lese Notiz 2 von 5 …").
     public var status: String?
+    /// How the user rated the answer: helpful, not helpful, or not at all.
+    public internal(set) var rating: Bool?
+    /// What the search decided each matching note from, for learning from the user's response.
+    var observations: [UUID: RelevanceObservation] = [:]
+    /// Notes whose response was learned from already; each is learned from once.
+    var learnedNotes: Set<UUID> = []
 }
 
 /// "Notizen fragen": the conversation about all notes – its messages, sending, cancelling.
@@ -76,6 +82,7 @@ public final class NoteChatModel {
     public private(set) var isResponding = false
 
     @ObservationIgnored private let answering: NoteQuestionAnswering
+    @ObservationIgnored private let learning: RelevanceLearning
     @ObservationIgnored private let now: @Sendable () -> Date
     @ObservationIgnored private var responseTask: Task<Void, Never>?
 
@@ -97,6 +104,7 @@ public final class NoteChatModel {
         answering = NoteQuestionAnswering(
             knowledge: knowledge, settings: settings, assistant: assistant, availability: availability, translator: translator
         )
+        learning = knowledge.learning
         self.now = now
     }
 
@@ -125,6 +133,42 @@ public final class NoteChatModel {
             isResponding = false
             responseTask = nil
         }
+    }
+
+    // MARK: - Learning from the user
+
+    /// The user opened a note an answer found, as a source or as a matching note: it answered
+    /// the question, and the matching notes listed above it, passed over, did not.
+    public func noteOpened(_ noteID: UUID, from messageID: ChatMessage.ID) {
+        update(messageID) { message in
+            let ranked = message.notes.map(\.noteID)
+            for skipped in ranked.prefix(while: { $0 != noteID }) where ranked.contains(noteID) {
+                learn(skipped, answered: false, in: &message)
+            }
+            learn(noteID, answered: true, in: &message)
+        }
+    }
+
+    /// The user rated an answer: its sources answered the question, or they did not.
+    public func rate(_ messageID: ChatMessage.ID, helpful: Bool) {
+        update(messageID) { message in
+            guard message.rating == nil else { return }
+            message.rating = helpful
+            var seen = Set<UUID>()
+            for source in message.sources where seen.insert(source.noteID).inserted {
+                learn(source.noteID, answered: helpful, in: &message)
+            }
+        }
+    }
+
+    private func update(_ messageID: ChatMessage.ID, _ change: (inout ChatMessage) -> Void) {
+        guard let index = messages.firstIndex(where: { $0.id == messageID }) else { return }
+        change(&messages[index])
+    }
+
+    private func learn(_ noteID: UUID, answered: Bool, in message: inout ChatMessage) {
+        guard let observation = message.observations[noteID], message.learnedNotes.insert(noteID).inserted else { return }
+        learning.learnSearch(observation, answered: answered)
     }
 
     public func cancel() {

@@ -51,10 +51,12 @@ struct FoundationModelSummarizer: Summarizer {
             throw SummarizationError.emptyInput
         }
         let marked = await markedSection(request.markedPassages, limit: markedPassageLimit, measure: measure)
-        // The text shares the final request with the marked passages.
-        let finalChunker = TextChunker(budget: inputTokenBudget - marked.tokens, measure: measure)
+        let userNotes = await userNotesSection(request.userNotes, measure: measure)
+        // The text shares the final request with the marked passages and the user's notes.
+        let finalChunker = TextChunker(budget: inputTokenBudget - marked.tokens - userNotes.tokens, measure: measure)
         var limitations = SummaryLimitations()
         limitations.omittedMarkedPassages = marked.omitted
+        limitations.omittedUserNoteLines = userNotes.omitted
 
         let generated: GeneratedSummary
         // What the template's own headings are filled from: the text, or the merged notes.
@@ -68,7 +70,7 @@ struct FoundationModelSummarizer: Summarizer {
             generated = try await respond(
                 generating: GeneratedSummary.self,
                 instructions: Self.instructions(for: request, task: .summary),
-                prompt: "Text:\n\n\(text)" + marked.text
+                prompt: "Text:\n\n\(text)" + marked.text + userNotes.text
             )
         } else {
             // Map: condense every chunk.
@@ -92,7 +94,7 @@ struct FoundationModelSummarizer: Summarizer {
             generated = try await respond(
                 generating: GeneratedSummary.self,
                 instructions: Self.instructions(for: request, task: .summary),
-                prompt: sectionSource + marked.text
+                prompt: sectionSource + marked.text + userNotes.text
             )
         }
         var summary = generated.noteSummary()
@@ -100,7 +102,7 @@ struct FoundationModelSummarizer: Summarizer {
             summary.evidence = notedEvidence.evidence(for: summary.quotedStatements)
         }
         summary.processingNotes = limitations.messages
-        await fillTemplateSections(of: &summary, request: request, source: sectionSource)
+        await fillTemplateSections(of: &summary, request: request, source: sectionSource + userNotes.text)
         progress(1)
         return summary
     }
@@ -150,7 +152,9 @@ struct FoundationModelSummarizer: Summarizer {
     }
 
     func combine(_ chapters: [TimedDigest], request: SummaryRequest, progress: @escaping @Sendable (Double) -> Void) async throws -> NoteSummary {
-        let chunker = TextChunker(budget: inputTokenBudget, measure: tokenMeasure)
+        // The chapters' digests carry no user notes; the final request adds them.
+        let userNotes = await userNotesSection(request.userNotes, measure: tokenMeasure)
+        let chunker = TextChunker(budget: inputTokenBudget - userNotes.tokens, measure: tokenMeasure)
         let texts = chapters.enumerated().map { index, chapter in
             Self.promptText(of: chapter, number: index + 1)
         }
@@ -161,7 +165,7 @@ struct FoundationModelSummarizer: Summarizer {
         let generated = try await respond(
             generating: GeneratedSummary.self,
             instructions: Self.instructions(for: request, task: .summary),
-            prompt: source
+            prompt: source + userNotes.text
         )
         var summary = generated.noteSummary()
         // The final request sees only the chapters' notes: its statements take the quotes
@@ -173,8 +177,9 @@ struct FoundationModelSummarizer: Summarizer {
         summary.evidence = evidence.evidence(for: summary.quotedStatements)
         var limitations = SummaryLimitations()
         limitations.isShortened = notes.isShortened
+        limitations.omittedUserNoteLines = userNotes.omitted
         summary.processingNotes = limitations.messages
-        await fillTemplateSections(of: &summary, request: request, source: source)
+        await fillTemplateSections(of: &summary, request: request, source: source + userNotes.text)
         progress(1)
         return summary
     }

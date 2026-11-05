@@ -8,11 +8,11 @@ import NotifyAICore
 import OSLog
 import SwiftData
 
-public typealias Note = NotifyAISchemaV7.Note
-public typealias NoteContent = NotifyAISchemaV7.NoteContent
-public typealias NoteTask = NotifyAISchemaV7.NoteTask
-public typealias VoiceProfile = NotifyAISchemaV7.VoiceProfile
-public typealias SummaryTemplate = NotifyAISchemaV7.SummaryTemplate
+public typealias Note = NotifyAISchemaV8.Note
+public typealias NoteContent = NotifyAISchemaV8.NoteContent
+public typealias NoteTask = NotifyAISchemaV8.NoteTask
+public typealias VoiceProfile = NotifyAISchemaV8.VoiceProfile
+public typealias SummaryTemplate = NotifyAISchemaV8.SummaryTemplate
 
 // MARK: - Typed accessors
 
@@ -295,6 +295,29 @@ extension Note {
         self.labels = unique
         labelKeys = NoteLabel.keyList(of: unique)
         contentRevision += 1
+    }
+
+    // MARK: The user's own notes
+
+    /// Whether the user wrote notes of their own.
+    public var hasUserNotes: Bool { !userNotes.isEmpty }
+
+    /// Stores the notes the user wrote, without surrounding blank space.
+    ///
+    /// They are part of what the summary and the search index know about the note, so a
+    /// change counts as a content change. A recording that is still running passes
+    /// `countsAsContentChange: false`: the notes are saved while the user types, and the
+    /// recording's completion counts the change once.
+    /// - Returns: Whether the stored notes changed.
+    @discardableResult
+    package func setUserNotes(_ text: String, countsAsContentChange: Bool = true) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != userNotes else { return false }
+        userNotes = trimmed
+        if countsAsContentChange {
+            contentRevision += 1
+        }
+        return true
     }
 
     // MARK: Summaries across several notes

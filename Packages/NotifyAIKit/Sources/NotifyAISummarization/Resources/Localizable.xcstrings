@@ -11,6 +11,16 @@
         }
       }
     },
+    "%lld Zeilen deiner Notizen passten nicht mehr in die Anfrage und wurden nicht berücksichtigt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld lines of your notes no longer fit into the request and were not taken into account."
+          }
+        }
+      }
+    },
     "Apple Intelligence ist derzeit nicht verfügbar." : {
       "localizations" : {
         "en" : {

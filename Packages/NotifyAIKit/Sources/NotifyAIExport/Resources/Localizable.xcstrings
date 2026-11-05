@@ -31,6 +31,16 @@
         }
       }
     },
+    "Eigene Notizen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Notes"
+          }
+        }
+      }
+    },
     "Entscheidungen" : {
       "localizations" : {
         "en" : {

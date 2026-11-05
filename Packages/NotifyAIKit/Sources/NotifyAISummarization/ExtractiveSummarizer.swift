@@ -28,14 +28,18 @@ struct ExtractiveSummarizer: Summarizer {
         let keyPointIndices = ranked.prefix(keyPointCount).sorted()
         let keyPoints = keyPointIndices.map { sentences[$0] }
 
-        let decisions = sentences.filter { cues.matches($0, in: cues.decision) }
-        let questions = sentences.filter { $0.hasSuffix("?") || cues.matches($0, in: cues.openQuestion) }
-        let actionItems = spoken.compactMap { actionItem(in: $0, cues: cues, recordedAt: request.recordedAt) }
+        // The user's own notes are lines, not sentences of a conversation: each line stands for
+        // itself, and a colon after a word ("Aufgabe: …") is no speaker label.
+        let notedLines = UserNotes.lines(of: request.userNotes)
+        let noted = notedLines.map { SpokenSentence(text: $0, speaker: nil) }
+        let decisions = (notedLines + sentences).filter { cues.matches($0, in: cues.decision) }
+        let questions = (notedLines + sentences).filter { $0.hasSuffix("?") || cues.matches($0, in: cues.openQuestion) }
+        let actionItems = (noted + spoken).compactMap { actionItem(in: $0, cues: cues, recordedAt: request.recordedAt) }
 
         progress(1)
         return NoteSummary(
             overview: ranked.prefix(2).sorted().map { sentences[$0] }.joined(separator: " "),
-            keyPoints: keyPoints,
+            keyPoints: Array(notedLines.prefix(Self.userNoteKeyPointLimit)) + keyPoints,
             decisions: Array(decisions.prefix(6)),
             actionItems: Array(actionItems.prefix(10)),
             openQuestions: Array(questions.prefix(5)),
@@ -44,6 +48,12 @@ struct ExtractiveSummarizer: Summarizer {
             keywords: TextAnalysis.keywords(in: request.text, languageCode: request.language.languageCode, limit: 3)
         )
     }
+
+    // MARK: - The user's notes
+
+    /// At most this many lines of the user's notes become key points; the others still count
+    /// as decisions, tasks and questions where they are one.
+    static let userNoteKeyPointLimit = 8
 
     // MARK: - Tasks
 

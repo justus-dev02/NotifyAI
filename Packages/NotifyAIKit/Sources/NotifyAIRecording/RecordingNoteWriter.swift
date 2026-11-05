@@ -16,6 +16,14 @@ import NotifyAITranscription
 struct RecordingNoteWriter {
     let store: NoteStore
 
+    /// What the user added to the recording while it ran.
+    struct Annotations {
+        /// Moments flagged as important.
+        let markers: [Marker]
+        /// The notes the user wrote.
+        let notes: String
+    }
+
     /// The note as it is stored while recording: title, context and consent.
     func makeNote(draft: RecordingController.Draft, configuration: CaptureConfiguration, language: TranscriptionLanguage) -> Note {
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -45,12 +53,12 @@ struct RecordingNoteWriter {
         return note
     }
 
-    /// Stores duration, markers, source levels and the live transcript, and gives a recording
+    /// Stores duration, markers, the user's notes, source levels and the live transcript, and gives a recording
     /// without a user title a title from its keywords right away (the summary refines it).
     func complete(
         noteID: UUID,
         result: RecordingResult,
-        markers: [Marker],
+        annotations: Annotations,
         transcript liveTranscript: [TranscriptSegment],
         engine: TranscriptionEngineKind
     ) async {
@@ -78,7 +86,8 @@ struct RecordingNoteWriter {
         // The note may have been deleted while the keywords were computed.
         guard let note = store.note(id: noteID) else { return }
         note.duration = result.duration
-        note.markers = markers
+        note.markers = annotations.markers
+        note.setUserNotes(annotations.notes)
         note.sourceActivity = result.sourceActivity
         note.status = .queued
         if !transcript.isEmpty, let encoded {
