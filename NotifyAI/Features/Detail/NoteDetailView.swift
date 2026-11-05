@@ -181,7 +181,15 @@ struct NoteDetailView: View {
             }
         }
         ToolbarItem {
-            Menu("Mehr", systemImage: "ellipsis.circle") {
+            moreMenu
+        }
+    }
+
+    /// The note's actions, grouped by what they work on: the note itself, its summary, its
+    /// text and, apart at the end, deleting.
+    private var moreMenu: some View {
+        Menu("Mehr", systemImage: "ellipsis.circle") {
+            Section("Notiz") {
                 Button("Umbenennen …", systemImage: "pencil") {
                     draftTitle = note.title
                     isRenaming = true
@@ -193,14 +201,16 @@ struct NoteDetailView: View {
                     }
                     .disabled(!note.hasText)
                 }
-                Divider()
+            }
+            Section("Zusammenfassung") {
                 Button("Neu zusammenfassen", systemImage: "sparkles") {
                     processing.enqueue(.resummarize(note.id))
                 }
                 .disabled(note.status.isProcessing || !note.hasText)
                 ResummarizeWithTemplateMenu(note: note)
-                if note.kind != .collection {
-                    Divider()
+            }
+            if note.kind != .collection {
+                Section(note.kind.hasAudio ? String(localized: "Transkript") : String(localized: "Text")) {
                     Button(note.kind.hasAudio ? String(localized: "Transkript korrigieren") : String(localized: "Text bearbeiten"), systemImage: "pencil") {
                         tab = .transcript
                         isCorrecting = true
@@ -210,25 +220,30 @@ struct NoteDetailView: View {
                         isReplacing = true
                     }
                     .disabled(!note.isEditable || !note.hasText)
-                }
-                if note.kind.hasAudio {
-                    Button("Füllwörter entfernen", systemImage: "text.badge.minus") {
-                        removeFillerWords()
-                    }
-                    .disabled(!note.hasTranscript || !note.isEditable)
-                    Button("Neu transkribieren", systemImage: "waveform") {
-                        if note.transcriptEditedAt != nil {
-                            isConfirmingRetranscription = true
-                        } else {
-                            processing.enqueue(.retranscribe(note.id))
+                    if note.kind.hasAudio {
+                        Button("Füllwörter entfernen", systemImage: "text.badge.minus") {
+                            removeFillerWords()
                         }
+                        .disabled(!note.hasTranscript || !note.isEditable)
+                        retranscribeButton
                     }
-                    .disabled(note.status.isProcessing || note.status == .recording || !note.hasAudioFile)
                 }
-                Divider()
+            }
+            Section {
                 NoteDeletionMenu(note: note, request: $deletion)
             }
         }
+    }
+
+    private var retranscribeButton: some View {
+        Button("Neu transkribieren", systemImage: "waveform") {
+            if note.transcriptEditedAt != nil {
+                isConfirmingRetranscription = true
+            } else {
+                processing.enqueue(.retranscribe(note.id))
+            }
+        }
+        .disabled(note.status.isProcessing || note.status == .recording || !note.hasAudioFile)
     }
 
     // MARK: Actions

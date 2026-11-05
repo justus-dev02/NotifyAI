@@ -30,14 +30,7 @@ struct LibraryView: View {
             .navigationTitle(navigation.labelFilter.map { String(localized: "Label: \($0)") } ?? navigation.filter.title)
             .searchable(text: $navigation.searchText, prompt: "Titel, Label, Transkript, Zusammenfassung")
             .toolbar { toolbarContent }
-            #if os(iOS)
-            .safeAreaInset(edge: .bottom) {
-                if !recording.isActive {
-                    recordButton
-                        .padding(.bottom, Theme.Spacing.small)
-                }
-            }
-            #endif
+            .safeAreaInset(edge: .bottom) { bottomBar }
             .fileImporter(
                 isPresented: $isImporterPresented,
                 allowedContentTypes: DocumentImporter.supportedTypes
@@ -68,79 +61,118 @@ struct LibraryView: View {
 
     // MARK: Toolbar
 
+    /// The buttons of the library, ordered by how often they are used and what they do:
+    /// first what starts something (record), then what shapes the list (filter), then what
+    /// adds notes. On the Mac they follow the sidebar toggle at the left edge of the window.
+    /// Asking questions lives at the bottom of the list, next to the notes it asks about.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        @Bindable var navigation = navigation
-
         #if os(iOS)
         ToolbarItem(placement: .topBarLeading) {
             Button("Einstellungen", systemImage: "gearshape") {
                 navigation.isSettingsPresented = true
             }
         }
+        ToolbarItem {
+            filterMenu
+        }
+        ToolbarItem {
+            addMenu
+        }
         #else
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItemGroup(placement: .navigation) {
             Button("Aufnahme", systemImage: "record.circle") {
                 navigation.isRecorderPresented = true
             }
             .help("Neue Aufnahme starten (⇧⌘R)")
             .disabled(recording.isActive)
+            filterMenu
+            addMenu
         }
         #endif
+    }
 
-        ToolbarItem {
-            Button("Notizen fragen", systemImage: "bubble.left.and.text.bubble.right") {
-                navigation.isChatPresented = true
-            }
-            .keyboardShortcut("k", modifiers: .command)
-            .help("Fragen zu allen Notizen stellen (⌘K)")
-        }
-
-        ToolbarItem {
-            // One checkable entry per filter. An inline picker in a toolbar menu would cost the
-            // menu its name and action for VoiceOver on the Mac. The task overview's filter has
-            // a different name, as both are on screen together. A filled symbol shows that a
-            // filter is active.
-            Menu("Notizen filtern", systemImage: navigation.isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") {
-                ForEach(LibraryFilter.allCases) { filter in
-                    Toggle(isOn: Binding(
-                        get: { navigation.filter == filter },
-                        set: { isOn in if isOn { navigation.filter = filter } }
-                    )) {
-                        Label(filter.title, systemImage: filter.symbolName)
-                    }
-                }
-                LabelFilterOptions()
-                if navigation.isFiltering {
-                    Divider()
-                    Button("Filter zurücksetzen", systemImage: "xmark.circle") {
-                        navigation.resetFilters()
-                    }
+    /// One checkable entry per filter. An inline picker in a toolbar menu would cost the
+    /// menu its name and action for VoiceOver on the Mac. The task overview's filter has
+    /// a different name, as both are on screen together. A filled symbol shows that a
+    /// filter is active.
+    private var filterMenu: some View {
+        Menu("Notizen filtern", systemImage: navigation.isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") {
+            ForEach(LibraryFilter.allCases) { filter in
+                Toggle(isOn: Binding(
+                    get: { navigation.filter == filter },
+                    set: { isOn in if isOn { navigation.filter = filter } }
+                )) {
+                    Label(filter.title, systemImage: filter.symbolName)
                 }
             }
-            .help("Notizen filtern")
-        }
-
-        // Everything that adds a note, apart from recording, in one place.
-        ToolbarItem {
-            Menu("Hinzufügen", systemImage: "plus") {
-                Section {
-                    Button("Datei importieren …", systemImage: "doc.badge.plus") {
-                        isImporterPresented = true
-                    }
-                    .keyboardShortcut("o", modifiers: .command)
-                    Button("Foto (Texterkennung) …", systemImage: "photo") {
-                        isPhotoPickerPresented = true
-                    }
-                }
-                Section {
-                    Button("Mehrere Notizen zusammenfassen …", systemImage: NoteKind.collection.symbolName) {
-                        navigation.collectionRequest = CollectionRequest(label: navigation.labelFilter)
-                    }
+            LabelFilterOptions()
+            if navigation.isFiltering {
+                Divider()
+                Button("Filter zurücksetzen", systemImage: "xmark.circle") {
+                    navigation.resetFilters()
                 }
             }
-            .help("Audiodatei, PDF oder Foto importieren oder mehrere Notizen zusammenfassen")
         }
+        .help("Notizen filtern")
+    }
+
+    /// Everything that adds a note, apart from recording, in one place.
+    private var addMenu: some View {
+        Menu("Hinzufügen", systemImage: "plus") {
+            Section {
+                Button("Datei importieren …", systemImage: "doc.badge.plus") {
+                    isImporterPresented = true
+                }
+                .keyboardShortcut("o", modifiers: .command)
+                Button("Foto (Texterkennung) …", systemImage: "photo") {
+                    isPhotoPickerPresented = true
+                }
+            }
+            Section {
+                Button("Mehrere Notizen zusammenfassen …", systemImage: NoteKind.collection.symbolName) {
+                    navigation.collectionRequest = CollectionRequest(label: navigation.labelFilter)
+                }
+            }
+        }
+        .help("Audiodatei, PDF oder Foto importieren oder mehrere Notizen zusammenfassen")
+    }
+
+    // MARK: Bottom bar
+
+    /// Questions about the notes at the left, below the list; on iPhone the record button
+    /// sits in the middle.
+    private var bottomBar: some View {
+        ZStack {
+            #if os(iOS)
+            if !recording.isActive {
+                recordButton
+            }
+            #endif
+            HStack {
+                askButton
+                Spacer()
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.medium)
+        .padding(.bottom, Theme.Spacing.small)
+    }
+
+    private var askButton: some View {
+        Button {
+            navigation.isChatPresented = true
+        } label: {
+            #if os(macOS)
+            Label("Notizen fragen", systemImage: "bubble.left.and.text.bubble.right")
+            #else
+            Label("Notizen fragen", systemImage: "bubble.left.and.text.bubble.right")
+                .labelStyle(.iconOnly)
+                .padding(Theme.Spacing.small)
+            #endif
+        }
+        .buttonStyle(.glass)
+        .keyboardShortcut("k", modifiers: .command)
+        .help("Fragen zu allen Notizen stellen (⌘K)")
     }
 
     #if os(iOS)

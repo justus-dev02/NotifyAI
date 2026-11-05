@@ -71,6 +71,16 @@
         }
       }
     },
+    "Notiz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
     "Sichern und neu zusammenfassen" : {
       "localizations" : {
         "en" : {
