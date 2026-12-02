@@ -28,6 +28,11 @@ enum QualityLevels {
     /// Measured 0.56 / 0.24 with languages moved into one frame; 0.44 / 0.20 before (previous relative score with sentence embeddings: 0.22 / 0.13).
     static let relatedRecallAt3 = 0.5
     static let relatedPrecision = 0.22
+    /// Answer grounding (`AnswerGroundingTests`, 12 faithful and 12 invented answers written by hand).
+    /// Measured 11 of 12 invented answers found, 0 of 12 faithful answers flagged. The missed one swaps a
+    /// weekday and a recipient and reuses every other word: the check compares words, not meaning.
+    static let groundingDetection = 0.83
+    static let groundingFalseFlags = 0.09
     /// Measured 0.059 on the synthesized conversation.
     static let diarizationErrorRate = 0.1
     static let deadlineAccuracy = 1.0

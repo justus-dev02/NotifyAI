@@ -11,6 +11,16 @@
         }
       }
     },
+    "Nicht alles in dieser Antwort ließ sich in den Quellen finden. Prüfe die Quellen, bevor du dich darauf verlässt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not everything in this answer could be found in the sources. Check the sources before relying on it."
+          }
+        }
+      }
+    },
     "Ähnlicher Inhalt" : {
       "localizations" : {
         "en" : {

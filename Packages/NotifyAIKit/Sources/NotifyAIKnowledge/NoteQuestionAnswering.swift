@@ -262,6 +262,10 @@ struct NoteQuestionAnswering {
             )
             message.text = answer.text
             if answer.isAnswerFound {
+                let languageCode = settings.transcription.language.languageCode
+                if let warning = Self.groundingNotice(for: answer.text, sources: sources.map(\.excerpt), languageCode: languageCode) {
+                    message.notice = [message.notice, warning].compactMap { $0 }.joined(separator: " ")
+                }
                 let cited = answer.citedSources.compactMap { number in sources.first { $0.number == number } }
                 message.sources = cited.isEmpty ? Array(sources.prefix(3)) : cited
             } else {
@@ -279,6 +283,14 @@ struct NoteQuestionAnswering {
                 .compactMap { $0 }
                 .joined(separator: " ")
         }
+    }
+
+    /// A hint for the user when parts of an answer are not backed by its sources (`AnswerGrounding`),
+    /// `nil` when every checked sentence is. Internal for tests.
+    nonisolated static func groundingNotice(for answer: String, sources: [String], languageCode: String) -> String? {
+        let unsupported = AnswerGrounding().unsupported(in: answer, against: sources, languageCode: languageCode)
+        guard !unsupported.isEmpty else { return nil }
+        return String(localized: "Nicht alles in dieser Antwort ließ sich in den Quellen finden. Prüfe die Quellen, bevor du dich darauf verlässt.", bundle: .module)
     }
 
     /// Rules first; the language model adds synonyms, people and a time frame the rules missed.
