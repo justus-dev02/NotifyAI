@@ -24,6 +24,7 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 import common
+import tracking
 
 
 def device() -> str:
@@ -98,6 +99,16 @@ def embed(model: SentenceTransformer, texts: list[str]) -> torch.Tensor:
 
 
 def train(args: argparse.Namespace) -> None:
+    """Trains and records the run: parameters, data hashes and the validation MRR before and after."""
+    params = {key: str(value) for key, value in vars(args).items()}
+    data = [common.SYNTHETIC_CORPUS, common.EVALUATION_CORPUS]
+    with tracking.run("train-embedder", params=params, data=data) as record:
+        before, after = _train(args)
+        record.metric("validation_mrr_before", before)
+        record.metric("validation_mrr_after", after)
+
+
+def _train(args: argparse.Namespace) -> tuple[float, float]:
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -154,6 +165,7 @@ def train(args: argparse.Namespace) -> None:
         "learningRate": args.learning_rate, "scale": args.scale, "seed": args.seed, "history": history,
     }, indent=2))
     print(f"best validation MRR {best:.3f} -> {args.output}")
+    return history[0]["mrr"], best
 
 
 def main() -> None:

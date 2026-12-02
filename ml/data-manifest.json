@@ -1,0 +1,14 @@
+{
+  "NotifyAITests/SearchEvaluationCorpus.json": {
+    "bytes": 22263,
+    "sha256": "39accb59f00f0442902de0d9c4f90c8005892e2d70e32316cd7a371c59a9397f"
+  },
+  "NotifyAITests/TokenizerParity.json": {
+    "bytes": 38899,
+    "sha256": "8c772c7e0752538e985d06283b4f0e0158f89991ccaf55e82e0b3e6eaf0604f8"
+  },
+  "Packages/NotifyAIKit/Sources/NotifyAIKnowledge/Resources/RelevanceModels.json": {
+    "bytes": 1082,
+    "sha256": "ee59ea20b3da58f2f5dfc8ece755061eb03ddd2d9672fe51bc1604b89266ef02"
+  }
+}
