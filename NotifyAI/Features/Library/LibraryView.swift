@@ -29,7 +29,11 @@ struct LibraryView: View {
             .navigationTitle(navigation.labelFilter.map { String(localized: "Label: \($0)") } ?? navigation.filter.title)
             .searchable(text: $navigation.searchText, prompt: "Titel, Label, Transkript, Zusammenfassung")
             .toolbar { toolbarContent }
+            #if os(macOS)
             .safeAreaInset(edge: .bottom) { bottomBar }
+            #else
+            .searchToolbarBehavior(.minimize)
+            #endif
             .fileImporter(
                 isPresented: $isImporterPresented,
                 allowedContentTypes: DocumentImporter.supportedTypes
@@ -60,10 +64,10 @@ struct LibraryView: View {
 
     // MARK: Toolbar
 
-    /// The buttons of the library, ordered by how often they are used and what they do:
-    /// first what starts something (record), then what shapes the list (filter), then what
-    /// adds notes. On the Mac they follow the sidebar toggle at the left edge of the window.
-    /// Asking questions lives at the bottom of the list, next to the notes it asks about.
+    /// The buttons of the library, above the list they work on. On the Mac, what adds notes
+    /// sits together (record, then everything else that adds one) and the filter apart from it;
+    /// the note's own buttons stay above the note. On iPhone the settings are at the top and
+    /// recording, asking and searching at the bottom, within reach of the thumb.
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         #if os(iOS)
@@ -72,29 +76,40 @@ struct LibraryView: View {
                 navigation.isSettingsPresented = true
             }
         }
-        ToolbarItem {
+        ToolbarItemGroup {
             filterMenu
-        }
-        ToolbarItem {
             addMenu
         }
+        ToolbarItem(placement: .bottomBar) {
+            askButton
+        }
+        ToolbarSpacer(.flexible, placement: .bottomBar)
+        if !recording.isActive {
+            ToolbarItem(placement: .bottomBar) {
+                recordButton
+            }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
+        DefaultToolbarItem(kind: .search, placement: .bottomBar)
         #else
-        ToolbarItemGroup(placement: .navigation) {
+        ToolbarItemGroup(placement: .primaryAction) {
             Button("Aufnahme", systemImage: "record.circle") {
                 navigation.isRecorderPresented = true
             }
             .help("Neue Aufnahme starten (⇧⌘R)")
             .disabled(recording.isActive)
-            filterMenu
             addMenu
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            filterMenu
         }
         #endif
     }
 
     /// One checkable entry per filter. An inline picker in a toolbar menu would cost the
-    /// menu its name and action for VoiceOver on the Mac. The task overview's filter has
-    /// a different name, as both are on screen together. A filled symbol shows that a
-    /// filter is active.
+    /// menu its name and action for VoiceOver on the Mac. A filled symbol shows that a filter
+    /// is active.
     private var filterMenu: some View {
         Menu("Notizen filtern", systemImage: navigation.isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle") {
             ForEach(LibraryFilter.allCases) { filter in
@@ -139,23 +154,14 @@ struct LibraryView: View {
 
     // MARK: Bottom bar
 
-    /// Questions about the notes at the left, below the list; on iPhone the record button
-    /// sits in the middle.
+    #if os(macOS)
+    /// Questions about the notes, below the list, as wide as the sidebar.
     private var bottomBar: some View {
-        ZStack {
-            #if os(iOS)
-            if !recording.isActive {
-                recordButton
-            }
-            #endif
-            HStack {
-                askButton
-                Spacer()
-            }
-        }
-        .padding(.horizontal, Theme.Spacing.medium)
-        .padding(.bottom, Theme.Spacing.small)
+        askButton
+            .padding(.horizontal, Theme.Spacing.medium)
+            .padding(.bottom, Theme.Spacing.medium)
     }
+    #endif
 
     private var askButton: some View {
         Button {
@@ -163,13 +169,17 @@ struct LibraryView: View {
         } label: {
             #if os(macOS)
             Label("Notizen fragen", systemImage: "bubble.left.and.text.bubble.right")
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
             #else
             Label("Notizen fragen", systemImage: "bubble.left.and.text.bubble.right")
-                .labelStyle(.iconOnly)
-                .padding(Theme.Spacing.small)
             #endif
         }
+        #if os(macOS)
         .buttonStyle(.glass)
+        .controlSize(.large)
+        #endif
         .keyboardShortcut("k", modifiers: .command)
         .help("Fragen zu allen Notizen stellen (⌘K)")
     }
@@ -179,14 +189,14 @@ struct LibraryView: View {
         Button {
             navigation.isRecorderPresented = true
         } label: {
-            Label("Aufnahme starten", systemImage: "mic.fill")
+            Label("Aufnahme", systemImage: "mic.fill")
+                .labelStyle(.titleAndIcon)
                 .font(.headline)
-                .padding(.horizontal, Theme.Spacing.large)
-                .padding(.vertical, Theme.Spacing.small)
+                .padding(.horizontal, Theme.Spacing.small)
         }
         .buttonStyle(.glassProminent)
         .tint(Theme.recording)
-        .controlSize(.large)
+        .accessibilityLabel("Aufnahme starten")
     }
     #endif
 
