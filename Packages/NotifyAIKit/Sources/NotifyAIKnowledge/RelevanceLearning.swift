@@ -135,18 +135,26 @@ public final class RelevanceLearning {
 
     // MARK: - Writing
 
+    /// Writes the learned models after the writes before it, in order. The work itself runs in a
+    /// `@concurrent` function, so the main actor only schedules it.
     private func save() {
         guard let fileURL else { return }
         let state = state
         let previous = pendingWrite
-        pendingWrite = Task.detached(priority: .utility) { [logger] in
+        let logger = logger
+        pendingWrite = Task(priority: .utility) {
             await previous?.value
-            do {
-                try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try JSONEncoder().encode(state).write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            } catch {
-                logger.error("Saving the learned relevance models failed: \(error.localizedDescription, privacy: .public)")
-            }
+            await Self.write(state, to: fileURL, logger: logger)
+        }
+    }
+
+    @concurrent
+    private static func write(_ state: Stored, to fileURL: URL, logger: Logger) async {
+        do {
+            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(state).write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            logger.error("Saving the learned relevance models failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

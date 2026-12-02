@@ -165,7 +165,7 @@ package final class CoreMLSentenceEmbedder: SentenceEmbedding {
             return true
         }
         guard shouldSchedule else { return }
-        Task.detached(priority: .background) { [weak self] in
+        Task(priority: .background) { [weak self] in
             while true {
                 try? await Task.sleep(for: Self.idleTimeout)
                 guard let self else { return }
