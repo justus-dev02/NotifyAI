@@ -19,9 +19,6 @@ struct PartialNotes {
     @Guide(description: "Decisions that were explicitly made; empty if none were made", .maximumCount(6))
     var decisions: [GeneratedStatement]
 
-    @Guide(description: "Tasks a person explicitly committed to or was asked to do; empty if there are none", .maximumCount(8))
-    var actionItems: [GeneratedActionItem]
-
     @Guide(description: "Questions or problems that were explicitly left open; empty if there are none", .maximumCount(5))
     var openQuestions: [GeneratedStatement]
 
@@ -31,7 +28,6 @@ struct PartialNotes {
         FoundationModelSummarizer.notesText(
             keyPoints: keyPoints.texts,
             decisions: decisions.texts,
-            actionItems: actionItems.compactMap(\.actionItem),
             openQuestions: openQuestions.texts
         )
     }
@@ -50,29 +46,6 @@ struct GeneratedStatement {
 
     @Guide(description: "The statement itself as one short sentence")
     var text: String
-}
-
-@Generable(description: "A concrete action a person explicitly committed to or was asked to do")
-struct GeneratedActionItem {
-    // The quote comes first: the model finds the place before it phrases the task.
-    @Guide(description: "The sentence of the text in which the task was agreed, copied word for word")
-    var quote: String
-
-    @Guide(description: "The task as a self-contained instruction that starts with a verb and names the object, e.g. \"Send the revised offer to Ms. Berger\"; never just \"Do it\" or \"Discuss next steps\"")
-    var task: String
-
-    @Guide(description: "Who will do it: the name or the speaker label at the start of the line, as written in the text; an empty string if nobody was named")
-    var owner: String
-
-    @Guide(description: "The deadline as it was said; an empty string if no deadline was mentioned")
-    var due: String
-
-    /// The task with empty fields removed; `nil` without a task.
-    var actionItem: ActionItem? {
-        let task = task.cleaned
-        guard !task.isEmpty else { return nil }
-        return ActionItem(task: task, owner: owner.cleaned.nilIfEmpty, due: due.cleaned.nilIfEmpty, evidence: quote.cleaned.nilIfEmpty)
-    }
 }
 
 @Generable(description: "A topic that was discussed")
@@ -98,9 +71,6 @@ struct GeneratedChapterDigest {
     @Guide(description: "Decisions that were explicitly made in this chapter; empty if none were made", .maximumCount(4))
     var decisions: [GeneratedStatement]
 
-    @Guide(description: "Tasks a person explicitly committed to or was asked to do in this chapter; empty if there are none", .maximumCount(6))
-    var actionItems: [GeneratedActionItem]
-
     @Guide(description: "Questions or problems explicitly left open in this chapter; empty if there are none", .maximumCount(3))
     var openQuestions: [GeneratedStatement]
 
@@ -110,7 +80,6 @@ struct GeneratedChapterDigest {
             overview: overview.cleaned,
             keyPoints: keyPoints.texts,
             decisions: decisions.texts,
-            actionItems: actionItems.compactMap(\.actionItem),
             openQuestions: openQuestions.texts,
             source: .appleIntelligence,
             evidence: (keyPoints + decisions + openQuestions).evidence
@@ -132,9 +101,6 @@ struct GeneratedSummary {
     @Guide(description: "Decisions that were explicitly made; empty if none were made", .maximumCount(6))
     var decisions: [GeneratedStatement]
 
-    @Guide(description: "Tasks a person explicitly committed to or was asked to do; empty if there are none", .maximumCount(10))
-    var actionItems: [GeneratedActionItem]
-
     @Guide(description: "Questions or problems that were explicitly left open; empty if there are none", .maximumCount(5))
     var openQuestions: [GeneratedStatement]
 
@@ -150,7 +116,6 @@ struct GeneratedSummary {
             overview: overview.cleaned,
             keyPoints: keyPoints.texts,
             decisions: decisions.texts,
-            actionItems: actionItems.compactMap(\.actionItem),
             openQuestions: openQuestions.texts,
             topics: topics.compactMap { topic in
                 let title = topic.title.cleaned

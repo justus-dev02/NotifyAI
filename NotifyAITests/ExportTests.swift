@@ -59,7 +59,6 @@ struct MarkdownExporterTests {
                 overview: "Das Team hat den Sprint abgeschlossen.",
                 keyPoints: ["Alle Tickets erledigt"],
                 decisions: ["Release am Montag"],
-                actionItems: [ActionItem(task: "Release Notes schreiben", owner: "Anna", due: "Freitag")],
                 source: .appleIntelligence
             ),
             markers: [Marker(time: 12)],
@@ -73,7 +72,7 @@ struct MarkdownExporterTests {
         let markdown = MarkdownExporter().markdown(for: snapshot)
         #expect(markdown.hasPrefix("# Sprint Review"))
         #expect(markdown.contains("## Überblick"))
-        #expect(markdown.contains("- [ ] Release Notes schreiben (Anna, bis Freitag)"))
+        #expect(markdown.contains("## Entscheidungen"))
         #expect(markdown.contains("## Markierte Stellen"))
         #expect(markdown.contains("**00:12**"))
         #expect(markdown.contains("## Transkript"))

@@ -84,11 +84,6 @@ struct PDFExporter {
                     append("\(index + 1). \(chapter.title)", .bold)
                     append("  \(chapter.range)\(chapter.overview.isEmpty ? "" : " – \(chapter.overview)")\n", .body)
                 }
-            case .tasks(let tasks):
-                for task in tasks {
-                    append("\(task.isDone ? "☑" : "☐")  \(task.text)", .body)
-                    append(task.details.isEmpty ? "\n" : "  (\(task.details))\n", .secondary)
-                }
             case .markedPassages(let passages):
                 for passage in passages {
                     append(passage.time + "  ", .bold)

@@ -104,7 +104,7 @@ final class ScriptedResponder: LanguageModelResponder {
 
 enum Scripted {
     static func notes(_ points: [String], quote: String = "") -> PartialNotes {
-        PartialNotes(keyPoints: statements(points, quote: quote), decisions: [], actionItems: [], openQuestions: [])
+        PartialNotes(keyPoints: statements(points, quote: quote), decisions: [], openQuestions: [])
     }
 
     static func statements(_ texts: [String], quote: String = "") -> [GeneratedStatement] {
@@ -117,7 +117,6 @@ enum Scripted {
             overview: "Überblick",
             keyPoints: statements(keyPoints),
             decisions: [],
-            actionItems: [],
             openQuestions: [],
             topics: [],
             keywords: []
@@ -131,7 +130,6 @@ enum Scripted {
         overview: "Überblick",
         keyPoints: statements(["Kernpunkt"]),
         decisions: [],
-        actionItems: [],
         openQuestions: []
     )
 

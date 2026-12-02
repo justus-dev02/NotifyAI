@@ -207,20 +207,13 @@ struct UserNotesSummaryTests {
         #expect(responder.prompts.contains { $0.contains("- Rückruf bis Freitag") })
     }
 
-    @Test("The extractive fallback puts the notes first and sorts tasks, decisions and questions among them")
+    @Test("The extractive fallback puts the notes first and sorts decisions and questions among them")
     func extractive() async throws {
         let notes = "Beschlossen: Launch am 1. Oktober\nAnna übernimmt die Abstimmung mit der Agentur bis Freitag\nWer zahlt das Hosting?"
         let summary = try await ExtractiveSummarizer().summarize(request(notes: notes)) { _ in }
         #expect(summary.keyPoints.prefix(3).map { $0 } == notes.components(separatedBy: "\n"))
         #expect(summary.decisions.contains("Beschlossen: Launch am 1. Oktober"))
-        #expect(summary.actionItems.contains { $0.task.contains("Anna übernimmt") })
         #expect(summary.openQuestions.contains("Wer zahlt das Hosting?"))
-    }
-
-    @Test("A colon in a note is no speaker label")
-    func colonInNote() async throws {
-        let summary = try await ExtractiveSummarizer().summarize(request(notes: "Aufgabe: Mara übernimmt die Präsentation bis Montag")) { _ in }
-        #expect(summary.actionItems.first?.owner != "Aufgabe")
     }
 
     @Test("Statements the notes support survive the fact check; without the notes they are dropped")
@@ -234,18 +227,6 @@ struct UserNotesSummaryTests {
         #expect(withoutNotes.keyPoints.isEmpty)
     }
 
-    @Test("A task the user noted is kept by the task check, without speaker or position")
-    func refiner() {
-        let segments = [TranscriptSegment(start: 0, end: 5, text: transcript, speaker: "Anna")]
-        let item = ActionItem(task: "Angebot an Frau Berger schicken", owner: nil, due: nil)
-        let without = ActionItemRefiner(text: transcript, segments: segments, languageCode: "de", people: [], recordedAt: .now).refine([item])
-        let with = ActionItemRefiner(
-            text: transcript, segments: segments, languageCode: "de", people: [], recordedAt: .now, userNotes: "Angebot an Frau Berger schicken"
-        ).refine([item])
-        #expect(without.items.isEmpty)
-        #expect(with.items.map(\.task) == ["Angebot an Frau Berger schicken"])
-        #expect(with.sourceTimes.isEmpty)
-    }
 }
 
 // MARK: - Processing

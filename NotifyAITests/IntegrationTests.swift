@@ -114,15 +114,14 @@ struct NotionTests {
         #expect(NotionClient.pageID(from: "https://www.notion.so/team/Meetings") == nil)
     }
 
-    @Test("The document becomes headings, lists and to-dos; long texts are split")
+    @Test("The document becomes headings and lists; long texts are split")
     func blocks() throws {
         let blocks = NotionClient.blocks(for: ExportDocument(note: ExportFixture.snapshot))
         let types = blocks.compactMap { $0["type"] as? String }
         #expect(types.first == "paragraph")
         #expect(types.contains("heading_2") && types.contains("heading_3"))
-        #expect(types.filter { $0 == "to_do" }.count == 3)
-        let done = blocks.filter { $0["type"] as? String == "to_do" }.compactMap { ($0["to_do"] as? [String: Any])?["checked"] as? Bool }
-        #expect(done == [false, true, false])
+        #expect(!types.contains("to_do"))
+        #expect(types.contains("bulleted_list_item"))
         let long = NotionClient.richText(String(repeating: "a", count: 4_500))
         #expect(long.count == 3)
     }
@@ -198,7 +197,7 @@ struct WebhookTests {
         #expect(note["title"] as? String == "Weekly: Relaunch")
         #expect(note["transcript"] == nil)
         let summary = try #require(note["summary"] as? [String: Any])
-        #expect((summary["actionItems"] as? [Any])?.count == 3)
+        #expect(summary["actionItems"] == nil)
         #expect((summary["sections"] as? [[String: Any]])?.first?["title"] as? String == "Risiken")
     }
 

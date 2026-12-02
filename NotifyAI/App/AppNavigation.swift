@@ -48,8 +48,6 @@ enum LibraryFilter: String, CaseIterable, Identifiable {
 /// What the library's list shows in the detail column.
 enum LibrarySelection: Hashable {
     case note(UUID)
-    /// The open tasks of all notes.
-    case tasks
 }
 
 /// Shared navigation state, so that e.g. the menu bar can open a note in the main window.
@@ -69,7 +67,7 @@ final class AppNavigation {
     /// A transcript position to show, e.g. after tapping a source in the chat.
     var transcriptFocus: TranscriptFocus?
 
-    /// The selected note, if a note (and not the task overview) is selected.
+    /// The selected note.
     var selectedNoteID: UUID? {
         get {
             if case .note(let id) = selection { id } else { nil }

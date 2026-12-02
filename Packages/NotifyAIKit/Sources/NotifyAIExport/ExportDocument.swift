@@ -20,13 +20,6 @@ public struct ExportDocument: Equatable, Sendable {
         package let overview: String
     }
 
-    public struct Task: Equatable, Sendable {
-        package let text: String
-        /// "Eddy, bis Freitag"; empty without owner and deadline.
-        package let details: String
-        package let isDone: Bool
-    }
-
     public struct MarkedPassage: Equatable, Sendable {
         package let time: String
         /// `nil` when nothing was said at that moment.
@@ -45,7 +38,6 @@ public struct ExportDocument: Equatable, Sendable {
         case paragraph(String)
         case bullets([String])
         case chapters([Chapter])
-        case tasks([Task])
         case markedPassages([MarkedPassage])
         case transcript([Line])
     }
@@ -117,13 +109,6 @@ public struct ExportDocument: Equatable, Sendable {
             blocks += list(section.title, section.points)
         }
         blocks += list(String(localized: "Entscheidungen", bundle: .module), summary.decisions)
-        if !summary.actionItems.isEmpty {
-            blocks.append(.heading(String(localized: "Aufgaben", bundle: .module), level: 1))
-            blocks.append(.tasks(summary.actionItems.map { item in
-                let details = [item.owner, item.due.map { String(localized: "bis \($0)", bundle: .module) }].compactMap { $0 }
-                return Task(text: item.task, details: details.joined(separator: ", "), isDone: item.isDone)
-            }))
-        }
         blocks += list(String(localized: "Offene Fragen", bundle: .module), summary.openQuestions)
         if !summary.topics.isEmpty {
             blocks.append(.heading(String(localized: "Themen", bundle: .module), level: 1))
@@ -172,8 +157,6 @@ public struct ExportDocument: Equatable, Sendable {
                 case .bullets(let items): .bullets(items.map(redact))
                 case .chapters(let chapters):
                     .chapters(chapters.map { Chapter(title: redact($0.title), range: $0.range, overview: redact($0.overview)) })
-                case .tasks(let tasks):
-                    .tasks(tasks.map { Task(text: redact($0.text), details: redact($0.details), isDone: $0.isDone) })
                 case .markedPassages(let passages):
                     .markedPassages(passages.map { MarkedPassage(time: $0.time, text: $0.text.map(redact)) })
                 case .transcript(let lines):

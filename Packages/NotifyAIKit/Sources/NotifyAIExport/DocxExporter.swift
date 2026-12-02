@@ -10,7 +10,7 @@ import NotifyAISupport
 ///
 /// The document uses Word's own styles (Title, Heading 1/2, List Bullet), so headings appear
 /// in the navigation pane and the user's style set applies. Bullets are a real list
-/// (`numbering.xml`), not typed characters; tasks keep a check box symbol.
+/// (`numbering.xml`), not typed characters.
 struct DocxExporter {
     func data(for document: ExportDocument, createdAt: Date = .now) -> Data {
         var archive = ZipArchive(date: createdAt)
@@ -42,12 +42,6 @@ struct DocxExporter {
                 paragraphs += chapters.enumerated().map { index, chapter in
                     let overview = chapter.overview.isEmpty ? "" : " – \(chapter.overview)"
                     return paragraph(runs: [run("\(index + 1). \(chapter.title)", bold: true), run("  \(chapter.range)\(overview)")])
-                }
-            case .tasks(let tasks):
-                paragraphs += tasks.map { task in
-                    var runs = [run("\(task.isDone ? "☑" : "☐")  \(task.text)")]
-                    if !task.details.isEmpty { runs.append(run("  (\(task.details))", color: "666666")) }
-                    return paragraph(runs: runs)
                 }
             case .markedPassages(let passages):
                 paragraphs += passages.map { passage in

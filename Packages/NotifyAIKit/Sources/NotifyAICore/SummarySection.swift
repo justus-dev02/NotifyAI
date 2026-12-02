@@ -10,7 +10,6 @@ import Foundation
 public enum SummarySection: String, CaseIterable, Codable, Identifiable, Sendable {
     case keyPoints
     case decisions
-    case actionItems
     case openQuestions
     case topics
 

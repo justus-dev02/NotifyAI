@@ -12,7 +12,7 @@ import NotifyAISupport
 ///
 /// The user creates an internal integration in Notion, copies its secret into NotifyAI and
 /// shares the parent page with the integration. Sections become headings, lists become
-/// bulleted lists, tasks to-dos with their state. Notion accepts at most 100 blocks per
+/// bulleted lists. Notion accepts at most 100 blocks per
 /// request and 2,000 characters per text, so long notes are sent in parts.
 struct NotionClient {
     static let apiVersion = "2022-06-28"
@@ -79,11 +79,6 @@ struct NotionClient {
                 blocks += chapters.map { chapter in
                     let rest = "  \(chapter.range)\(chapter.overview.isEmpty ? "" : " – \(chapter.overview)")"
                     return block("numbered_list_item", ["rich_text": richText(chapter.title, bold: true) + richText(rest)])
-                }
-            case .tasks(let tasks):
-                blocks += tasks.map { task in
-                    let details = task.details.isEmpty ? [] : richText("  (\(task.details))", color: "gray")
-                    return block("to_do", ["rich_text": richText(task.text) + details, "checked": task.isDone])
                 }
             case .markedPassages(let passages):
                 blocks += passages.map { passage in

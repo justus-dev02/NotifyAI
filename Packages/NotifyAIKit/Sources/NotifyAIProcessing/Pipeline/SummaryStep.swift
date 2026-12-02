@@ -119,8 +119,6 @@ struct SummaryInput: Sendable {
     let languageCode: String
     let isAudio: Bool
     let isRecording: Bool
-    /// Participants and speakers, the people a task can belong to.
-    let people: [String]
     /// What the user wrote themselves; the summary supports its statements with it as well.
     let userNotes: String
 
@@ -128,9 +126,6 @@ struct SummaryInput: Sendable {
     init(note: Note, segments: [TranscriptSegment], template: TemplateGuidance? = nil) {
         noteID = note.id
         self.segments = segments
-        var seen = Set<String>()
-        people = (note.participants + note.speakers.map(\.label) + segments.compactMap(\.speaker))
-            .filter { seen.insert($0).inserted }
         userNotes = note.userNotes
         markers = note.markers
         duration = note.duration
@@ -168,31 +163,19 @@ struct SummaryInput: Sendable {
     }
 }
 
-/// Work after summarizing that does not need the main actor: checking the tasks, source
+/// Work after summarizing that does not need the main actor: checking the statements, source
 /// positions and title keywords.
 private struct SummaryFinishing: Sendable {
-    /// The summary without items the text does not support, with precise tasks.
+    /// The summary without items the text does not support.
     let summary: NoteSummary
     let sourceTimes: [String: TimeInterval]
     let titleKeywords: [String]
 
     init(summary generated: NoteSummary, input: SummaryInput, embedder: any SentenceEmbedding) {
-        var summary = SummaryGrounding(text: input.groundingText, languageCode: input.languageCode).apply(to: generated)
-        let tasks = ActionItemRefiner(
-            text: input.request.text,
-            segments: input.segments,
-            languageCode: input.languageCode,
-            people: input.people,
-            recordedAt: input.createdAt,
-            userNotes: input.userNotes
-        )
-        .refine(summary.actionItems)
-        summary.actionItems = tasks.items
+        let summary = SummaryGrounding(text: input.groundingText, languageCode: input.languageCode).apply(to: generated)
         self.summary = summary
-        // The passage a task was quoted from is a more precise source than a similar one.
         sourceTimes = SummaryEvidenceLinker(embedder: embedder)
             .sourceTimes(for: summary, segments: input.segments, languageCode: input.languageCode)
-            .merging(tasks.sourceTimes) { _, quoted in quoted }
         titleKeywords = input.isRecording
             ? AutomaticTitle.keywords(
                 summary: summary,

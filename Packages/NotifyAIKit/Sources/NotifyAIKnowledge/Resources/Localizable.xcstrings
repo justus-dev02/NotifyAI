@@ -311,12 +311,12 @@
         }
       }
     },
-    "Welche Aufgaben habe ich diese Woche übernommen?" : {
+    "Worüber haben wir diese Woche gesprochen?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Which tasks did I take on this week?"
+            "value" : "What did we talk about this week?"
           }
         }
       }

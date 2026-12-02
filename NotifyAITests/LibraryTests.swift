@@ -70,36 +70,6 @@ struct LibraryTests {
         #expect(!services.store.context.hasChanges)
     }
 
-    @Test("Ticking off a task changes only its row and keeps the search index")
-    func taskRow() throws {
-        let note = try insertNote(summary: NoteSummary(overview: "Planung", actionItems: [ActionItem(task: "Folien bauen")], source: .extractive))
-        let revision = note.contentRevision
-        let task = try #require(note.summary?.actionItems.first)
-
-        #expect(services.library.setTask(task.id, isDone: true))
-        #expect(note.summary?.actionItems.first?.isDone == true)
-        #expect(note.contentRevision == revision)
-        #expect(!services.library.setTask(UUID(), isDone: true))
-    }
-
-    @Test("Setting the summary again keeps tasks that remain and their state")
-    func taskRowsAreReconciled() throws {
-        let kept = ActionItem(task: "Folien bauen", owner: "Anna")
-        let dropped = ActionItem(task: "Raum buchen")
-        let note = try insertNote(summary: NoteSummary(overview: "A", actionItems: [kept, dropped], source: .extractive))
-        services.library.setTask(kept.id, isDone: true)
-
-        var summary = try #require(note.summary)
-        summary.overview = "B"
-        summary.actionItems = [try #require(summary.actionItems.first), ActionItem(task: "Protokoll schicken")]
-        note.summary = summary
-        try services.store.save()
-
-        #expect(note.summary?.actionItems.map(\.task) == ["Folien bauen", "Protokoll schicken"])
-        #expect(note.summary?.actionItems.first?.isDone == true)
-        #expect(try services.store.context.fetchCount(FetchDescriptor<NoteTask>()) == 2)
-    }
-
     @Test("The summary is decoded once while its data is unchanged")
     func decodingCache() throws {
         let note = try insertNote(summary: NoteSummary(overview: "Planung", source: .extractive))
@@ -111,11 +81,11 @@ struct LibraryTests {
         #expect(note.summary?.overview == "Neu")
     }
 
-    @Test("A summary that cannot be encoded keeps the stored summary and its tasks")
+    @Test("A summary that cannot be encoded keeps the stored summary")
     func unencodableSummaryKeepsStoredOne() throws {
         let note = try insertNote(summary: NoteSummary(
             overview: "Planung",
-            actionItems: [ActionItem(task: "Folien bauen")],
+            decisions: ["Folien bauen"],
             source: .extractive
         ))
         let revision = note.contentRevision
@@ -123,13 +93,13 @@ struct LibraryTests {
         // JSON has no NaN: encoding this summary fails.
         note.summary = NoteSummary(
             overview: "Kaputt",
-            actionItems: [ActionItem(task: "Etwas anderes")],
+            decisions: ["Etwas anderes"],
             source: .extractive,
             sourceTimes: ["Kaputt": .nan]
         )
 
         #expect(note.summary?.overview == "Planung")
-        #expect(note.summary?.actionItems.map(\.task) == ["Folien bauen"])
+        #expect(note.summary?.decisions == ["Folien bauen"])
         #expect(note.contentRevision == revision)
     }
 

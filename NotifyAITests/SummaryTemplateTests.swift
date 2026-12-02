@@ -47,7 +47,6 @@ final class TemplateResponder: LanguageModelResponder {
             overview: "Der Kunde wünscht einen Relaunch der Website.",
             keyPoints: Scripted.statements(["Der Kunde wünscht einen Relaunch."]),
             decisions: Scripted.statements(["Das Budget liegt bei 18.000 Euro."]),
-            actionItems: [GeneratedActionItem(quote: "", task: "Angebot an den Kunden schicken", owner: "Anna", due: "")],
             openQuestions: Scripted.statements(["Wer pflegt die Website?"]),
             topics: [GeneratedTopic(title: "Website", points: ["Relaunch"])],
             keywords: ["Relaunch"]
@@ -82,17 +81,16 @@ struct SummaryTemplateTests {
     @Test("The template's instructions replace the kind of conversation; left-out sections stay empty")
     func instructionsAndSections() async throws {
         let responder = TemplateResponder()
-        let template = TemplateGuidance(name: "Vertrieb", instructions: "Achte auf Einwände des Kunden.", sections: [.keyPoints, .actionItems], headings: [])
+        let template = TemplateGuidance(name: "Vertrieb", instructions: "Achte auf Einwände des Kunden.", sections: [.keyPoints, .decisions], headings: [])
         let summary = try await service(responder).summarize(request(template)) { _ in }
 
         let instructions = try #require(responder.instructions.first)
         #expect(instructions.contains("Achte auf Einwände des Kunden."))
         #expect(!instructions.contains(RecordingFocus.sales.modelGuidance))
-        #expect(instructions.contains("decisions, openQuestions, topics"))
+        #expect(instructions.contains("openQuestions, topics"))
         // The model filled every list; the summary keeps only the chosen ones.
         #expect(summary.keyPoints == ["Der Kunde wünscht einen Relaunch."])
-        #expect(summary.actionItems.count == 1)
-        #expect(summary.decisions.isEmpty)
+        #expect(summary.decisions == ["Das Budget liegt bei 18.000 Euro."])
         #expect(summary.openQuestions.isEmpty)
         #expect(summary.topics.isEmpty)
     }
@@ -136,7 +134,7 @@ struct SummaryTemplateTests {
         let template = TemplateGuidance(name: "Vertrieb", instructions: "", sections: [.keyPoints], headings: ["Einwände"])
         let summary = try await service.summarize(request(template)) { _ in }
         #expect(summary.source == .extractive)
-        #expect(summary.actionItems.isEmpty && summary.decisions.isEmpty && summary.openQuestions.isEmpty)
+        #expect(summary.decisions.isEmpty && summary.openQuestions.isEmpty)
         #expect(summary.processingNotes.contains { $0.contains("„Vertrieb“") })
     }
 

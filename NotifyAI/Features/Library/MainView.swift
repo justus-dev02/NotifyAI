@@ -25,8 +25,6 @@ struct MainView: View {
             case .note(let noteID):
                 NoteDetailContainer(noteID: noteID)
                     .id(noteID)
-            case .tasks:
-                TaskOverviewView()
             case nil:
                 ContentUnavailableView(
                     "Keine Notiz ausgewählt",

@@ -71,10 +71,6 @@ public struct MarkdownExporter {
                     let overview = chapter.overview.isEmpty ? "" : ": \(chapter.overview)"
                     return "\(index + 1). **\(chapter.title)** (\(chapter.range))\(overview)"
                 }
-            case .tasks(let tasks):
-                lines += [""] + tasks.map { task in
-                    "- [\(task.isDone ? "x" : " ")] \(task.text)" + (task.details.isEmpty ? "" : " (\(task.details))")
-                }
             case .markedPassages(let passages):
                 lines += [""] + passages.map { passage in
                     "- **\(passage.time)** \(passage.text ?? String(localized: "_Keine Sprache an dieser Stelle_", bundle: .module))"
@@ -137,16 +133,12 @@ extension MarkdownExporter.NoteSnapshot {
     /// Everything the export needs from a note; `segments` is the transcript the caller
     /// already decoded.
     ///
-    /// A summary across several notes exports its notes instead of its source text, and the
-    /// tasks of its notes without duplicates.
+    /// A summary across several notes exports its notes instead of its source text.
     @MainActor
     public init(note: Note, segments: [TranscriptSegment]) {
         let isCollection = note.kind == .collection
         let sourceNotes = isCollection ? note.sourceNotes() : []
-        var summary = note.summary
-        if isCollection {
-            summary?.actionItems = CollectionTask.tasks(of: sourceNotes).map(\.item)
-        }
+        let summary = note.summary
         self.init(
             id: note.id,
             title: note.title,

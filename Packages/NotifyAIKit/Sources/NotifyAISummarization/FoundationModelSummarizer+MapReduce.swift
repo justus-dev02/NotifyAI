@@ -108,26 +108,15 @@ extension FoundationModelSummarizer {
         excerpt.text = chunk
         excerpt.markedPassages = []
         guard let summary = try? await ExtractiveSummarizer().summarize(excerpt, progress: { _ in }) else { return ("", []) }
-        let text = notesText(keyPoints: summary.keyPoints, decisions: summary.decisions, actionItems: summary.actionItems, openQuestions: summary.openQuestions)
+        let text = notesText(keyPoints: summary.keyPoints, decisions: summary.decisions, openQuestions: summary.openQuestions)
         return (text, summary.quotedStatements)
     }
 
-    /// At most this many characters of a task's quote are passed on between requests.
-    static let quoteLength = 140
-
     /// The compact text representation of notes that is fed into the next request.
-    static func notesText(keyPoints: [String], decisions: [String], actionItems: [ActionItem], openQuestions: [String]) -> String {
+    static func notesText(keyPoints: [String], decisions: [String], openQuestions: [String]) -> String {
         var lines: [String] = []
         lines += keyPoints.map { "Point: \($0)" }
         lines += decisions.map { "Decision: \($0)" }
-        lines += actionItems.map { item in
-            var line = "Task: \(item.task)"
-            if let owner = item.owner { line += " (owner: \(owner))" }
-            if let due = item.due { line += " (due: \(due))" }
-            // The quote travels with the task, so the final summary can still cite the text.
-            if let evidence = item.evidence { line += " (quote: \"\(evidence.prefix(Self.quoteLength))\")" }
-            return line
-        }
         lines += openQuestions.map { "Open: \($0)" }
         return lines.joined(separator: "\n")
     }

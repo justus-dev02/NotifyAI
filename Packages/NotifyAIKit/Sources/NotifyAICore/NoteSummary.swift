@@ -19,7 +19,6 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     public var overview: String
     public var keyPoints: [String]
     public var decisions: [String]
-    public var actionItems: [ActionItem]
     public var openQuestions: [String]
     public var topics: [SummaryTopic]
     public var source: Source
@@ -28,7 +27,7 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     public var createdAt: Date
     /// One to three keywords that identify the content; used for automatic titles and search.
     public var keywords: [String]
-    /// Transcript position (seconds) that supports a key point, decision, task or question, by item text.
+    /// Transcript position (seconds) that supports a key point, decision or question, by item text.
     public var sourceTimes: [String: TimeInterval]
     /// Chapters of a long recording, empty for short ones.
     public var chapters: [SummaryChapter]
@@ -49,7 +48,6 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         overview: String,
         keyPoints: [String] = [],
         decisions: [String] = [],
-        actionItems: [ActionItem] = [],
         openQuestions: [String] = [],
         topics: [SummaryTopic] = [],
         source: Source,
@@ -72,7 +70,6 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         self.overview = overview
         self.keyPoints = keyPoints
         self.decisions = decisions
-        self.actionItems = actionItems
         self.openQuestions = openQuestions
         self.topics = topics
         self.source = source
@@ -81,11 +78,12 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case suggestedTitle, overview, keyPoints, decisions, actionItems, openQuestions, topics
+        case suggestedTitle, overview, keyPoints, decisions, openQuestions, topics
         case source, fallbackReason, createdAt, keywords, sourceTimes, chapters, processingNotes, templateSections
         case evidence
     }
 
+    /// Tasks of summaries saved by earlier versions are ignored: the app has no tasks anymore.
     /// Summaries saved before `keywords`, `sourceTimes`, `chapters`, `processingNotes`,
     /// `templateSections` and `evidence` existed decode with empty values.
     public init(from decoder: any Decoder) throws {
@@ -94,7 +92,6 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         overview = try container.decode(String.self, forKey: .overview)
         keyPoints = try container.decode([String].self, forKey: .keyPoints)
         decisions = try container.decode([String].self, forKey: .decisions)
-        actionItems = try container.decode([ActionItem].self, forKey: .actionItems)
         openQuestions = try container.decode([String].self, forKey: .openQuestions)
         topics = try container.decode([SummaryTopic].self, forKey: .topics)
         source = try container.decode(Source.self, forKey: .source)
@@ -106,28 +103,6 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         processingNotes = try container.decodeIfPresent([String].self, forKey: .processingNotes) ?? []
         templateSections = try container.decodeIfPresent([SummaryTopic].self, forKey: .templateSections) ?? []
         evidence = try container.decodeIfPresent([String: String].self, forKey: .evidence) ?? [:]
-    }
-}
-
-public struct ActionItem: Identifiable, Codable, Hashable, Sendable {
-    public var id: UUID
-    public var task: String
-    public var owner: String?
-    /// Deadline as it was mentioned ("bis Freitag"). Kept as text because spoken
-    /// deadlines are often relative or vague.
-    public var due: String?
-    public var isDone: Bool
-    /// The words of the text in which the task was agreed, as the summarizer quoted them.
-    /// Used to check the task against the text; not stored with the task.
-    public var evidence: String?
-
-    public init(id: UUID = UUID(), task: String, owner: String? = nil, due: String? = nil, isDone: Bool = false, evidence: String? = nil) {
-        self.id = id
-        self.task = task
-        self.owner = owner
-        self.due = due
-        self.isDone = isDone
-        self.evidence = evidence
     }
 }
 

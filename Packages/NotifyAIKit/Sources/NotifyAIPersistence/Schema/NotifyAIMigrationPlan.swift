@@ -73,61 +73,10 @@ enum NotifyAIMigrationPlan: SchemaMigrationPlan {
         .lightweight(fromVersion: NotifyAISchemaV7.self, toVersion: NotifyAISchemaV8.self)
     }
 
-    /// The new entity and relationship are inferred; afterwards the tasks move out of every
-    /// summary's JSON into `NoteTask` rows.
+    /// The task entity and relationship are inferred. V4 moved each summary's tasks into
+    /// rows of their own; the app has no tasks anymore, so they stay where they were, and the
+    /// summary's decoder ignores them.
     static var v3ToV4: MigrationStage {
-        .custom(fromVersion: NotifyAISchemaV3.self, toVersion: NotifyAISchemaV4.self, willMigrate: nil) { context in
-            try moveTasksIntoRows(in: context)
-        }
-    }
-
-    /// Turns the tasks of each summary into `NoteTask` rows and removes them from the JSON,
-    /// in batches so a large library is never in memory at once. Notes whose summary cannot
-    /// be decoded keep it unchanged.
-    static func moveTasksIntoRows(in context: ModelContext, batchSize: Int = 50) throws {
-        var descriptor = FetchDescriptor<NotifyAISchemaV4.Note>(
-            predicate: #Predicate { $0.summaryData != nil },
-            sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.id)]
-        )
-        descriptor.fetchLimit = batchSize
-        var offset = 0
-        while true {
-            descriptor.fetchOffset = offset
-            let batch = try context.fetch(descriptor)
-            guard !batch.isEmpty else { break }
-            for note in batch {
-                guard let data = note.summaryData,
-                      let summary = try? JSONDecoder().decode(NoteSummary.self, from: data),
-                      !summary.actionItems.isEmpty
-                else { continue }
-                // The content itself does not change, so the search index keeps the note.
-                moveTasks(of: summary, into: note, in: context)
-            }
-            try context.save()
-            offset += batch.count
-        }
-    }
-
-    /// Stores the summary of a V4 note as V4 did: the tasks as `NoteTask` rows with their
-    /// resolved due dates, everything else as JSON.
-    private static func moveTasks(of summary: NoteSummary, into note: NotifyAISchemaV4.Note, in context: ModelContext) {
-        let resolver = DueDateResolver()
-        note.tasks = summary.actionItems.enumerated().map { position, item in
-            let task = NotifyAISchemaV4.NoteTask(
-                id: item.id,
-                task: item.task,
-                owner: item.owner,
-                due: item.due,
-                dueDate: item.due.flatMap { resolver.resolve($0, relativeTo: note.createdAt) },
-                isDone: item.isDone,
-                position: position,
-                sourceTime: summary.sourceTimes[item.task]
-            )
-            context.insert(task)
-            return task
-        }
-        var stored = summary
-        stored.actionItems = []
-        note.summaryData = try? JSONEncoder().encode(stored)
+        .lightweight(fromVersion: NotifyAISchemaV3.self, toVersion: NotifyAISchemaV4.self)
     }
 }

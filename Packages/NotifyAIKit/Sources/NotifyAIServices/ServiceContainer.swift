@@ -46,7 +46,6 @@ public final class ServiceContainer {
     public let importer: ImportService
     public let knowledge: KnowledgeIndexService
     public let chat: NoteChatModel
-    public let tasks: TaskBoard
     public let library: NoteLibrary
     public let labels: NoteLabels
     public let collections: NoteCollections
@@ -111,7 +110,6 @@ public final class ServiceContainer {
         library = NoteLibrary(store: store, processing: processing)
         labels = NoteLabels(store: store)
         collections = NoteCollections(store: store, processing: processing)
-        tasks = TaskBoard(store: store, library: library)
         storage = StorageMaintenance(locations: locations, settings: settings, library: library)
         appLock = AppLock(settings: settings.privacy)
         storage.applyBackupPreference()
@@ -144,7 +142,6 @@ public final class ServiceContainer {
         processing.resumePendingWork()
         storage.applyAudioRetention()
         knowledge.scheduleRefresh()
-        tasks.startObserving()
         await whisperModels.refresh()
         await neuralModels.refresh()
     }

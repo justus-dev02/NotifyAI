@@ -6,7 +6,7 @@
 import XCTest
 
 /// Main flows and accessibility audits. The app runs with an isolated in-memory store;
-/// `-ui-testing-sample-data` adds two notes with summaries and tasks.
+/// `-ui-testing-sample-data` adds two notes with summaries.
 final class NotifyAIUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -62,8 +62,6 @@ final class NotifyAIUITests: XCTestCase {
         let app = makeApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["Noch keine Notizen"].waitForExistence(timeout: 5))
-        // Without tasks there is no task entry in the library.
-        XCTAssertFalse(app.staticTexts["Offene Aufgaben"].exists)
     }
 
     @MainActor
@@ -79,52 +77,6 @@ final class NotifyAIUITests: XCTestCase {
         let startButton = app.buttons["Aufnahme starten"].firstMatch
         XCTAssertTrue(startButton.waitForExistence(timeout: 5))
         XCTAssertFalse(startButton.isEnabled, "Recording must not start before consent is confirmed.")
-    }
-
-    // MARK: - Tasks
-
-    @MainActor
-    func testTaskOverviewFiltersAndTicksOffTasks() throws {
-        let app = makeApp(sampleData: true)
-        app.launch()
-
-        let entry = app.staticTexts["Offene Aufgaben"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
-        tap(entry)
-
-        XCTAssertTrue(task("Präsentation erstellen", in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(task("Budget prüfen", in: app).exists)
-        XCTAssertTrue(task("Dokumentation aktualisieren", in: app).exists)
-
-        // Filter by person.
-        tap(toolbarMenu("Aufgaben filtern", in: app))
-        #if os(macOS)
-        // On the Mac the person picker is a submenu of the filter menu.
-        let person = app.menuItems["Person"].firstMatch
-        XCTAssertTrue(person.waitForExistence(timeout: 5))
-        tap(person)
-        let anna = app.menuItems["Anna (1)"].firstMatch
-        #else
-        let anna = app.buttons["Anna (1)"].firstMatch
-        #endif
-        XCTAssertTrue(anna.waitForExistence(timeout: 5))
-        tap(anna)
-        XCTAssertTrue(task("Präsentation erstellen", in: app).waitForExistence(timeout: 5))
-        XCTAssertFalse(task("Budget prüfen", in: app).exists)
-
-        // Tick it off: it disappears from the open tasks.
-        tap(app.buttons["Als erledigt markieren"].firstMatch)
-        let disappeared = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: task("Präsentation erstellen", in: app))
-        wait(for: [disappeared], timeout: 5)
-
-        tap(app.buttons["Zurücksetzen"].firstMatch)
-        XCTAssertTrue(task("Budget prüfen", in: app).waitForExistence(timeout: 5))
-    }
-
-    /// A task row: one button whose label starts with the task.
-    @MainActor
-    private func task(_ text: String, in app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
     }
 
     // MARK: - Settings
@@ -174,17 +126,6 @@ final class NotifyAIUITests: XCTestCase {
 
         tap(row)
         XCTAssertTrue(element("Planung der Herbstkampagne.", in: app).waitForExistence(timeout: 5))
-        try audit(app)
-    }
-
-    @MainActor
-    func testAccessibilityOfTaskOverview() throws {
-        let app = makeApp(sampleData: true)
-        app.launch()
-        let entry = app.staticTexts["Offene Aufgaben"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 5))
-        tap(entry)
-        XCTAssertTrue(task("Präsentation erstellen", in: app).waitForExistence(timeout: 5))
         try audit(app)
     }
 

@@ -149,36 +149,6 @@ final class PerformanceBenchmarks: XCTestCase {
         }
     }
 
-    /// Refreshing the task overview over 500 summaries with 2 000 tasks: one query over the
-    /// task rows, no summary is decoded.
-    @MainActor
-    func testTaskBoardRefreshOf500Summaries() throws {
-        let services = try ServiceContainer(
-            settings: makeIsolatedSettings(),
-            locations: try StorageLocations.temporary(),
-            inMemory: true,
-            recordingActivity: nil
-        )
-        let store = services.store
-        for index in 0..<500 {
-            let note = Note(title: "Meeting \(index)", isTitleUserDefined: true, kind: .recording, status: .ready)
-            note.summary = NoteSummary(
-                overview: "Überblick \(index)",
-                actionItems: (0..<4).map { ActionItem(task: "Aufgabe \($0) aus \(index)", owner: $0.isMultiple(of: 2) ? "Anna" : "Ben", due: "Freitag") },
-                source: .extractive
-            )
-            store.context.insert(note)
-        }
-        try store.save()
-        let board = services.tasks
-        board.refresh()
-        XCTAssertEqual(board.entries.count, 2_000)
-
-        measure(metrics: [XCTClockMetric()]) {
-            board.refresh()
-        }
-    }
-
     // MARK: Search index at scale
 
     /// A library of 2,000 notes with 40 passages each (80,000 passages, about 20 minutes of

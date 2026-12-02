@@ -33,11 +33,6 @@ enum ExportFixture {
             overview: "Das Team plant den Relaunch der Website.",
             keyPoints: ["Budget 18.000 Euro", "Start im November"],
             decisions: ["Agentur B wird beauftragt"],
-            actionItems: [
-                ActionItem(task: "Zusage schicken", owner: "Eddy", due: "Freitag"),
-                ActionItem(task: "Texte schreiben", owner: "Anna", isDone: true),
-                ActionItem(task: "Hosting klären"),
-            ],
             openQuestions: ["Wer pflegt die Seite?"],
             topics: [SummaryTopic(title: "Budget", points: ["Angebote verglichen"])],
             source: .appleIntelligence,
@@ -108,12 +103,6 @@ struct ExportGoldenTests {
         ## Entscheidungen
 
         - Agentur B wird beauftragt
-
-        ## Aufgaben
-
-        - [ ] Zusage schicken (Eddy, bis Freitag)
-        - [x] Texte schreiben (Anna)
-        - [ ] Hosting klären
 
         ## Offene Fragen
 

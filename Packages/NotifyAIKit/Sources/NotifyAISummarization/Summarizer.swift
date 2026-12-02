@@ -116,7 +116,6 @@ extension Summarizer {
             overview: summary.overview,
             keyPoints: summary.keyPoints,
             decisions: summary.decisions,
-            actionItems: summary.actionItems,
             openQuestions: summary.openQuestions,
             source: summary.source,
             evidence: summary.evidence
@@ -161,7 +160,6 @@ enum ChapterMerger {
             overview: overview,
             keyPoints: keyPoints,
             decisions: unique(digests.flatMap(\.decisions), limit: 8),
-            actionItems: Array(digests.flatMap(\.actionItems).prefix(15)),
             openQuestions: unique(digests.flatMap(\.openQuestions), limit: 6),
             topics: digests.map { SummaryTopic(title: $0.title, points: Array($0.keyPoints.prefix(3))) },
             source: digests.allSatisfy { $0.source == .appleIntelligence } ? .appleIntelligence : .extractive,
@@ -373,7 +371,7 @@ package struct SummarizationService: Sendable {
     }
 
     /// Below this many different content words, a text is too thin for a language model:
-    /// it would fill overview, decisions and tasks with statements that were never made.
+    /// it would fill overview and decisions with statements that were never made.
     static let minimumDistinctTermsForModel = 8
 
     package func summarize(_ request: SummaryRequest, progress: @escaping @Sendable (Double) -> Void) async throws -> NoteSummary {
@@ -381,8 +379,7 @@ package struct SummarizationService: Sendable {
     }
 
     /// One summary across several notes. Without Apple Intelligence, or when it fails, the
-    /// notes' summaries are merged instead and the summary says so. Tasks stay out of it: the
-    /// collection lists the tasks of its notes themselves, without duplicates.
+    /// notes' summaries are merged instead and the summary says so.
     package func summarizeCollection(
         _ request: SummaryRequest,
         sources: [CollectionSource],
@@ -405,7 +402,6 @@ package struct SummarizationService: Sendable {
             summary = try await fallback.summarizeCollection(sources, request: request, progress: progress)
             summary.fallbackReason = reason
         }
-        summary.actionItems = []
         return Self.applyingTemplate(of: request, to: summary)
     }
 

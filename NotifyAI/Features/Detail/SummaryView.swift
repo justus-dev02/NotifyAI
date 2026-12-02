@@ -50,14 +50,6 @@ struct SummaryView: View {
                     }
                 }
 
-                if note.kind == .collection {
-                    // The tasks of the collection's notes, without duplicates.
-                    CollectionTasksSection(collection: note)
-                } else if !note.tasks.isEmpty || templates.template(for: note)?.sections.contains(.actionItems) != false {
-                    // A template without tasks shows the section only for tasks the user added.
-                    NoteTasksSection(note: note, onOpen: onOpenTime)
-                }
-
                 if !summary.decisions.isEmpty {
                     ContentSection(title: "Entscheidungen", systemImage: "checkmark.seal", tint: .green) {
                         SourcedBulletList(items: summary.decisions, tint: .green, sourceTimes: summary.sourceTimes, onOpen: onOpenTime)

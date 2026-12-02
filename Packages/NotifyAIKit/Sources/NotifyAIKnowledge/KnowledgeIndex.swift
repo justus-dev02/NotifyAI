@@ -227,10 +227,9 @@ struct KnowledgeIndexBuilder: Sendable {
         let spokenText = segments.isEmpty ? note.bodyText : segments.map(\.text).joined(separator: " ")
         let summaryContent = note.summary.map(Self.summaryContent) ?? ""
         var entities = TextAnalysis.entities(in: [note.title, spokenText, summaryContent].joined(separator: "\n"))
-        let owners = note.summary?.actionItems.compactMap(\.owner).filter { !TextAnalysis.isSpeakerLabel($0) } ?? []
         // Named and recognized speakers: "Was hat Anna gesagt?" finds the notes she speaks in.
         let speakers = segments.compactMap(\.speaker).filter { !TextAnalysis.isSpeakerLabel($0) }
-        entities.persons = unique(entities.persons + owners + speakers)
+        entities.persons = unique(entities.persons + speakers)
 
         let summaryKeywords = (note.summary?.keywords ?? []) + (note.summary?.topics.map(\.title) ?? [])
         let textKeywords = TextAnalysis.keywords(in: spokenText, languageCode: note.languageCode, limit: 8)
@@ -399,7 +398,7 @@ struct KnowledgeIndexBuilder: Sendable {
 
     /// The summary's sentences without section labels, for entity recognition.
     static func summaryContent(_ summary: NoteSummary) -> String {
-        ([summary.overview] + summary.keyPoints + summary.decisions + summary.actionItems.map(\.task) + summary.openQuestions)
+        ([summary.overview] + summary.keyPoints + summary.decisions + summary.openQuestions)
             .joined(separator: "\n")
     }
 
@@ -407,15 +406,6 @@ struct KnowledgeIndexBuilder: Sendable {
         var lines = ["Zusammenfassung: \(summary.overview)"]
         if !summary.keyPoints.isEmpty { lines.append("Kernpunkte: " + summary.keyPoints.joined(separator: "; ")) }
         if !summary.decisions.isEmpty { lines.append("Entscheidungen: " + summary.decisions.joined(separator: "; ")) }
-        if !summary.actionItems.isEmpty {
-            let tasks = summary.actionItems.map { item in
-                var text = item.task
-                if let owner = item.owner { text += " (\(owner))" }
-                if let due = item.due { text += " bis \(due)" }
-                return text
-            }
-            lines.append("Aufgaben: " + tasks.joined(separator: "; "))
-        }
         if !summary.openQuestions.isEmpty { lines.append("Offene Fragen: " + summary.openQuestions.joined(separator: "; ")) }
         if !summary.keywords.isEmpty { lines.append("Stichworte: " + summary.keywords.joined(separator: ", ")) }
         return lines.joined(separator: "\n")

@@ -7,7 +7,7 @@ import Foundation
 import NotifyAICore
 import NotifyAISupport
 
-/// Finds the transcript position that supports each key point, decision, task and open
+/// Finds the transcript position that supports each key point, decision and open
 /// question of a summary, so the user can check it with one tap.
 ///
 /// A summary item and a transcript window match when they share content words (after the
@@ -36,7 +36,7 @@ package struct SummaryEvidenceLinker: Sendable {
     package func sourceTimes(for summary: NoteSummary, segments: [TranscriptSegment], languageCode: String) -> [String: TimeInterval] {
         guard !segments.isEmpty else { return [:] }
         let windows = makeWindows(segments, languageCode: languageCode)
-        let items = summary.keyPoints + summary.decisions + summary.actionItems.map(\.task) + summary.openQuestions
+        let items = summary.keyPoints + summary.decisions + summary.openQuestions
             + summary.templateSections.flatMap(\.points)
 
         var result: [String: TimeInterval] = [:]

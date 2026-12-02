@@ -87,7 +87,7 @@ public final class NoteChatModel {
     @ObservationIgnored private var responseTask: Task<Void, Never>?
 
     public static let suggestions = [
-        String(localized: "Welche Aufgaben habe ich diese Woche übernommen?", bundle: .module),
+        String(localized: "Worüber haben wir diese Woche gesprochen?", bundle: .module),
         String(localized: "Was wurde zuletzt entschieden?", bundle: .module),
         String(localized: "Welche Fragen sind noch offen?", bundle: .module),
         String(localized: "Zeig mir alle Aufnahmen von letzter Woche", bundle: .module),

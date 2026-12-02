@@ -18,13 +18,11 @@ struct NoteList: View {
     @Query private var notes: [Note]
     @Environment(NoteLibrary.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(TaskBoard.self) private var tasks
     /// Identifier of the note awaiting delete confirmation.
     @State private var noteIDToDelete: UUID?
     /// Identifier of the note whose recording awaits delete confirmation.
     @State private var noteIDToDeleteAudio: UUID?
     private let isSearching: Bool
-    private let showsTaskRow: Bool
 
     init(filter: LibraryFilter, label: String?, searchText: String, selection: Binding<LibrarySelection?>) {
         _selection = selection
@@ -32,19 +30,10 @@ struct NoteList: View {
         listFilter.label = label
         _notes = Query(filter: NoteQueries.library(filter: listFilter, searchText: searchText), sort: \Note.createdAt, order: .reverse)
         isSearching = !searchText.trimmingCharacters(in: .whitespaces).isEmpty
-        showsTaskRow = filter == .all && label == nil && !isSearching
     }
 
     var body: some View {
         List(selection: $selection) {
-            // One compact row instead of another toolbar button: it appears only when
-            // summaries contain tasks, and shows how many are still open.
-            if showsTaskRow, !tasks.entries.isEmpty {
-                Section {
-                    TaskOverviewRow(openCount: tasks.openCount)
-                        .tag(LibrarySelection.tasks)
-                }
-            }
             ForEach(sections, id: \.title) { section in
                 Section(section.title) {
                     ForEach(section.notes) { note in

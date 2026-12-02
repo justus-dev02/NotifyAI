@@ -54,8 +54,6 @@ public enum CollectionError: LocalizedError, Equatable {
 /// A collection is a note of its own (`NoteKind.collection`) that remembers its notes. It is
 /// summarized from the notes' summaries, step by step like a long recording, through the
 /// processing queue: "Neu zusammenfassen" reads the notes again, so later corrections count.
-/// Its tasks are those of its notes, without duplicates and ticked off in the notes
-/// themselves, so the task overview never shows a task twice.
 @MainActor
 @Observable
 public final class NoteCollections {
@@ -154,33 +152,18 @@ public final class NoteCollections {
         return note
     }
 
-    // MARK: A collection's notes and tasks
+    // MARK: A collection's notes
 
     /// The notes of a collection that still exist, oldest first.
     public func sources(of collection: Note) -> [Note] {
         collection.sourceNotes()
     }
 
-    /// The tasks of a collection's notes without duplicates, open ones first.
-    public func tasks(of collection: Note) -> [CollectionTask] {
-        CollectionTask.tasks(of: sources(of: collection))
-    }
-
-    /// Ticks a task off or reopens it in every note that mentions it.
-    public func setDone(_ task: CollectionTask, _ isDone: Bool) {
-        let ids = task.taskIDs
-        let rows = store.fetch(FetchDescriptor<NoteTask>(predicate: #Predicate { ids.contains($0.id) }))
-        for row in rows {
-            row.isDone = isDone
-        }
-        store.saveReportingErrors()
-    }
-
     // MARK: - Private
 
     private func matches(_ note: Note, person: String?) -> Bool {
         guard let person else { return true }
-        let names = note.participants + note.speakers.map(\.label) + note.sortedTasks.compactMap(\.owner)
+        let names = note.participants + note.speakers.map(\.label)
         return names.contains { HybridRetriever.name($0, matches: person) }
     }
 

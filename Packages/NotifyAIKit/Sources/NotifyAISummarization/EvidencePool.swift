@@ -36,8 +36,8 @@ struct EvidencePool: Sendable {
     mutating func add(_ statement: String, quote: String) {
         let quote = quote.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !quote.isEmpty else { return }
-        let terms = ActionItemRefiner.terms(in: statement, languageCode: languageCode)
-            .union(ActionItemRefiner.terms(in: quote, languageCode: languageCode))
+        let terms = StatementMatching.terms(in: statement, languageCode: languageCode)
+            .union(StatementMatching.terms(in: quote, languageCode: languageCode))
         entries.append(Entry(terms: terms, quote: quote))
     }
 
@@ -61,8 +61,8 @@ struct EvidencePool: Sendable {
 
     /// The quote of the noted statement that `statement` was most likely made from.
     func quote(for statement: String) -> String? {
-        let terms = ActionItemRefiner.terms(in: statement, languageCode: languageCode)
-        return ActionItemRefiner.bestMatch(for: terms, in: entries.map(\.terms), minimumOverlap: Self.minimumOverlap)
+        let terms = StatementMatching.terms(in: statement, languageCode: languageCode)
+        return StatementMatching.bestMatch(for: terms, in: entries.map(\.terms), minimumOverlap: Self.minimumOverlap)
             .map { entries[$0].quote }
     }
 

@@ -370,13 +370,11 @@ struct AnswerAndTitleTests {
         let summary = NoteSummary(
             overview: "",
             decisions: ["Budget der Kampagne: 12.000 Euro"],
-            actionItems: [ActionItem(task: "Abstimmung mit der Agentur", owner: "Ben")],
             openQuestions: ["Welche Farbe hat das Logo?"],
             source: .appleIntelligence
         )
         let times = SummaryEvidenceLinker(embedder: SentenceEmbedder()).sourceTimes(for: summary, segments: segments, languageCode: "de")
         #expect(times["Budget der Kampagne: 12.000 Euro"] == 10)
-        #expect(times["Abstimmung mit der Agentur"] == 20)
         #expect(times["Welche Farbe hat das Logo?"] == nil)
     }
 

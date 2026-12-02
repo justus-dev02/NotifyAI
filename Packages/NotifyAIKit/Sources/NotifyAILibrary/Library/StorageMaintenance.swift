@@ -41,7 +41,7 @@ public final class StorageMaintenance {
     }
 
     /// Deletes the audio of recordings older than the retention setting allows. Favorites keep
-    /// theirs; text, summary and tasks always stay. Runs at launch and when the setting changes.
+    /// theirs; text and summary always stay. Runs at launch and when the setting changes.
     /// - Returns: How many recordings lost their audio.
     @discardableResult
     public func applyAudioRetention(now: Date = .now) -> Int {

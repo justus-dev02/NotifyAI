@@ -35,7 +35,6 @@ enum QualityLevels {
     static let groundingFalseFlags = 0.09
     /// Measured 0.059 on the synthesized conversation.
     static let diarizationErrorRate = 0.1
-    static let deadlineAccuracy = 1.0
     static let questionAccuracy = 1.0
     /// Measured 6.7 s; a sentence lasts 20 s.
     static let chapterBoundaryError: TimeInterval = 30

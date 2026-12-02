@@ -7,12 +7,10 @@ import Foundation
 import NotifyAICore
 import NotifyAISupport
 
-/// Keeps only the key points, tasks, decisions and open questions the text supports, and
-/// removes the placeholders a language model writes instead of leaving a field empty.
+/// Keeps only the key points, decisions and open questions the text supports.
 ///
-/// A small on-device model tends to fill every list: it turns topics into tasks ("Umsetzung
-/// der nächsten Schritte"), invents decisions, turns a question into a fact ("bleibt Söder
-/// …, oder nicht?" becomes "Söder bleibt") and writes "nicht angegeben" as the owner.
+/// A small on-device model tends to fill every list: it invents decisions and turns a
+/// question into a fact ("bleibt Söder …, oder nicht?" becomes "Söder bleibt").
 ///
 /// Key points, decisions and open questions are checked against their quote, the words of
 /// the text the model cited for them (`NoteSummary.evidence`). A statement is kept if
@@ -25,20 +23,12 @@ import NotifyAISupport
 ///
 /// A question supports an open question, or a key point that reports the question ("Ben
 /// fragt, ob …"), but never a decision or a key point that states it as a fact.
-/// Tasks are checked more thoroughly afterwards by `ActionItemRefiner`; here, like the
-/// points under the template's headings, they only need one content word of the text. It
+/// The points under the template's headings only need one content word of the text. It
 /// runs after every summarizer, so the extractive fallback and chapter summaries follow the
 /// same rules.
 package struct SummaryGrounding: Sendable {
-    /// What models write when nobody or nothing was named, normalized.
-    static let placeholders: Set<String> = [
-        "nicht angegeben", "keine angabe", "keine angaben", "keine", "keiner", "kein", "niemand", "unbekannt",
-        "unklar", "offen", "ohne", "ka", "k a", "na", "n a", "none", "nobody", "unknown", "not specified", "unspecified",
-        "not mentioned", "nicht genannt", "nicht erwähnt", "tbd", "tba",
-    ]
-
     /// Share of a quote's words that must occur in one passage.
-    static let minimumQuoteOverlap = ActionItemRefiner.minimumQuoteOverlap
+    static let minimumQuoteOverlap = StatementMatching.minimumQuoteOverlap
     /// Share of a statement's own words that must occur in one passage when its quote is
     /// missing or not found.
     static let minimumStatementOverlap = 0.5
@@ -73,14 +63,14 @@ package struct SummaryGrounding: Sendable {
         let singles = sentences.indices.map { index in
             Passage(
                 sentences: index..<index + 1,
-                terms: ActionItemRefiner.terms(in: sentences[index], languageCode: languageCode),
+                terms: StatementMatching.terms(in: sentences[index], languageCode: languageCode),
                 isQuestion: questions[index]
             )
         }
         let pairs = sentences.indices.dropLast().map { index in
             Passage(
                 sentences: index..<index + 2,
-                terms: ActionItemRefiner.terms(in: sentences[index] + " " + sentences[index + 1], languageCode: languageCode),
+                terms: StatementMatching.terms(in: sentences[index] + " " + sentences[index + 1], languageCode: languageCode),
                 isQuestion: questions[index] || questions[index + 1]
             )
         }
@@ -98,14 +88,6 @@ package struct SummaryGrounding: Sendable {
         grounded.templateSections = summary.templateSections.map { section in
             SummaryTopic(id: section.id, title: section.title, points: section.points.filter(isSupported))
         }
-        grounded.actionItems = summary.actionItems
-            .filter { isSupported($0.task) }
-            .map { item in
-                var cleaned = item
-                cleaned.owner = Self.cleaned(item.owner)
-                cleaned.due = Self.cleaned(item.due)
-                return cleaned
-            }
         return grounded
     }
 
@@ -118,13 +100,13 @@ package struct SummaryGrounding: Sendable {
     /// Whether the statement rests on the text: on the passage its quote comes from, or else
     /// on a passage that contains its own words.
     func isSupported(_ statement: String, quote: String?, as kind: StatementKind) -> Bool {
-        let terms = ActionItemRefiner.terms(in: statement, languageCode: languageCode)
+        let terms = StatementMatching.terms(in: statement, languageCode: languageCode)
         guard !terms.isEmpty else { return false }
         let candidates = passages.map(\.terms)
 
         if let quote = quote?.trimmingCharacters(in: .whitespacesAndNewlines), !quote.isEmpty {
-            let quoteTerms = ActionItemRefiner.terms(in: quote, languageCode: languageCode)
-            if let index = ActionItemRefiner.bestMatch(for: quoteTerms, in: candidates, minimumOverlap: Self.minimumQuoteOverlap) {
+            let quoteTerms = StatementMatching.terms(in: quote, languageCode: languageCode)
+            if let index = StatementMatching.bestMatch(for: quoteTerms, in: candidates, minimumOverlap: Self.minimumQuoteOverlap) {
                 let passage = passages[index]
                 // A real quote does not vouch for a statement about something else.
                 if sharedCount(of: terms, around: passage, quote: quote) >= min(2, terms.count) {
@@ -139,10 +121,10 @@ package struct SummaryGrounding: Sendable {
 
         // Its own words, preferably in a passage that asks nothing.
         let answers = passages.indices.filter { !passages[$0].isQuestion }
-        if ActionItemRefiner.bestMatch(for: terms, in: answers.map { passages[$0].terms }, minimumOverlap: Self.minimumStatementOverlap) != nil {
+        if StatementMatching.bestMatch(for: terms, in: answers.map { passages[$0].terms }, minimumOverlap: Self.minimumStatementOverlap) != nil {
             return true
         }
-        guard let index = ActionItemRefiner.bestMatch(for: terms, in: candidates, minimumOverlap: Self.minimumStatementOverlap) else {
+        guard let index = StatementMatching.bestMatch(for: terms, in: candidates, minimumOverlap: Self.minimumStatementOverlap) else {
             return false
         }
         return isAllowed(statement, kind: kind, restsOnQuestion: passages[index].isQuestion)
@@ -188,17 +170,4 @@ package struct SummaryGrounding: Sendable {
         "question", "questions", "asks", "asked", "whether", "unclear", "unsure", "wonders", "wondered",
         "suspects", "speculates", "doubts",
     ]
-
-    // MARK: - Fields
-
-    /// `nil` for empty fields and placeholders such as "nicht angegeben".
-    static func cleaned(_ field: String?) -> String? {
-        guard let field else { return nil }
-        let trimmed = field.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        guard !trimmed.isEmpty else { return nil }
-        let normalized = trimmed.lowercased()
-            .unicodeScalars.filter { CharacterSet.letters.contains($0) || $0 == " " }
-            .map(String.init).joined()
-        return placeholders.contains(normalized) ? nil : trimmed
-    }
 }

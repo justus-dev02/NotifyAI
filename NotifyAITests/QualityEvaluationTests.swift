@@ -3,8 +3,7 @@
 //  NotifyAITests
 //
 //  How good the on-device analysis is, measured on labeled data: search (recall and rank),
-//  speaker detection (diarization error rate on synthesized voices), spoken deadlines, the
-//  question parser and chapter boundaries. Each test computes a metric and fails when it
+//  speaker detection (diarization error rate on synthesized voices), the question parser and chapter boundaries. Each test computes a metric and fails when it
 //  drops below the level documented in docs/Quality.md; the failure message names the
 //  measured value. A change that makes the analysis worse is noticed even if every
 //  functional test still passes.
@@ -392,35 +391,14 @@ struct SpeakerQualityTests {
     }
 }
 
-// MARK: - Deadlines and questions
+// MARK: - Questions
 
 @Suite("Quality: understanding")
 struct UnderstandingQualityTests {
-    /// Deadlines as they are said in meetings, recorded on Wednesday, 30 September 2026.
-    private static let deadlines: [(String, Date?)] = [
-        ("heute noch", day(2026, 9, 30)), ("bis morgen", day(2026, 10, 1)), ("übermorgen", day(2026, 10, 2)),
-        ("bis Freitag", day(2026, 10, 2)), ("am Montag", day(2026, 10, 5)), ("nächsten Dienstag", day(2026, 10, 6)),
-        ("bis Ende der Woche", day(2026, 10, 2)), ("nächste Woche", day(2026, 10, 9)), ("in zwei Wochen", day(2026, 10, 14)),
-        ("in 3 Tagen", day(2026, 10, 3)), ("bis zum 15. Oktober", day(2026, 10, 15)), ("bis 12.10.", day(2026, 10, 12)),
-        ("am 1. November", day(2026, 11, 1)), ("bis Ende des Monats", day(2026, 9, 30)), ("ASAP", day(2026, 9, 30)),
-        ("tomorrow", day(2026, 10, 1)), ("next Friday", day(2026, 10, 2)), ("by October 20", day(2026, 10, 20)),
-        ("in einem Monat", day(2026, 10, 30)), ("innerhalb einer Woche", day(2026, 10, 7)), ("in a month", day(2026, 10, 30)),
-        ("nächsten Monat", day(2026, 10, 31)), ("Anfang nächsten Monats", day(2026, 10, 1)), ("by the middle of next month", day(2026, 10, 15)),
-        ("irgendwann", nil), ("wenn es passt", nil), ("in ein paar Tagen", nil), ("in ein bis zwei Wochen", nil),
-    ]
-
-    @Test("Spoken deadlines become the right day")
-    func deadlineAccuracy() {
-        let resolver = DueDateResolver(calendar: calendar)
-        let wrong = Self.deadlines.filter { resolver.resolve($0.0, relativeTo: reference) != $0.1 }
-        let accuracy = 1 - Double(wrong.count) / Double(Self.deadlines.count)
-        #expect(accuracy >= QualityLevels.deadlineAccuracy, "wrong: \(wrong.map(\.0))")
-    }
-
     /// Questions with the filters they imply.
     private static let questions: [(String, Timeframe?, [String], Set<NoteKind>?)] = [
         ("Was hat Anna letzte Woche zum Budget gesagt?", .lastWeek, ["Anna"], nil),
-        ("Welche Aufgaben habe ich diese Woche übernommen?", .thisWeek, [], nil),
+        ("Worüber haben wir diese Woche gesprochen?", .thisWeek, [], nil),
         ("Zeig mir alle Aufnahmen von gestern", .yesterday, [], [.recording]),
         ("Was stand im PDF über die Lieferzeit?", nil, [], [.document]),
         ("Was hat Ben im letzten Monat entschieden?", .lastMonth, ["Ben"], nil),

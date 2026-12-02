@@ -11,7 +11,7 @@ import NotifyAISupport
 import Observation
 import SwiftData
 
-/// The changes a user makes to notes: favorites, titles, markers, tasks, deleting notes or
+/// The changes a user makes to notes: favorites, titles, markers, deleting notes or
 /// only their recording or transcript.
 ///
 /// This is the app's only way to change a note. Models are read-only outside this package
@@ -56,19 +56,6 @@ public final class NoteLibrary {
         store.saveReportingErrors()
     }
 
-    /// Ticks a task off or reopens it. Only the task's row changes; the summary, and with it
-    /// the search index, stays as it is.
-    /// - Returns: Whether the task exists and the change was saved.
-    @discardableResult
-    public func setTask(_ id: ActionItem.ID, isDone: Bool) -> Bool {
-        var descriptor = FetchDescriptor<NoteTask>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        guard let task = store.fetch(descriptor).first else { return false }
-        guard task.isDone != isDone else { return true }
-        task.isDone = isDone
-        return store.saveReportingErrors()
-    }
-
     // MARK: Notes of the user's own
 
     /// Replaces the notes the user wrote to the note, e.g. to correct them afterwards. An
@@ -82,41 +69,6 @@ public final class NoteLibrary {
         return store.saveReportingErrors()
     }
 
-    // MARK: Tasks
-
-    /// Adds a task of the user's own to the note. Summarizing again keeps it.
-    /// - Returns: `false` for an empty task, which is ignored, or when it could not be saved.
-    @discardableResult
-    public func addTask(_ draft: TaskDraft, to note: Note) -> Bool {
-        guard let fields = draft.fields() else { return false }
-        _ = note.appendTask(fields.task, owner: fields.owner, due: fields.due, dueDate: fields.dueDate)
-        return store.saveReportingErrors()
-    }
-
-    /// Changes a task's text, owner or due date. From now on the task is the user's:
-    /// summarizing again keeps it as it is.
-    /// - Returns: `false` for an empty task, an unknown one or when it could not be saved.
-    @discardableResult
-    public func updateTask(_ id: ActionItem.ID, with draft: TaskDraft) -> Bool {
-        guard let fields = draft.fields(), let task = task(id: id), let note = task.note else { return false }
-        note.editTask(task, task: fields.task, owner: fields.owner, due: fields.due, dueDate: fields.dueDate)
-        return store.saveReportingErrors()
-    }
-
-    /// Removes a task from its note.
-    @discardableResult
-    public func deleteTask(_ id: ActionItem.ID) -> Bool {
-        guard let task = task(id: id), let note = task.note else { return false }
-        note.removeTask(task)
-        return store.saveReportingErrors()
-    }
-
-    private func task(id: ActionItem.ID) -> NoteTask? {
-        var descriptor = FetchDescriptor<NoteTask>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        return store.fetch(descriptor).first
-    }
-
     // MARK: Deleting
 
     /// Whether the note's audio can be deleted now: it has an audio file and is neither being
@@ -125,7 +77,7 @@ public final class NoteLibrary {
         note.hasAudioFile && note.status != .recording && !note.status.isProcessing
     }
 
-    /// Deletes only the recordings of the notes, to free space. Transcript, summary, tasks
+    /// Deletes only the recordings of the notes, to free space. Transcript, summary
     /// and speakers stay; the notes can no longer be played or transcribed again. Notes whose
     /// audio cannot be deleted now (see `canDeleteAudio`) are left out.
     /// - Returns: Whether the change was saved.
@@ -164,7 +116,7 @@ public final class NoteLibrary {
         note.hasTranscript && note.status != .recording && !note.status.isProcessing
     }
 
-    /// Deletes the transcript and its speakers. Summary, tasks, markers and the recording
+    /// Deletes the transcript and its speakers. Summary, markers and the recording
     /// stay; with the recording the note can be transcribed again.
     /// - Returns: Whether the change was saved.
     @discardableResult
@@ -197,55 +149,5 @@ public final class NoteLibrary {
         urls.reduce(0) { total, url in
             total + Int64((try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0)
         }
-    }
-}
-
-/// A task as the user enters or changes it.
-public struct TaskDraft: Equatable, Sendable {
-    public var task: String
-    public var owner: String
-    /// The day it is due; `nil` without a deadline.
-    public var dueDate: Date?
-    /// The deadline as it was said ("bis Freitag"), kept while `dueDate` is unchanged.
-    var spokenDue: String?
-    private var spokenDueDate: Date?
-
-    public init(task: String = "", owner: String = "", dueDate: Date? = nil) {
-        self.task = task
-        self.owner = owner
-        self.dueDate = dueDate
-    }
-
-    /// The fields of an existing task, to change them.
-    @MainActor
-    public init(_ task: NoteTask) {
-        self.init(task: task.task, owner: task.owner ?? "", dueDate: task.dueDate)
-        spokenDue = task.due
-        spokenDueDate = task.dueDate
-    }
-
-    /// The trimmed values to store; `nil` for an empty task. A deadline that was said keeps its
-    /// words while the date stays the same; a date the user chose is written as a date.
-    func fields(calendar: Calendar = .current) -> (task: String, owner: String?, due: String?, dueDate: Date?)? {
-        let task = task.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !task.isEmpty else { return nil }
-        let owner = owner.trimmingCharacters(in: .whitespacesAndNewlines)
-        let day = dueDate.map { calendar.startOfDay(for: $0) }
-        let due: String? = if let day {
-            spokenDue.flatMap { spoken in spokenDueDate.map { calendar.isDate($0, inSameDayAs: day) } == true ? spoken : nil }
-                ?? Self.dueText(for: day, calendar: calendar)
-        } else {
-            nil
-        }
-        return (task, owner.isEmpty ? nil : owner, due, day)
-    }
-
-    /// "24. Oktober", with the year when it is not this year's.
-    static func dueText(for day: Date, calendar: Calendar, now: Date = .now) -> String {
-        var style = Date.FormatStyle(date: .omitted, time: .omitted, calendar: calendar, timeZone: calendar.timeZone).day().month(.wide)
-        if calendar.component(.year, from: day) != calendar.component(.year, from: now) {
-            style = style.year()
-        }
-        return day.formatted(style)
     }
 }

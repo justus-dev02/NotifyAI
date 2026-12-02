@@ -30,7 +30,6 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
     public var overview: String
     public var keyPoints: [String] = []
     public var decisions: [String] = []
-    public var actionItems: [ActionItem] = []
     public var openQuestions: [String] = []
     /// Digests of the language model and of the extractive fallback are never mixed up.
     public var source: NoteSummary.Source
@@ -49,7 +48,6 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
         overview: String,
         keyPoints: [String] = [],
         decisions: [String] = [],
-        actionItems: [ActionItem] = [],
         openQuestions: [String] = [],
         source: NoteSummary.Source,
         failedExcerpts: Int = 0,
@@ -61,7 +59,6 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
         self.overview = overview
         self.keyPoints = keyPoints
         self.decisions = decisions
-        self.actionItems = actionItems
         self.openQuestions = openQuestions
         self.source = source
         self.failedExcerpts = failedExcerpts
@@ -69,7 +66,7 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case title, overview, keyPoints, decisions, actionItems, openQuestions, source, failedExcerpts, wasShortened, evidence
+        case title, overview, keyPoints, decisions, openQuestions, source, failedExcerpts, wasShortened, evidence
     }
 
     /// Digests stored before `failedExcerpts` and `wasShortened` existed decode as complete,
@@ -80,7 +77,6 @@ public struct ChapterDigest: Codable, Hashable, Sendable {
         overview = try container.decode(String.self, forKey: .overview)
         keyPoints = try container.decode([String].self, forKey: .keyPoints)
         decisions = try container.decode([String].self, forKey: .decisions)
-        actionItems = try container.decode([ActionItem].self, forKey: .actionItems)
         openQuestions = try container.decode([String].self, forKey: .openQuestions)
         source = try container.decode(NoteSummary.Source.self, forKey: .source)
         failedExcerpts = try container.decodeIfPresent(Int.self, forKey: .failedExcerpts) ?? 0

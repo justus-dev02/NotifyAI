@@ -76,21 +76,11 @@ final class ScreenshotTests: XCTestCase {
     }
 
     @MainActor
-    func test4Tasks() {
-        let app = launch()
-        let entry = app.staticTexts["Open Tasks"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
-        entry.tap()
-        XCTAssertTrue(row("Update the roadmap document", in: app).waitForExistence(timeout: 10))
-        capture("4-Tasks")
-    }
-
-    @MainActor
-    func test5Recording() {
+    func test4Recording() {
         let app = launch()
         app.buttons["Start Recording"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Start Recording"].firstMatch.waitForExistence(timeout: 10))
-        capture("5-Recording")
+        capture("4-Recording")
     }
     #endif
 }

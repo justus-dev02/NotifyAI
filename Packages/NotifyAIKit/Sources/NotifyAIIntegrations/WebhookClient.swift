@@ -38,7 +38,6 @@ struct WebhookClient {
                 overview: redact(summary.overview),
                 keyPoints: summary.keyPoints.map(redact),
                 decisions: summary.decisions.map(redact),
-                actionItems: summary.actionItems.map { Payload.Task(task: redact($0.task), owner: $0.owner, due: $0.due, isDone: $0.isDone) },
                 openQuestions: summary.openQuestions.map(redact),
                 topics: summary.topics.map { Payload.Section(title: $0.title, points: $0.points.map(redact)) },
                 sections: summary.templateSections.map { Payload.Section(title: $0.title, points: $0.points.map(redact)) }
@@ -108,17 +107,9 @@ struct WebhookPayload: Encodable {
         let overview: String
         let keyPoints: [String]
         let decisions: [String]
-        let actionItems: [Task]
         let openQuestions: [String]
         let topics: [Section]
         let sections: [Section]
-    }
-
-    struct Task: Encodable {
-        let task: String
-        let owner: String?
-        let due: String?
-        let isDone: Bool
     }
 
     struct Section: Encodable {

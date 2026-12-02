@@ -199,53 +199,35 @@ struct MigrationTests {
         #expect(matches.map(\.title) == ["Meeting 77"])
     }
 
-    @Test("V3 → V4 moves the tasks out of the summaries into their own rows")
+    @Test("V3 → V4 and later open old notes; tasks in their summaries are ignored")
     func fromV3() throws {
         let locations = try StorageLocations.temporary()
-        let doneID = UUID()
-        let withTasks = UUID()
-        let withoutTasks = UUID()
-        let recordedAt = Date(timeIntervalSince1970: 1_790_000_000)
+        let noteID = UUID()
         do {
             let schema = Schema(versionedSchema: NotifyAISchemaV3.self)
             let configuration = ModelConfiguration(schema: schema, url: locations.databaseURL, cloudKitDatabase: .none)
             let container = try ModelContainer(for: schema, configurations: configuration)
             let context = ModelContext(container)
-            let summary = NoteSummary(
-                overview: "Planung",
-                actionItems: [
-                    ActionItem(task: "Präsentation erstellen", owner: "Anna", due: "morgen"),
-                    ActionItem(id: doneID, task: "Budget prüfen", isDone: true),
-                ],
-                source: .extractive,
-                sourceTimes: ["Präsentation erstellen": 42]
-            )
-            let note = NotifyAISchemaV3.Note(id: withTasks, title: "Weekly", isTitleUserDefined: true, createdAt: recordedAt, kind: .recording, status: .ready)
-            note.summaryData = try JSONEncoder().encode(summary)
-            note.summaryOverview = summary.overview
+            // A summary as earlier versions wrote it, tasks included.
+            let json = """
+            {"overview":"Planung","keyPoints":["Budget steht"],"decisions":[],"openQuestions":[],"topics":[],
+             "actionItems":[{"id":"\(UUID().uuidString)","task":"Budget prüfen","isDone":true}],
+             "source":"extractive","createdAt":0}
+            """
+            let note = NotifyAISchemaV3.Note(id: noteID, title: "Weekly", isTitleUserDefined: true, kind: .recording, status: .ready)
+            note.summaryData = Data(json.utf8)
+            note.summaryOverview = "Planung"
             note.contentRevision = 3
             context.insert(note)
-            let plain = NotifyAISchemaV3.Note(id: withoutTasks, title: "Ohne Aufgaben", isTitleUserDefined: true, kind: .document, status: .ready)
-            plain.summaryData = try JSONEncoder().encode(NoteSummary(overview: "Nur Text", source: .extractive))
-            context.insert(plain)
             try context.save()
         }
 
         let store = try NoteStore(locations: locations)
-        let note = try #require(store.note(id: withTasks))
-        #expect(try store.context.fetchCount(FetchDescriptor<NoteTask>()) == 2)
-        #expect(note.sortedTasks.map(\.task) == ["Präsentation erstellen", "Budget prüfen"])
-        #expect(note.sortedTasks.first?.sourceTime == 42)
-        #expect(note.sortedTasks.first?.dueDate == DueDateResolver().resolve("morgen", relativeTo: recordedAt))
-        #expect(note.sortedTasks.last?.id == doneID)
-        #expect(note.sortedTasks.last?.isDone == true)
-        // The JSON no longer carries the tasks; the summary still shows them.
-        let stored = try JSONDecoder().decode(NoteSummary.self, from: try #require(note.summaryData))
-        #expect(stored.actionItems.isEmpty)
-        #expect(note.summary?.actionItems.map(\.task) == ["Präsentation erstellen", "Budget prüfen"])
-        // Moving the tasks is no content change: the search index keeps the note.
+        let note = try #require(store.note(id: noteID))
+        #expect(note.summary?.overview == "Planung")
+        #expect(note.summary?.keyPoints == ["Budget steht"])
+        #expect(try store.context.fetchCount(FetchDescriptor<NoteTask>()) == 0)
         #expect(note.contentRevision == 3)
-        #expect(store.note(id: withoutTasks)?.summary?.overview == "Nur Text")
     }
 }
 
@@ -254,7 +236,7 @@ struct MigrationTests {
 @Suite("Content revision and index fingerprint")
 @MainActor
 struct ContentRevisionTests {
-    @Test("Text, transcript and summary changes count as content changes; ticking off a task does not")
+    @Test("Text, transcript and summary changes count as content changes")
     func revisions() throws {
         let store = try NoteStore(locations: try StorageLocations.temporary(), inMemory: true)
         let note = Note(title: "N", isTitleUserDefined: true, kind: .document, status: .ready, bodyText: "Text")
@@ -262,14 +244,9 @@ struct ContentRevisionTests {
         #expect(note.hasText)
         let initial = note.contentRevision
 
-        note.summary = NoteSummary(overview: "Kurz", actionItems: [ActionItem(task: "Folien bauen")], source: .extractive)
+        note.summary = NoteSummary(overview: "Kurz", source: .extractive)
         #expect(note.contentRevision == initial + 1)
         let fingerprint = IndexableNote.fingerprint(of: note, embeddingSpace: "space")
-
-        let task = try #require(note.sortedTasks.first)
-        task.isDone = true
-        #expect(note.summary?.actionItems.first?.isDone == true)
-        #expect(note.contentRevision == initial + 1)
         #expect(IndexableNote.fingerprint(of: note, embeddingSpace: "space") == fingerprint)
 
         note.bodyText = "Neuer Text"

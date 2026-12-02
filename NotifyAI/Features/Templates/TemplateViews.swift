@@ -361,7 +361,6 @@ extension SummarySection {
         switch self {
         case .keyPoints: String(localized: "Kernpunkte")
         case .decisions: String(localized: "Entscheidungen")
-        case .actionItems: String(localized: "Aufgaben")
         case .openQuestions: String(localized: "Offene Fragen")
         case .topics: String(localized: "Themen")
         }

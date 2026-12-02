@@ -15,7 +15,7 @@ import NotifyAISupport
 @MainActor
 extension SampleData {
     /// Inserts a library of finished English notes: meetings, an interview, a lecture with
-    /// chapters, a 1:1 and an imported document, with transcripts, speakers and tasks.
+    /// chapters, a 1:1 and an imported document, with transcripts and speakers.
     public static func insertScreenshotNotes(into services: ServiceContainer, now: Date = .now) throws {
         for note in try screenshotNotes(now: now) {
             try services.store.insert(note)
@@ -77,12 +77,6 @@ extension SampleData {
                 "Offline sync is the top priority for Q4.",
                 "The new onboarding moves to November.",
             ],
-            actionItems: [
-                ActionItem(task: "Update the roadmap document", owner: "Priya", due: "today"),
-                ActionItem(task: "Test the onboarding prototype with five customers", owner: "Priya", due: "next week"),
-                ActionItem(task: "Get the final pricing copy from marketing", owner: "Sarah", due: "Friday"),
-                ActionItem(task: "Check Android usage with support", owner: "David", due: "next week"),
-            ],
             openQuestions: ["Do we keep supporting the old Android version in Q4?"],
             topics: [
                 SummaryTopic(title: "Offline sync", points: ["Six weeks, two engineers", "Top customer request"]),
@@ -132,10 +126,6 @@ extension SampleData {
                 "Tasks should link back to the moment they were agreed.",
                 "Recordings must not be uploaded to a cloud service.",
             ],
-            actionItems: [
-                ActionItem(task: "Share the Notion export with Emma", owner: "Me", due: "tomorrow"),
-                ActionItem(task: "Send the privacy overview to Northwind legal", owner: "Me", due: "Friday"),
-            ],
             openQuestions: ["Which Notion workspace layout does Northwind use?"],
             source: .appleIntelligence,
             createdAt: createdAt,
@@ -167,7 +157,6 @@ extension SampleData {
                 "Overfitting means memorizing the training data instead of generalizing.",
                 "Regularization and early stopping are the most common remedies.",
             ],
-            actionItems: [ActionItem(task: "Prepare an example of the bias-variance trade-off", owner: "Me", due: "end of the week")],
             topics: [
                 SummaryTopic(title: "Exam", points: ["Explain the bias-variance trade-off with an example"]),
             ],
@@ -199,7 +188,6 @@ extension SampleData {
         note.summary = NoteSummary(
             overview: "Alex is happy with the release and wants to lead the offline sync project next quarter.",
             keyPoints: ["The testing week caught the important bugs.", "Alex has experience with the storage layer."],
-            actionItems: [ActionItem(task: "Propose Alex as lead for offline sync", owner: "Me", due: "Monday")],
             source: .appleIntelligence,
             createdAt: createdAt,
             keywords: ["Career", "Offline sync"]
@@ -222,7 +210,6 @@ extension SampleData {
         note.summary = NoteSummary(
             overview: "Acme needs a solution for 40 people on Mac and iPhone and wants to decide by the end of the month.",
             keyPoints: ["40 seats, Mac and iPhone.", "On-device processing removes the need for a data processing agreement."],
-            actionItems: [ActionItem(task: "Send the offer for 40 seats", owner: "Lisa", due: "tomorrow")],
             openQuestions: ["Who signs off the budget at Acme?"],
             source: .appleIntelligence,
             createdAt: createdAt,

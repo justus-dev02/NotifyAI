@@ -80,7 +80,6 @@ extension View {
             .environment(services.integrations)
             .environment(services.appLock)
             .environment(services.knowledge)
-            .environment(services.tasks)
             .environment(services.library)
             .environment(services.labels)
             .environment(services.collections)

@@ -99,35 +99,30 @@ extension Note {
         }
     }
 
-    /// The summary with its tasks. The tasks are stored as `NoteTask` rows, everything else as
-    /// JSON; reading joins both, writing splits them.
+    /// The summary, stored as JSON.
     ///
     /// Setting a summary counts as a content change (the search index re-indexes the note).
-    /// Ticking off a task changes only its `NoteTask` row, which does not.
     public package(set) var summary: NoteSummary? {
         get {
-            guard let summaryData, var summary = decodingCache.summary(for: summaryData) else { return nil }
-            summary.actionItems = sortedTasks.map(\.actionItem)
-            return summary
+            guard let summaryData else { return nil }
+            return decodingCache.summary(for: summaryData)
         }
         set {
             setSummary(newValue)
         }
     }
 
-    /// Stores the summary. `dueDates` resolves the tasks' spoken deadlines; tests pass a
-    /// resolver with a fixed calendar.
+    /// Stores the summary. A summary that cannot be encoded changes nothing.
     ///
-    /// A summary that cannot be encoded changes nothing: the previous summary and its tasks stay.
-    package func setSummary(_ summary: NoteSummary?, dueDates: DueDateResolver = DueDateResolver()) {
-        var stored = summary
-        stored?.actionItems = []
+    /// Task rows that earlier versions kept next to the summary are removed with it: the app
+    /// has no tasks anymore, and the next summary is the moment to let them go.
+    package func setSummary(_ summary: NoteSummary?) {
         var data: Data?
-        if let stored {
-            guard let encoded = JSONAttribute.encode(stored, attribute: "summary") else { return }
+        if let summary {
+            guard let encoded = JSONAttribute.encode(summary, attribute: "summary") else { return }
             data = encoded
         }
-        replaceTasks(with: summary, dueDates: dueDates)
+        removeLegacyTasks()
         summaryData = data
         summaryOverview = summary?.overview ?? ""
         contentRevision += 1
@@ -147,11 +142,6 @@ extension Note {
             guard let data = JSONAttribute.encode(newValue, attribute: "speakers") else { return }
             speakersData = data
         }
-    }
-
-    /// The tasks in the order of the summary.
-    public var sortedTasks: [NoteTask] {
-        tasks.sorted { $0.position < $1.position }
     }
 
     /// Decodes the transcript. Callers should cache the result; decoding a long
@@ -187,102 +177,13 @@ extension Note {
         statusMessage = message
     }
 
-    /// Makes the task rows match the tasks of `summary`.
-    ///
-    /// A row is reused for the same task (same identifier, or the same task worded anew in a
-    /// summary made again, see `TaskIdentity`), so it keeps its identity and whether it is
-    /// done. Tasks the user added or changed are never replaced: they stay where the summary
-    /// mentions them, or at the end, and a generated task that matches one of them is left
-    /// out. The other rows are deleted, new tasks inserted. Each spoken deadline is resolved
-    /// relative to the day the note was recorded.
-    private func replaceTasks(with summary: NoteSummary?, dueDates resolver: DueDateResolver) {
-        let items = summary?.actionItems ?? []
-        var userTasks = sortedTasks.filter(\.isUserEdited)
-        var generated = sortedTasks.filter { !$0.isUserEdited }
-        var updated: [NoteTask] = []
-        for item in items {
-            if let index = userTasks.firstIndex(where: { $0.id == item.id || TaskIdentity.matches($0.task, item.task) }) {
-                // The user's wording wins over the model's.
-                updated.append(userTasks.remove(at: index))
-                continue
-            }
-            let dueDate = item.due.flatMap { resolver.resolve($0, relativeTo: createdAt) }
-            let sourceTime = summary?.sourceTimes[item.task]
-            let match = generated.firstIndex { $0.id == item.id } ?? generated.firstIndex { TaskIdentity.matches($0.task, item.task) }
-            if let match {
-                let task = generated.remove(at: match)
-                // Only an update of the same task carries its state; a new wording keeps the user's tick.
-                task.isDone = task.id == item.id ? item.isDone : task.isDone || item.isDone
-                task.task = item.task
-                task.owner = item.owner
-                task.due = item.due
-                task.dueDate = dueDate
-                task.sourceTime = sourceTime
-                updated.append(task)
-            } else {
-                let task = NoteTask(
-                    id: item.id,
-                    task: item.task,
-                    owner: item.owner,
-                    due: item.due,
-                    dueDate: dueDate,
-                    isDone: item.isDone,
-                    position: 0,
-                    sourceTime: sourceTime
-                )
-                modelContext?.insert(task)
-                updated.append(task)
-            }
+    /// Deletes the task rows of earlier versions (`NoteTask`, still part of the schema).
+    private func removeLegacyTasks() {
+        guard !tasks.isEmpty else { return }
+        for task in tasks {
+            modelContext?.delete(task)
         }
-        updated += userTasks
-        for removed in generated {
-            modelContext?.delete(removed)
-        }
-        for (position, task) in updated.enumerated() {
-            task.position = position
-        }
-        tasks = updated
-    }
-
-    // MARK: Tasks of the user's own
-
-    /// Adds a task of the user's own after the others.
-    package func appendTask(_ task: String, owner: String?, due: String?, dueDate: Date?) -> NoteTask {
-        let row = NoteTask(
-            id: UUID(),
-            task: task,
-            owner: owner,
-            due: due,
-            dueDate: dueDate,
-            isDone: false,
-            position: (tasks.map(\.position).max() ?? -1) + 1,
-            sourceTime: nil,
-            isUserEdited: true
-        )
-        modelContext?.insert(row)
-        tasks.append(row)
-        // Tasks are part of what the search index knows about the note.
-        contentRevision += 1
-        return row
-    }
-
-    /// Changes a task; from now on it is the user's and summarizing again keeps it.
-    package func editTask(_ row: NoteTask, task: String, owner: String?, due: String?, dueDate: Date?) {
-        row.task = task
-        row.owner = owner
-        row.due = due
-        row.dueDate = dueDate
-        row.isUserEdited = true
-        contentRevision += 1
-    }
-
-    package func removeTask(_ row: NoteTask) {
-        tasks.removeAll { $0.id == row.id }
-        modelContext?.delete(row)
-        for (position, task) in sortedTasks.enumerated() {
-            task.position = position
-        }
-        contentRevision += 1
+        tasks = []
     }
 
     // MARK: Labels
@@ -342,13 +243,6 @@ extension Note {
     }
 }
 
-extension NoteTask {
-    /// The task as the summary types describe it.
-    public var actionItem: ActionItem {
-        ActionItem(id: id, task: task, owner: owner, due: due, isDone: isDone)
-    }
-}
-
 extension VoiceProfile {
     /// The L2-normalized voice print.
     public var voicePrint: [Float] {
@@ -367,7 +261,11 @@ extension VoiceProfile {
 extension SummaryTemplate {
     /// The standard sections the template generates.
     public package(set) var sections: Set<SummarySection> {
-        get { (try? JSONDecoder().decode(Set<SummarySection>.self, from: sectionsData)) ?? Set(SummarySection.allCases) }
+        get {
+            // Sections an earlier version offered (tasks) are left out, not a reason to fail.
+            guard let names = try? JSONDecoder().decode([String].self, from: sectionsData) else { return Set(SummarySection.allCases) }
+            return Set(names.compactMap(SummarySection.init(rawValue:)))
+        }
         set {
             guard let data = JSONAttribute.encode(newValue, attribute: "template sections") else { return }
             sectionsData = data

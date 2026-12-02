@@ -54,7 +54,7 @@ private func insertRecording(
     try Data(repeating: 7, count: 64_000).write(to: audioURL)
     note.setTranscript(encoded: try Transcript.encode(segments), plainText: Transcript.plainText(of: segments), engine: .whisper)
     note.speakers = [NoteSpeaker(label: "Ich", origin: .named)]
-    note.summary = NoteSummary(overview: "Angebot", actionItems: [ActionItem(task: "Angebot an Frau Berger schicken", owner: "Ich")], source: .extractive)
+    note.summary = NoteSummary(overview: "Angebot", decisions: ["Angebot an Frau Berger schicken"], source: .extractive)
     note.isFavorite = isFavorite
     try services.store.insert(note)
     return note
@@ -69,7 +69,7 @@ private func fileExists(_ url: URL?) -> Bool {
 @Suite("Deleting the audio or the transcript")
 @MainActor
 struct PartialDeletionTests {
-    @Test("Deleting only the audio removes the file and keeps transcript, summary, tasks and speakers")
+    @Test("Deleting only the audio removes the file and keeps transcript, summary and speakers")
     func audioOnly() async throws {
         let services = try makeServices()
         let note = try insertRecording(in: services)
@@ -83,7 +83,6 @@ struct PartialDeletionTests {
         #expect(note.audioRemovedAt != nil)
         #expect(note.hasTranscript && note.hasText)
         #expect(note.summary?.overview == "Angebot")
-        #expect(note.sortedTasks.count == 1)
         #expect(note.speakers.map(\.label) == ["Ich"])
         #expect(!services.library.canDeleteAudio(of: note))
         #expect(!services.store.context.hasChanges)
@@ -100,7 +99,7 @@ struct PartialDeletionTests {
         #expect(fileExists(services.library.audioURL(for: note)))
     }
 
-    @Test("Deleting the transcript keeps summary, tasks and audio; the note can be transcribed again")
+    @Test("Deleting the transcript keeps summary and audio; the note can be transcribed again")
     func transcriptOnly() throws {
         let services = try makeServices()
         let note = try insertRecording(in: services)
@@ -111,7 +110,7 @@ struct PartialDeletionTests {
         #expect(!note.hasTranscript && !note.hasText)
         #expect(note.speakers.isEmpty)
         #expect(note.summary?.overview == "Angebot")
-        #expect(note.sortedTasks.map(\.task) == ["Angebot an Frau Berger schicken"])
+        #expect(note.summary?.decisions == ["Angebot an Frau Berger schicken"])
         #expect(note.hasAudioFile && fileExists(services.library.audioURL(for: note)))
         // The search index forgets the text.
         #expect(note.contentRevision > revision)
@@ -140,123 +139,6 @@ struct PartialDeletionTests {
         #expect(oldFavorite.hasAudioFile)
         #expect(recent.hasAudioFile)
         #expect(AudioRetention.forever.cutoff() == nil)
-    }
-}
-
-// MARK: - Tasks of the user's own
-
-@Suite("Editing tasks")
-@MainActor
-struct TaskEditingTests {
-    @Test("Tasks can be added, changed and removed; each change reaches the search index")
-    func addChangeRemove() throws {
-        let services = try makeServices()
-        let note = try insertRecording(in: services)
-        var revision = note.contentRevision
-
-        #expect(!services.library.addTask(TaskDraft(task: "   "), to: note))
-        let due = Date(timeIntervalSince1970: 1_800_000_000)
-        #expect(services.library.addTask(TaskDraft(task: " Folien bauen ", owner: " Eddy ", dueDate: due), to: note))
-        #expect(note.contentRevision > revision)
-        let added = try #require(note.sortedTasks.last)
-        #expect(note.sortedTasks.map(\.task) == ["Angebot an Frau Berger schicken", "Folien bauen"])
-        #expect(added.owner == "Eddy")
-        #expect(added.isUserEdited)
-        #expect(added.dueDate == Calendar.current.startOfDay(for: due))
-        #expect(added.due?.isEmpty == false)
-        #expect(note.summary?.actionItems.map(\.task) == ["Angebot an Frau Berger schicken", "Folien bauen"])
-
-        revision = note.contentRevision
-        let generated = try #require(note.sortedTasks.first)
-        #expect(services.library.updateTask(generated.id, with: TaskDraft(task: "Angebot bis Montag schicken", owner: "", dueDate: nil)))
-        #expect(generated.task == "Angebot bis Montag schicken")
-        #expect(generated.owner == nil)
-        #expect(generated.isUserEdited)
-        #expect(note.contentRevision > revision)
-
-        #expect(services.library.deleteTask(added.id))
-        #expect(note.sortedTasks.map(\.task) == ["Angebot bis Montag schicken"])
-        #expect(note.sortedTasks.map(\.position) == [0])
-        #expect(!services.store.context.hasChanges)
-    }
-
-    @Test("A spoken deadline keeps its words while the day stays; another day is written as a date")
-    func spokenDeadline() throws {
-        let services = try makeServices()
-        let note = try insertRecording(in: services)
-        note.summary = NoteSummary(overview: "Angebot", actionItems: [ActionItem(task: "Angebot schicken", due: "Freitag")], source: .extractive)
-        let task = try #require(note.sortedTasks.first)
-        let friday = try #require(task.dueDate)
-
-        var draft = TaskDraft(task)
-        draft.owner = "Anna"
-        #expect(services.library.updateTask(task.id, with: draft))
-        #expect(task.due == "Freitag")
-        #expect(task.dueDate == friday)
-
-        draft.dueDate = friday.addingTimeInterval(3 * 86_400)
-        #expect(services.library.updateTask(task.id, with: draft))
-        #expect(task.due != "Freitag")
-        #expect(task.dueDate == Calendar.current.startOfDay(for: friday.addingTimeInterval(3 * 86_400)))
-    }
-
-    @Test("Summarizing again keeps the user's tasks and ticks, replaces the others")
-    func summarizingAgain() throws {
-        let services = try makeServices()
-        let note = try insertRecording(in: services)
-        note.summary = NoteSummary(
-            overview: "Planung",
-            actionItems: [ActionItem(task: "Angebot an Frau Berger schicken"), ActionItem(task: "Budget prüfen"), ActionItem(task: "Raum buchen")],
-            source: .extractive
-        )
-        let offer = try #require(note.sortedTasks.first)
-        offer.isDone = true
-        let budget = note.sortedTasks[1]
-        services.library.updateTask(budget.id, with: TaskDraft(task: "Budget für den Relaunch prüfen", owner: "Ben"))
-        services.library.addTask(TaskDraft(task: "Folien bauen"), to: note)
-
-        // The new summary words the offer anew, finds the budget task again and drops the room.
-        note.summary = NoteSummary(
-            overview: "Planung neu",
-            actionItems: [ActionItem(task: "Das Angebot an Frau Berger schicken"), ActionItem(task: "Budget prüfen"), ActionItem(task: "Catering bestellen")],
-            source: .appleIntelligence
-        )
-
-        let tasks = note.sortedTasks
-        #expect(tasks.map(\.task) == ["Das Angebot an Frau Berger schicken", "Budget für den Relaunch prüfen", "Catering bestellen", "Folien bauen"])
-        // The same row, still ticked off, under its new wording.
-        #expect(tasks[0].id == offer.id && tasks[0].isDone)
-        #expect(tasks[1].id == budget.id && tasks[1].owner == "Ben")
-        #expect(tasks.map(\.position) == [0, 1, 2, 3])
-        #expect(try services.store.context.fetchCount(FetchDescriptor<NoteTask>()) == 4)
-
-        // A new transcript clears the summary; the user's tasks remain.
-        note.summary = nil
-        #expect(note.sortedTasks.map(\.task) == ["Budget für den Relaunch prüfen", "Folien bauen"])
-    }
-
-    @Test("The same task in other words")
-    func identity() {
-        #expect(TaskIdentity.matches("Angebot an Frau Berger schicken", "Das überarbeitete Angebot an Frau Berger schicken"))
-        #expect(TaskIdentity.matches("Budget prüfen", "budget prüfen."))
-        #expect(TaskIdentity.matches("Kunden anrufen", "Den Kunden anrufen"))
-        #expect(!TaskIdentity.matches("Budget prüfen", "Vertrag prüfen"))
-        #expect(!TaskIdentity.matches("Angebot schicken", "Rechnung schicken"))
-        #expect(!TaskIdentity.matches("", "Budget prüfen"))
-    }
-
-    @Test("Renaming a speaker renames the owner of its tasks")
-    func renamingSpeaker() async throws {
-        let services = try makeServices()
-        let note = try insertRecording(in: services, segments: [segment(0, "Ich prüfe das Budget.", speaker: "Sprecher 2")])
-        note.speakers = [NoteSpeaker(label: "Sprecher 2", origin: .detected)]
-        note.summary = NoteSummary(overview: "Budget", actionItems: [ActionItem(task: "Budget prüfen", owner: "Sprecher 2")], source: .extractive)
-        try services.store.save()
-
-        try await services.speakers.rename("Sprecher 2", to: "Ben", in: note, remembersVoice: false)
-
-        #expect(note.sortedTasks.first?.owner == "Ben")
-        #expect(note.decodedTranscript().first?.speaker == "Ben")
     }
 }
 
@@ -417,7 +299,7 @@ struct MigrationToV6Tests {
         let note = try #require(store.note(id: noteID))
         #expect(note.audioFileName == "a.caf")
         #expect(note.audioRemovedAt == nil)
-        let task = try #require(note.sortedTasks.first)
+        let task = try #require(note.tasks.first)
         #expect(task.id == taskID && task.isDone && task.sourceTime == 12)
         #expect(!task.isUserEdited)
     }

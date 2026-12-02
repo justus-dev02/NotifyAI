@@ -66,7 +66,6 @@ private extension SummarySection {
         switch self {
         case .keyPoints: "keyPoints"
         case .decisions: "decisions"
-        case .actionItems: "actionItems"
         case .openQuestions: "openQuestions"
         case .topics: "topics"
         }

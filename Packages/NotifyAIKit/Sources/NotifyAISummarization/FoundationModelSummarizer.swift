@@ -188,7 +188,7 @@ struct FoundationModelSummarizer: Summarizer {
         let digest = chapter.digest
         var lines = ["Chapter \(number) (\(TimeFormatting.timestamp(chapter.start))–\(TimeFormatting.timestamp(chapter.end))): \(digest.title)"]
         if !digest.overview.isEmpty { lines.append("Summary: \(digest.overview)") }
-        lines.append(notesText(keyPoints: digest.keyPoints, decisions: digest.decisions, actionItems: digest.actionItems, openQuestions: digest.openQuestions))
+        lines.append(notesText(keyPoints: digest.keyPoints, decisions: digest.decisions, openQuestions: digest.openQuestions))
         return lines.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 

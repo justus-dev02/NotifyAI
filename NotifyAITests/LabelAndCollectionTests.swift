@@ -4,7 +4,7 @@
 //
 //  Labels: how they are written, stored, found in questions and used by search, summary and
 //  export. Summaries across several notes: choosing the notes, making the collection,
-//  summarizing it from the notes' summaries and listing their tasks once.
+//  summarizing it from the notes' summaries.
 //
 
 import Foundation
@@ -62,7 +62,7 @@ private func makeServices() throws -> Services {
     try Services()
 }
 
-/// A finished note with a summary and tasks.
+/// A finished note with a summary.
 @MainActor
 @discardableResult
 private func insertNote(
@@ -72,15 +72,14 @@ private func insertNote(
     labels: [String] = [],
     focus: RecordingFocus = .meeting,
     participants: [String] = [],
-    overview: String = "Überblick",
-    tasks: [ActionItem] = []
+    overview: String = "Überblick"
 ) throws -> Note {
     let created = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now) ?? .now
     let note = Note(
         title: title, isTitleUserDefined: true, createdAt: created, kind: .recording, status: .ready,
         focus: focus, participants: participants, bodyText: overview
     )
-    note.summary = NoteSummary(overview: overview, keyPoints: ["Punkt aus \(title)"], actionItems: tasks, source: .appleIntelligence)
+    note.summary = NoteSummary(overview: overview, keyPoints: ["Punkt aus \(title)"], source: .appleIntelligence)
     note.setLabels(labels)
     try store.insert(note)
     return note
@@ -336,41 +335,11 @@ struct CollectionTests {
         #expect(!collections.candidates(matching: CollectionFilter()).contains { $0.id == collection.id })
     }
 
-    @Test("Tasks of the notes appear once; ticking one off ticks it off in every note")
-    func tasks() throws {
-        let services = try makeServices()
-        let store = services.store
-        let first = try insertNote("Weekly", in: store, daysAgo: 9, tasks: [
-            ActionItem(task: "Angebot an Frau Berger schicken", owner: "Anna"),
-            ActionItem(task: "Raum buchen"),
-        ])
-        let second = try insertNote("Review", in: store, daysAgo: 2, tasks: [
-            ActionItem(task: "Das Angebot an Frau Berger schicken", due: "Freitag"),
-            ActionItem(task: "Catering bestellen", isDone: true),
-        ])
-        let collection = try services.collections.create(from: [first, second], title: "Alles")
-
-        let tasks = services.collections.tasks(of: collection)
-        #expect(tasks.map(\.item.task) == ["Angebot an Frau Berger schicken", "Raum buchen", "Catering bestellen"])
-        let offer = try #require(tasks.first)
-        #expect(offer.taskIDs.count == 2)
-        #expect(offer.noteTitles == ["Weekly", "Review"])
-        #expect(offer.item.owner == "Anna" && offer.item.due == "Freitag")
-
-        services.collections.setDone(offer, true)
-        #expect(first.sortedTasks.first?.isDone == true)
-        #expect(second.sortedTasks.first?.isDone == true)
-        // Done everywhere: it moves behind the open ones.
-        #expect(services.collections.tasks(of: collection).map(\.item.task) == ["Raum buchen", "Angebot an Frau Berger schicken", "Catering bestellen"])
-    }
-
-    @Test("The queue summarizes a collection from the notes' summaries, without tasks of its own")
+    @Test("The queue summarizes a collection from the notes' summaries")
     func processing() async throws {
         let services = try makeServices()
         let store = services.store
-        let first = try insertNote("Weekly", in: store, daysAgo: 9, overview: "Das Budget liegt bei 12.000 Euro.", tasks: [
-            ActionItem(task: "Budget prüfen"),
-        ])
+        let first = try insertNote("Weekly", in: store, daysAgo: 9, overview: "Das Budget liegt bei 12.000 Euro.")
         let second = try insertNote("Review", in: store, daysAgo: 2, overview: "Das Budget wurde erhöht.")
         let collection = try services.collections.create(from: [first, second], title: "Budget")
         await waitUntil { collection.status == .ready || collection.status == .failed }
@@ -378,8 +347,6 @@ struct CollectionTests {
         #expect(collection.status == .ready)
         let summary = try #require(collection.summary)
         #expect(!summary.overview.isEmpty)
-        #expect(summary.actionItems.isEmpty)
-        #expect(collection.tasks.isEmpty)
         #expect(collection.title == "Budget")
 
         // Summarizing again reads the notes as they are now; a deleted note is left out.
@@ -404,7 +371,7 @@ struct CollectionTests {
             fallback: ExtractiveSummarizer(),
             availability: { _ in .available }
         )
-        let review = NoteSummary(overview: "Das Budget wurde erhöht.", actionItems: [ActionItem(task: "Budget prüfen")], source: .appleIntelligence)
+        let review = NoteSummary(overview: "Das Budget wurde erhöht.", decisions: ["Budget prüfen"], source: .appleIntelligence)
         let weekly = NoteSummary(overview: "Der Kunde wünscht einen Relaunch.", source: .appleIntelligence)
         let sources = [
             CollectionSource(title: "Review", createdAt: fixedNow.addingTimeInterval(-86_400 * 9), templateName: "Meeting", labels: ["Samsung"], summary: review),
@@ -414,15 +381,13 @@ struct CollectionTests {
         request.labels = ["Samsung"]
         let summary = try await service.summarizeCollection(request, sources: sources) { _ in }
 
-        // The responder's summary has a task; a collection's tasks come from its notes instead.
-        #expect(summary.actionItems.isEmpty)
+        #expect(!summary.overview.isEmpty)
         let instructions = try #require(responder.instructions.last)
         #expect(instructions.contains("summaries of several of the user's notes"))
-        #expect(instructions.contains("Leave the list of tasks empty"))
         #expect(instructions.contains("labeled this content with: Samsung"))
         #expect(request.text.contains("Note 1 of 2: \"Review\""))
         #expect(request.text.contains("labels: Samsung"))
-        #expect(request.text.contains("Task: Budget prüfen"))
+        #expect(request.text.contains("Decision: Budget prüfen"))
     }
 
     @Test("Without Apple Intelligence the notes' summaries are merged and the summary says why")
@@ -447,19 +412,18 @@ struct CollectionTests {
         #expect(summary.decisions == ["Entscheidung"])
     }
 
-    @Test("Export: the notes instead of the source text, their tasks once, and the labels")
+    @Test("Export: the notes instead of the source text, and the labels")
     func export() throws {
         let services = try makeServices()
         let store = services.store
-        let first = try insertNote("Weekly", in: store, daysAgo: 9, labels: ["Samsung"], tasks: [ActionItem(task: "Budget prüfen")])
-        let second = try insertNote("Review", in: store, daysAgo: 2, labels: ["Samsung"], tasks: [ActionItem(task: "Budget prüfen")])
+        let first = try insertNote("Weekly", in: store, daysAgo: 9, labels: ["Samsung"])
+        let second = try insertNote("Review", in: store, daysAgo: 2, labels: ["Samsung"])
         let collection = try services.collections.create(from: [first, second], title: "Samsung")
         collection.summary = NoteSummary(overview: "Zwei Meetings zum Budget.", source: .appleIntelligence)
 
         let snapshot = MarkdownExporter.NoteSnapshot(note: collection, segments: [])
         #expect(snapshot.bodyText.isEmpty)
         #expect(snapshot.sources.count == 2 && snapshot.sources[0].hasPrefix("Weekly · "))
-        #expect(snapshot.summary?.actionItems.map(\.task) == ["Budget prüfen"])
         let markdown = MarkdownExporter().markdown(for: snapshot)
         #expect(markdown.contains("Labels: Samsung"))
         #expect(markdown.contains("## Zusammengefasste Notizen"))

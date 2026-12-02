@@ -62,7 +62,6 @@ extension NoteSummary {
         var summary = self
         if !sections.contains(.keyPoints) { summary.keyPoints = [] }
         if !sections.contains(.decisions) { summary.decisions = [] }
-        if !sections.contains(.actionItems) { summary.actionItems = [] }
         if !sections.contains(.openQuestions) { summary.openQuestions = [] }
         if !sections.contains(.topics) { summary.topics = [] }
         return summary

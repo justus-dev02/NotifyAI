@@ -83,7 +83,9 @@ struct ExportFormatTests {
         }
         let document = try #require(entries.first { $0.name == "word/document.xml" }).data
         let xml = String(bytes: document, encoding: .utf8) ?? ""
-        let texts = ["Weekly: Relaunch", "Überblick", "Budget 18.000 Euro", "Risiken", "☑  Texte schreiben", "Wer pflegt die Seite?", "Dann machen wir das so."]
+        let texts = [
+            "Weekly: Relaunch", "Überblick", "Budget 18.000 Euro", "Risiken", "Agentur B wird beauftragt", "Wer pflegt die Seite?", "Dann machen wir das so.",
+        ]
         for text in texts {
             #expect(xml.contains(text), "Missing: \(text)")
         }
@@ -106,7 +108,7 @@ struct ExportFormatTests {
         let bounds = page.bounds(for: .mediaBox)
         #expect(abs(bounds.width - 595.28) < 1 && abs(bounds.height - 841.89) < 1)
         let text = document.string ?? ""
-        for expected in ["Weekly: Relaunch", "Budget 18.000 Euro", "Texte schreiben", "Dann machen wir das so."] {
+        for expected in ["Weekly: Relaunch", "Budget 18.000 Euro", "Agentur B wird beauftragt", "Dann machen wir das so."] {
             #expect(text.contains(expected), "Missing: \(expected)")
         }
 

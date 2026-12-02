@@ -74,7 +74,6 @@ package struct CollectionSource: Sendable, Equatable {
         lines.append(FoundationModelSummarizer.notesText(
             keyPoints: summary.keyPoints + sectionPoints,
             decisions: summary.decisions,
-            actionItems: summary.actionItems.filter { !$0.isDone },
             openQuestions: summary.openQuestions
         ))
         return lines.filter { !$0.isEmpty }.joined(separator: "\n")
@@ -88,7 +87,6 @@ package struct CollectionSource: Sendable, Equatable {
             overview: summary.overview,
             keyPoints: summary.keyPoints,
             decisions: summary.decisions,
-            actionItems: summary.actionItems.filter { !$0.isDone },
             openQuestions: summary.openQuestions,
             source: .extractive
         )

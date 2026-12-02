@@ -72,12 +72,11 @@ struct ExtractiveSummarizerTests {
         return try await ExtractiveSummarizer().summarize(request) { _ in }
     }
 
-    @Test("Decisions, tasks and open questions are recognised")
+    @Test("Decisions and open questions are recognised")
     func categories() async throws {
         let summary = try await summarize(transcript)
         #expect(summary.source == .extractive)
         #expect(summary.decisions.contains { $0.contains("beschlossen") })
-        #expect(summary.actionItems.contains { $0.task.contains("Anna übernimmt") })
         #expect(summary.openQuestions.contains { $0.contains("unklar") })
         #expect(summary.openQuestions.contains { $0.hasSuffix("?") })
     }
