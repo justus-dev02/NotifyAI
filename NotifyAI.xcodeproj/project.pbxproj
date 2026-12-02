@@ -535,6 +535,7 @@
 				"INFOPLIST_FILE[sdk=macosx*]" = "NotifyAI-macOS-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = NotifyAI;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "NotifyAI nutzt Face ID, um die App-Sperre zu entsperren und deine Notizen zu schützen.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "NotifyAI nimmt Gespräche über das Mikrofon auf. Die Aufnahmen bleiben auf diesem Gerät.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "NotifyAI wandelt deine Aufnahmen direkt auf dem Gerät in Text um.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -590,6 +591,7 @@
 				"INFOPLIST_FILE[sdk=macosx*]" = "NotifyAI-macOS-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = NotifyAI;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "NotifyAI nutzt Face ID, um die App-Sperre zu entsperren und deine Notizen zu schützen.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "NotifyAI nimmt Gespräche über das Mikrofon auf. Die Aufnahmen bleiben auf diesem Gerät.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "NotifyAI wandelt deine Aufnahmen direkt auf dem Gerät in Text um.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;

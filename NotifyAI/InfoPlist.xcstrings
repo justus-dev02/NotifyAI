@@ -55,6 +55,24 @@
         }
       }
     },
+    "NSFaceIDUsageDescription": {
+      "comment": "Privacy - Face ID Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "new",
+            "value": "NotifyAI nutzt Face ID, um die App-Sperre zu entsperren und deine Notizen zu schützen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NotifyAI uses Face ID to unlock the app lock and keep your notes private."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "comment": "Privacy - Microphone Usage Description",
       "extractionState": "extracted_with_value",
