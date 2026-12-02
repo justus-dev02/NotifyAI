@@ -43,6 +43,7 @@ struct NotifyAIApp: App {
     private var mainWindow: some Scene {
         Window("NotifyAI", id: SceneID.main) {
             rootContent
+                .keepsAppMenuWhileOpen()
         }
         .defaultSize(width: 1_120, height: 740)
         .commands {
@@ -73,6 +74,7 @@ struct NotifyAIApp: App {
                     .appEnvironment(app)
                     .environment(appDelegate.updater)
                     .frame(width: 640, height: 640)
+                    .keepsAppMenuWhileOpen()
             } else {
                 DatabaseRecoveryView(launch: launch)
                     .frame(width: 560, height: 480)

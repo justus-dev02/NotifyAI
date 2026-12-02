@@ -6,23 +6,58 @@
 #if os(macOS)
 import AppKit
 import NotifyAIServices
+import SwiftUI
 
-/// Shows or hides the Dock icon according to `AppPresence`.
+/// Shows or hides the Dock icon and the app menu according to `AppPresence`.
 ///
-/// The Dock icon is controlled by the activation policy: `.regular` apps have a Dock icon
-/// and an app menu, `.accessory` apps have neither and live in the menu bar only. The menu
-/// bar item itself is inserted or removed by the `MenuBarExtra` scene.
+/// The Dock icon and the app menu (NotifyAI, Ablage, Bearbeiten, Fenster, Hilfe …) are controlled
+/// by the activation policy: `.regular` apps have both, `.accessory` apps have neither and live in
+/// the menu bar only. The menu bar item itself is inserted or removed by the `MenuBarExtra` scene.
+///
+/// A menu-bar-only app still behaves like a normal app while one of its windows is open (the main
+/// window or the settings): it is `.regular` until the last of them closes. Without that, the open
+/// window would have no menus, no ⌘, and no place in the app switcher. The windows are read from
+/// AppKit each time, so nothing is kept here that could get out of step.
 @MainActor
 enum AppPresenceController {
     static func apply(_ presence: AppPresence) {
-        let policy: NSApplication.ActivationPolicy = presence.showsDockIcon ? .regular : .accessory
+        let isRegular = presence.showsDockIcon || hasOpenAppWindow
+        let policy: NSApplication.ActivationPolicy = isRegular ? .regular : .accessory
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
         // Changing the policy deactivates the app; bring its windows back to the front,
-        // otherwise the settings window the user is working in would disappear behind others.
-        DispatchQueue.main.async {
-            NSApp.activate()
+        // otherwise the window the user is working in would disappear behind others. Going
+        // back to the menu bar after the last window closed needs no window in front.
+        if isRegular {
+            DispatchQueue.main.async {
+                NSApp.activate()
+            }
         }
+    }
+
+    /// Applies the stored presence again, after a window opened or closed.
+    static func windowsChanged() {
+        apply(GeneralSettings.storedAppPresence())
+    }
+
+    /// Whether a normal window of the app is on screen. The floating recorder and the menu bar
+    /// item's panel float above other windows and do not count.
+    private static var hasOpenAppWindow: Bool {
+        NSApp.windows.contains { window in
+            window.isVisible && window.level == .normal && window.styleMask.contains(.titled) && !(window is NSPanel)
+        }
+    }
+}
+
+extension View {
+    /// Shows the app menu and the Dock icon while this window is open, also when the app
+    /// lives only in the menu bar (`AppPresenceController`).
+    func keepsAppMenuWhileOpen() -> some View {
+        onAppear { AppPresenceController.windowsChanged() }
+            .onDisappear {
+                // The closing window is still visible while it disappears.
+                DispatchQueue.main.async { AppPresenceController.windowsChanged() }
+            }
     }
 }
 
