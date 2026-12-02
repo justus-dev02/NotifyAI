@@ -9,7 +9,7 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
   Im Transkript werden markierte Stellen 5 Sekunden davor und danach hervorgehoben.
 - **Eigene Notizen während der Aufnahme:** Zu jeder laufenden Aufnahme lassen sich Notizen schreiben (Aufnahme-Ansicht,
   Menüleiste, unter macOS auch im Fenster „Im Vordergrund“, das über allen anderen Fenstern bleibt). Sie werden beim
-  Tippen gesichert, fließen in die Zusammenfassung ein (auch für Aufgaben, Entscheidungen und offene Fragen), stehen in der
+  Tippen gesichert, fließen in die Zusammenfassung ein (Überblick, Verlauf, eigene Überschriften), stehen in der
   Notiz als eigener Abschnitt „Eigene Notizen“, sind durchsuchbar und Teil jedes Exports.
 - **Drei Spracherkennungen:** Apple Speech (`SpeechAnalyzer`, ohne Download), Whisper (WhisperKit) oder Parakeet TDT 0.6B
   (FluidAudio, 25 europäische Sprachen, um ein Vielfaches schneller als Whisper). Modelle werden einmalig geladen und laufen
@@ -19,13 +19,14 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
   „Das bin ich“), einzelne Abschnitte umhängen; mit „Stimme merken“ erkennt NotifyAI die Person in künftigen Aufnahmen
   wieder. Bei „Mikrofon + Systemton“ bleibt das Mikrofon „Ich“, die anderen werden nach Stimme getrennt. Ohne das
   Sprechermodell (20 MB) trennt eine einfache Erkennung deutlich unterschiedliche Stimmen.
-- **Zusammenfassung** mit Apple Intelligence (Foundation Models): Überblick, Kernpunkte, Aufgaben, Entscheidungen, offene Fragen, Themen.
+- **Zusammenfassung** mit Apple Intelligence (Foundation Models): Überblick und Verlauf – die Teile des Gesprächs
+  in ihrer Reihenfolge, je mit Titel, einem Satz und Sprung zur Stelle im Transkript.
   Ohne Apple Intelligence entsteht eine klar gekennzeichnete einfache Zusammenfassung.
-- **Eigene Vorlagen:** Anweisungen in eigenen Worten („Achte auf Einwände und Budget“), Auswahl der Abschnitte
-  (Kernpunkte, Aufgaben, Entscheidungen, offene Fragen, Themen) und eigene Überschriften („Risiken“, „Nächste
-  Termine“), die Apple Intelligence über ein dynamisches Ausgabeschema füllt. Wählbar vor der Aufnahme oder später
-  („Mit Vorlage neu zusammenfassen“); ohne Apple Intelligence gelten die gewählten Abschnitte ebenfalls.
-- **Belegte Zusammenfassungen:** Jeder Kernpunkt, jede Entscheidung und Aufgabe springt per Tipp zur Stelle im Transkript.
+- **Eigene Vorlagen:** Anweisungen in eigenen Worten („Achte auf Einwände und Budget“) und eigene Überschriften
+  („Risiken“, „Nächste Termine“), die Apple Intelligence über ein dynamisches Ausgabeschema füllt. Wählbar vor der
+  Aufnahme oder später („Mit Vorlage neu zusammenfassen“).
+- **Belegte Zusammenfassungen:** Jeder Teil des Verlaufs springt per Tipp zur Stelle im Transkript; was der Text
+  nicht stützt, wird verworfen.
   Aufnahmen ohne eigenen Titel heißen nach ihren Stichworten plus Datum („Budget, Website-Relaunch – 29. Sept. 2026“).
 - **Lange Aufnahmen (2–4 h):** Kapitel von etwa 10 Minuten, geschnitten an Themenwechseln, jeweils einzeln
   zusammengefasst und zwischengespeichert (fortsetzbar nach Abbruch), mit Kapitel-Navigation. Fertige Kapitel werden
@@ -51,9 +52,6 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
   Ohne Kopfhörer entfernt eine Echo-Unterdrückung die Lautsprecher aus dem Mikrofon (adaptiver Filter mit dem Systemton
   als Referenz), damit nichts doppelt im Transkript steht.
 - **macOS-Menüleiste:** Aufnahmen starten, pausieren, markieren und beenden, ohne das Hauptfenster zu öffnen.
-- **Offene Aufgaben:** alle Aufgaben aus allen Zusammenfassungen in einer Liste, gruppiert nach Fälligkeit
-  (überfällig, heute, diese Woche, später, ohne Termin), filterbar nach Person, abhakbar. Gesprochene Fristen
-  („bis Freitag“, „3. Oktober“, „nächste Woche“) werden relativ zum Aufnahmetag in ein Datum umgerechnet.
 - **Export** als Markdown, PDF, Word (.docx) und Untertitel (SRT, WebVTT), optional anonymisiert (E-Mail,
   Telefonnummern, IBAN). Alle Formate entstehen aus demselben Dokumentmodell und haben denselben Inhalt.
 - **Integrationen:** Notizen in einen Obsidian-Ordner sichern (Markdown mit Eigenschaften; erneutes Sichern
@@ -139,14 +137,14 @@ Packages/NotifyAIKit/     Lokales Swift Package, vom Compiler erzwungene Schicht
 ├── NotifyAINeuralModels  Download und Prüfung der Core-ML-Modelle
 ├── NotifyAITranscription Apple Speech, Whisper, Parakeet
 ├── NotifyAISpeakers      Sprechertrennung, Stimmprofile, Zuordnung
-├── NotifyAISummarization Zusammenfassungen, Kapitel, Aufgaben, Sammelzusammenfassung
+├── NotifyAISummarization Zusammenfassungen, Verlauf, Kapitel, Sammelzusammenfassung
 ├── NotifyAISettings      Einstellungen
 ├── NotifyAIProcessing    Verarbeitungs-Warteschlange und Pipeline
 ├── NotifyAIExport        Markdown, PDF, Word, Untertitel
 ├── NotifyAIKnowledge     Suchindex, „Notizen fragen“, verwandte Notizen
 ├── NotifyAIIntegrations  Obsidian, Notion, Webhooks
 ├── NotifyAIRecording     Aufnahme mit Live-Transkript und Live-Kapiteln
-├── NotifyAILibrary       Use Cases der Screens: Notizen, Labels, Aufgaben, Vorlagen, Sprecher, Import
+├── NotifyAILibrary       Use Cases der Screens: Notizen, Labels, Sammlungen, Vorlagen, Sprecher, Import
 ├── NotifyAIServices      Composition Root (ServiceContainer), re-exportiert die Service-Module
 └── DesignSystem          Theme, Komponenten, Sichtbarkeits-Modifier                          (→ Core)
 NotifyAI/
@@ -236,9 +234,7 @@ Stopp ─► Note (Transkript, Marker) ─► ProcessingCoordinator
 | Relative Audio-Dateinamen | Absolute Container-Pfade ändern sich bei Neuinstallation und Updates. |
 | Ringpuffer statt Arbeit im Audio-Callback | Der Callback braucht 0,86 µs statt ≈ 107 µs pro Zyklus und blockiert nie; eine stockende Platte verzögert nur die Verarbeitungs-Queue (siehe `docs/Performance.md`). |
 | Volltext in eigener Entität (`NoteContent`, Schema V3) | Die Bibliothek lädt keine Transkripte mehr; die Suche folgt der Relation in der Datenbank. |
-| Aufgaben als eigene Entität (`NoteTask`, Schema V4) | Die Aufgabenübersicht ist eine Abfrage statt alle Zusammenfassungen zu dekodieren; Abhaken ändert nur eine Zeile. |
 | `contentRevision` statt Text-Hash | Der Suchindex prüft 500 Notizen, ohne einen einzigen Text zu laden. |
-| Fälligkeiten per Regeln, nicht per Sprachmodell | Fristen bleiben als gesagter Text erhalten; das Datum wird deterministisch relativ zum Aufnahmetag berechnet. |
 | Datenbank verschieben statt löschen | Bei einer beschädigten Datenbank startet die App mit einer Wiederherstellung; die alte Datei bleibt erhalten, Aufnahmen werden als neue Notizen angelegt. |
 
 ## Tests
@@ -261,16 +257,16 @@ außerdem:
 - **Aufnahme-Pipeline:** synthetisches Audio → CAF-Datei → Dauer, Pause und Marker-Position stimmen; lückenlose Chunks;
   Schreibfehler (volle Platte); Gerätewechsel mitten in der Aufnahme (48 → 24 → 44,1 kHz, Mikrofon ab/an);
   überlaufender Ringpuffer; reduzierte Pegel; Nebenläufigkeit von Produzent und Konsument.
-- **Migrationen** V1 → V4 auf echten Store-Dateien, Suche über die Relation, Aufgaben als Zeilen.
+- **Migrationen** V1 → V4 auf echten Store-Dateien, Suche über die Relation.
 - **Schreibweg und Ereignisse:** `NoteLibrary`, Store-Ereignisse, Suchindex und Verarbeitung folgen Löschungen.
 - **Wiederherstellung** einer nicht zu öffnenden Datenbank inkl. verwaister Aufnahmen.
 - **Qualität** (siehe [docs/Quality.md](docs/Quality.md)): Trefferquote der Suche, Fehlerrate der Sprechererkennung auf
-  synthetisierten Stimmen, Fristen, Fragenverständnis, Kapitelgrenzen – mit Untergrenzen gegen Rückschritte.
+  synthetisierten Stimmen, Fragenverständnis, Kapitelgrenzen – mit Untergrenzen gegen Rückschritte.
 
 Tests warten auf Ereignisse, nie auf feste Zeiten (`NotifyAITests/Waiting.swift`).
 
-UI-Tests prüfen Einwilligung, Aufgabenübersicht (Filtern, Abhaken), das Löschen geladener Modelle und führen
-Accessibility-Audits (`performAccessibilityAudit`) für Bibliothek, Notiz, Aufgaben und Aufnahme aus.
+UI-Tests prüfen Einwilligung, das Löschen geladener Modelle und führen
+Accessibility-Audits (`performAccessibilityAudit`) für Bibliothek, Notiz und Aufnahme aus.
 
 ### Ablauf einer Meeting-Aufnahme (macOS)
 

@@ -17,7 +17,7 @@ App (Szenen, Views, View-Models, Plattform-Adapter)
       ├─ NotifyAIExport ──────── Markdown, PDF, Word, Untertitel
       └─ NotifyAIProcessing ──── Warteschlange: Transkription → Bereinigung → Sprecher → Zusammenfassung
            ├─ NotifyAISettings ─────── Einstellungen
-           ├─ NotifyAISummarization ── Apple Intelligence, extraktiv, Kapitel, Aufgaben, Sammelzusammenfassung
+           ├─ NotifyAISummarization ── Apple Intelligence, extraktiv, Verlauf, Kapitel, Sammelzusammenfassung
            ├─ NotifyAISpeakers ─────── Sprechertrennung, Stimmprofile, Zuordnung
            ├─ NotifyAITranscription ── Apple Speech, Whisper (WhisperKit), Parakeet (FluidAudio)
            │    └─ NotifyAINeuralModels ─ Download und Prüfung der Core-ML-Modelle
@@ -34,7 +34,7 @@ Zusammenfassung, die Zusammenfassung keine Warteschlange, die Suche keine Aufnah
 
 | Modul | Inhalt | Darf nicht |
 |---|---|---|
-| `NotifyAICore` | Werttypen (Transkript, Zusammenfassung, Marker, Fristen, Labels, Vorlagenwahl), Logging, `EventChannel`, `BackgroundWork` | UI, Daten, Services kennen |
+| `NotifyAICore` | Werttypen (Transkript, Zusammenfassung mit Verlauf, Marker, Labels, Vorlagenwahl), Logging, `EventChannel`, `BackgroundWork` | UI, Daten, Services kennen |
 | `AudioCapture` | Echtzeit-Aufnahme: lock-freie Ringpuffer, Konvertieren, Mischen, Echo-Unterdrückung, Schreiben | UI, Daten |
 | `NotifyAIPersistence` | SwiftData-Schema V1–V8 mit Migrationen, `NoteStore`, `NoteQueries`, Dateiablage | UI, Services |
 | `NotifyAISupport` | `TextAnalysis`, `ContextualSentenceEmbedder` (Suche) und `SentenceEmbedder` (Belege der Zusammenfassung), `DeviceLoad`, Plattform-Adapter, Anzeigenamen, `SpeakerLabels`, Schlüsselbund | andere Services; UIKit/AppKit nur in `Platform/` |
@@ -42,14 +42,14 @@ Zusammenfassung, die Zusammenfassung keine Warteschlange, die Suche keine Aufnah
 | `NotifyAINeuralModels` | `NeuralModelManager`, `NeuralModelStore`, `LoadedModel`; kennt Parakeet und Sprechererkennung nur über `NeuralModelUsage` | Transkription, Sprecher |
 | `NotifyAITranscription` | Engines, Live-Sitzungen, Prüfung gegen das Audio, Füllwörter, Vokabular, Whisper-Modelle | Zusammenfassung, Verarbeitung |
 | `NotifyAISpeakers` | Sprechertrennung (neuronal und spektral), `VoiceRecognition`, `SpeakerAttribution`, Stimmprofile | Transkription, Zusammenfassung |
-| `NotifyAISummarization` | Summarizer, Kapitel, Verdichtung, `ActionItemRefiner`, Grounding, Vorlagen-Anweisungen, Sammelquellen | Einstellungen, Verarbeitung |
+| `NotifyAISummarization` | Summarizer, Verlauf, Kapitel, Verdichtung, Grounding, Vorlagen-Anweisungen, Sammelquellen | Einstellungen, Verarbeitung |
 | `NotifyAISettings` | `AppSettings` und ihre Gruppen | Verarbeitung, UI |
 | `NotifyAIProcessing` | `ProcessingCoordinator` und Pipeline-Schritte | Aufnahme, Suche, Use Cases |
 | `NotifyAIExport` | `ExportDocument` und die Formate | Verarbeitung, Integrationen |
 | `NotifyAIKnowledge` | `KnowledgeIndex`, `PassageVectors`, `HybridRetriever`, `RelatedNotesFinder`, `QueryPlanner`, `NoteChatModel`, `NoteQuestionAnswering`, `CrossNoteAnswering` | Aufnahme, Use Cases |
 | `NotifyAIIntegrations` | `IntegrationService`, Obsidian, Notion, Webhooks | Aufnahme, Use Cases |
 | `NotifyAIRecording` | `RecordingController`, Live-Transkript, Live-Kapitel, Wiederherstellung | Suche, Use Cases |
-| `NotifyAILibrary` | `NoteLibrary`, `NoteLabels`, `NoteCollections`, `TaskBoard`, `SummaryTemplates`, `SpeakerDirectory`, `TranscriptEditor`, Import, Speicher, Diagnose, App-Sperre | Aufnahme |
+| `NotifyAILibrary` | `NoteLibrary`, `NoteLabels`, `NoteCollections`, `SummaryTemplates`, `SpeakerDirectory`, `TranscriptEditor`, Import, Speicher, Diagnose, App-Sperre | Aufnahme |
 | `NotifyAIServices` | `ServiceContainer`, Re-Export aller Service-Module | eigene Logik |
 | `DesignSystem` | Theme und wiederverwendbare SwiftUI-Komponenten | Daten, Services |
 | App | Szenen, Views, View-Models (siehe „Präsentationsschicht“), Composition Root, Plattform-Adapter (Live Activity, Hintergrundaufgaben) | die Datenbank selbst schreiben |
@@ -147,8 +147,8 @@ gefunden hat. Ohne kalibrierte Vektoren (Modell nicht geladen, andere Schrift) z
 Vektoren tragen ihren Raum (Modell und Revision); er gehört zum Fingerabdruck einer Notiz, sodass ein neues Modell
 alle Notizen neu indexiert. Wie die Werte gewählt und geprüft wurden, steht in [Quality.md](Quality.md).
 
-**Fragen über mehrere Notizen.** „Was wurde mit Samsung bisher entschieden?“ oder „Welche Aufgaben aus den
-Meetings mit Anna sind offen?“ beantworten wenige beste Stellen nur scheinbar vollständig. Erkennen Regeln
+**Fragen über mehrere Notizen.** „Was wurde mit Samsung bisher entschieden?“ oder „Was ist aus den
+Meetings mit Anna noch offen?“ beantworten wenige beste Stellen nur scheinbar vollständig. Erkennen Regeln
 („bisher“, „insgesamt“, „entwickelt“, „Meetings“ …) oder der Suchplan des Sprachmodells eine solche Frage und
 passen mindestens zwei Notizen, liest `CrossNoteAnswering` die bis zu sechs besten einzeln: Kontext pro Notiz ist
 ihre Zusammenfassung (deckt die ganze Notiz ab) plus ihre passenden Abschnitte. Passt alles in eine Anfrage, sind
@@ -188,8 +188,8 @@ Profil des Namens (gewichtetes Mittel), überschreibt aber nie ein anderes Profi
   Text, sichert ihn eine Sekunde nach der letzten Eingabe in die Notiz (ohne die Suche neu zu indizieren)
   und übergibt ihn beim Beenden an `RecordingNoteWriter`. Die Zusammenfassung bekommt die Notizen als
   eigenen, begrenzten Abschnitt der Anfrage (`FoundationModelSummarizer+UserNotes`, 500 Token); die
-  Faktenprüfung (`SummaryGrounding`) und die Aufgabenprüfung (`ActionItemRefiner`) lassen sie als
-  Beleg gelten, der Extraktiv-Fallback setzt sie an den Anfang der Kernpunkte. Export und Suche lesen sie
+  Faktenprüfung (`SummaryGrounding`) lässt sie als Beleg gelten, der Extraktiv-Fallback setzt sie an
+  den Anfang seiner Kernpunkte. Export und Suche lesen sie
   über `ExportDocument` und `KnowledgeIndex`. Das macOS-Fenster „Im Vordergrund“
   (`FloatingRecorderView`, `windowLevel(.floating)`) zeigt dieselben Notizen wie die Aufnahme-Ansicht.
 
@@ -197,9 +197,13 @@ Profil des Namens (gewichtetes Mittel), überschreibt aber nie ein anderes Profi
   Notiz mit Stimmabdrücken (`Note.speakersData`), Vorlage einer Notiz und Bearbeitungsstand des
   Transkripts. Nur neue Entitäten und optionale Attribute: leichtgewichtige Migration.
 
-- **Schema V4:** Aufgaben sind eigene Zeilen (`NoteTask`) mit beim Speichern aufgelöstem
-  Fälligkeitsdatum. `Note.summary` fügt JSON und Aufgaben-Zeilen zusammen; Abhaken ändert nur die
-  Zeile. Migration V3→V4 verschiebt bestehende Aufgaben (`NotifyAIMigrationPlan.moveTasksIntoRows`).
+- **Schema V4:** führte Aufgaben als eigene Zeilen (`NoteTask`) ein. Die App hat keine Aufgaben mehr;
+  die Entität bleibt im Schema, damit bestehende Stores ohne riskante Migration öffnen. Ihre Zeilen
+  werden gelöscht, sobald eine Notiz neu zusammengefasst wird; Aufgaben in altem Zusammenfassungs-JSON
+  werden beim Dekodieren ignoriert.
+- **Zusammenfassung:** Überblick, Verlauf (`SummaryOutlineItem`: Titel, ein Satz, Transkriptstelle über
+  `sourceTimes`) und Stichworte. Kernpunkte, Entscheidungen und offene Fragen stammen aus früheren
+  Versionen oder dem Extraktiv-Fallback; Export und Suche nutzen sie, wenn kein Verlauf da ist.
 - **Volltext** liegt in `NoteContent`, damit Listen ihn nicht laden.
 - **Dekodier-Cache:** Zusammenfassung und Marker werden nur neu dekodiert, wenn sich ihre Daten ändern.
 
