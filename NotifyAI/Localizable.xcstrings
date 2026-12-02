@@ -1,6 +1,56 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "%lld eigene Überschriften" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld custom headings"
+          }
+        }
+      }
+    },
+    "Ab 20 Minuten: fertige Kapitel werden laufend verdichtet, die Zusammenfassung steht Sekunden nach dem Stopp bereit. Benötigt das Live-Transkript." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From 20 minutes on, finished chapters are condensed as you go, so the summary is ready seconds after you stop. Requires the live transcript."
+          }
+        }
+      }
+    },
+    "Diese Zusammenfassung stammt aus einer früheren Version. Neu zusammengefasst zeigt sie den Verlauf des Gesprächs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This summary was made by an earlier version. Summarize it again to see how the conversation unfolded."
+          }
+        }
+      }
+    },
+    "Eigene Vorlagen legen fest, worauf die Zusammenfassung achtet und welche eigenen Überschriften sie zusätzlich füllt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own templates set what the summary pays attention to and which extra headings it fills."
+          }
+        }
+      }
+    },
+    "Findet Notizen auch, wenn die Frage andere Worte benutzt. Wird einmalig von Apple geladen und läuft danach offline auf diesem Gerät." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds notes even when a question uses different words. Downloaded once from Apple, then runs offline on this device."
+          }
+        }
+      }
+    },
     "Firma, Projekt, Kurs …" : {
       "localizations" : {
         "en" : {
@@ -11,12 +61,62 @@
         }
       }
     },
+    "Gewählt vor der Aufnahme oder später in der Notiz. Über ⋯ passt du eine Vorlage als eigene an." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen before recording or later in the note. Use ⋯ to adapt a template as your own."
+          }
+        }
+      }
+    },
     "Labels ordnen Notizen und helfen „Notizen fragen“ und der Zusammenfassung." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Labels organize notes and help “Ask Notes” and the summary."
+          }
+        }
+      }
+    },
+    "Pausiert, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauses when the device gets warm or Low Power Mode is on."
+          }
+        }
+      }
+    },
+    "Schon während der Aufnahme zusammenfassen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summarize while recording"
+          }
+        }
+      }
+    },
+    "Spielt diese Stelle ab" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays this part"
+          }
+        }
+      }
+    },
+    "Verlauf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
           }
         }
       }
@@ -473,16 +573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Assign Passage"
-          }
-        }
-      }
-    },
-    "Abschnitte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sections"
           }
         }
       }
@@ -1211,16 +1301,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recordings"
-          }
-        }
-      }
-    },
-    "Aufnahmen ab 20 Minuten werden in Kapitel von etwa 10 Minuten geteilt. Fertige Kapitel werden bereits während der Aufnahme verdichtet, damit die Zusammenfassung Sekunden nach dem Stopp bereitsteht. Pausiert automatisch, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist. Benötigt das Live-Transkript." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recordings of 20 minutes or longer are divided into chapters of about 10 minutes. Finished chapters are condensed while you are still recording, so the summary is ready seconds after you stop. Pauses automatically when the device gets warm or Low Power Mode is on. Requires the live transcript."
           }
         }
       }
@@ -2217,16 +2297,6 @@
         }
       }
     },
-    "Eigene Vorlagen legen fest, worauf die Zusammenfassung achtet, welche Abschnitte sie hat und welche eigenen Überschriften sie füllt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom templates define what the summary focuses on, which sections it has and which headings of your own it fills."
-          }
-        }
-      }
-    },
     "Eigener Zeitraum" : {
       "localizations" : {
         "en" : {
@@ -2253,16 +2323,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A label names the context the text often does not mention, such as your company, a project or a course. “Ask Notes” then finds only these notes, e.g. with “Samsung: What was decided about the budget?”; the summary takes the label into account the next time it is made."
-          }
-        }
-      }
-    },
-    "Ein Sprachmodell von Apple erkennt, was gemeint ist, auch wenn eine Frage andere Worte benutzt als die Notiz, und findet zusammengehörige Notizen. Es wird einmalig von Apple geladen und läuft danach ohne Internet auf diesem Gerät. Nach dem Laden werden alle Notizen im Hintergrund neu durchsucht." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A language model from Apple recognizes what is meant, even when a question uses other words than the note, and finds notes that belong together. It is downloaded once from Apple and then runs on this device without internet. After the download, all notes are indexed again in the background."
           }
         }
       }
@@ -2373,16 +2433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Removes “uh”, “um” and similar sounds from new transcripts. To clean up existing transcripts, use “More” in the note."
-          }
-        }
-      }
-    },
-    "Entscheidungen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decisions"
           }
         }
       }
@@ -3008,16 +3058,6 @@
         }
       }
     },
-    "Jede Notiz wird mit einer Vorlage zusammengefasst. Du wählst sie vor der Aufnahme bei „Art des Gesprächs“ oder später in der Notiz. Eine mitgelieferte Vorlage kannst du als eigene anpassen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every note is summarized with a template. You choose it before recording under “Kind of conversation” or later in the note. You can customize a built-in template as your own."
-          }
-        }
-      }
-    },
     "Jede Überschrift wird mit den passenden Punkten aus dem Gespräch gefüllt, etwa „Risiken“ oder „Nächste Termine“. Benötigt Apple Intelligence." : {
       "localizations" : {
         "en" : {
@@ -3064,16 +3104,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check for Updates Now…"
-          }
-        }
-      }
-    },
-    "Kapitel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chapters"
           }
         }
       }
@@ -3184,16 +3214,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Summary"
-          }
-        }
-      }
-    },
-    "Kernpunkte" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Key Points"
           }
         }
       }
@@ -3364,16 +3384,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download (%@)"
-          }
-        }
-      }
-    },
-    "Lange Aufnahmen schon während der Aufnahme zusammenfassen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Summarize long recordings while recording"
           }
         }
       }
@@ -4394,16 +4404,6 @@
         }
       }
     },
-    "Offene Fragen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Questions"
-          }
-        }
-      }
-    },
     "Öffnen" : {
       "localizations" : {
         "en" : {
@@ -4810,16 +4810,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Storage"
-          }
-        }
-      }
-    },
-    "Spielt das Kapitel ab" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plays the chapter"
           }
         }
       }
@@ -5290,16 +5280,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copy Text"
-          }
-        }
-      }
-    },
-    "Themen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Topics"
           }
         }
       }

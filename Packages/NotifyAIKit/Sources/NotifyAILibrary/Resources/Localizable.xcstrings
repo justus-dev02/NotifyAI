@@ -403,16 +403,6 @@
         }
       }
     },
-    "Wähle mindestens einen Abschnitt oder lege eine eigene Überschrift an." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose at least one section or add a heading of your own."
-          }
-        }
-      }
-    },
     "Wähle mindestens zwei Notizen mit Zusammenfassung." : {
       "localizations" : {
         "en" : {

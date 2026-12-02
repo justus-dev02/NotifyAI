@@ -186,6 +186,16 @@
           }
         }
       }
+    },
+    "Teil %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part %lld"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -9,7 +9,9 @@ import NotifyAIPersistence
 import NotifyAIServices
 import SwiftUI
 
-/// The structured summary of a note.
+/// The summary of a note: the overview, the user's notes, the course of the content (its
+/// outline, or the chapters of a long recording), the template's headings and the marked
+/// passages.
 struct SummaryView: View {
     let note: Note
     /// The decoded transcript, cached by `NoteDetailModel`.
@@ -18,7 +20,6 @@ struct SummaryView: View {
     let onOpenTime: (TimeInterval) -> Void
 
     @Environment(ProcessingCoordinator.self) private var processing
-    @Environment(SummaryTemplates.self) private var templates
 
     var body: some View {
         if let summary = note.summary {
@@ -32,16 +33,13 @@ struct SummaryView: View {
                     UserNotesSection(note: note)
                 }
 
-                if !summary.chapters.isEmpty {
-                    ContentSection(title: "Kapitel", systemImage: "list.number", tint: .indigo) {
-                        ChapterList(chapters: summary.chapters, onOpen: onOpenTime)
+                let course = courseEntries(of: summary)
+                if !course.isEmpty {
+                    ContentSection(title: "Verlauf", systemImage: "point.topleft.down.to.point.bottomright.curvepath", tint: .indigo) {
+                        CourseTimeline(entries: course, onOpen: onOpenTime)
                     }
-                }
-
-                if !summary.keyPoints.isEmpty {
-                    ContentSection(title: "Kernpunkte", systemImage: "list.bullet") {
-                        SourcedBulletList(items: summary.keyPoints, tint: .accentColor, sourceTimes: summary.sourceTimes, onOpen: onOpenTime)
-                    }
+                } else if summary.hasEarlierSections {
+                    EarlierSummaryHint(note: note)
                 }
 
                 ForEach(summary.templateSections.filter { !$0.points.isEmpty }) { section in
@@ -50,35 +48,9 @@ struct SummaryView: View {
                     }
                 }
 
-                if !summary.decisions.isEmpty {
-                    ContentSection(title: "Entscheidungen", systemImage: "checkmark.seal", tint: .green) {
-                        SourcedBulletList(items: summary.decisions, tint: .green, sourceTimes: summary.sourceTimes, onOpen: onOpenTime)
-                    }
-                }
-
-                if !summary.openQuestions.isEmpty {
-                    ContentSection(title: "Offene Fragen", systemImage: "questionmark.bubble", tint: .orange) {
-                        SourcedBulletList(items: summary.openQuestions, tint: .orange, sourceTimes: summary.sourceTimes, onOpen: onOpenTime)
-                    }
-                }
-
                 if !note.markers.isEmpty {
                     ContentSection(title: "Markierte Stellen", systemImage: "star.fill", tint: Theme.marker) {
                         markedPassages
-                    }
-                }
-
-                if !summary.topics.isEmpty {
-                    ContentSection(title: "Themen", systemImage: "square.stack.3d.up", tint: .purple) {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.large) {
-                            ForEach(summary.topics) { topic in
-                                VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-                                    Text(topic.title).font(.subheadline.weight(.semibold))
-                                    BulletList(items: topic.points)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -101,6 +73,32 @@ struct SummaryView: View {
                 }
                 .disabled(!note.hasText)
             }
+        }
+    }
+
+    /// The chapters of a long recording, else the outline.
+    private func courseEntries(of summary: NoteSummary) -> [CourseTimeline.Entry] {
+        if !summary.chapters.isEmpty {
+            return summary.chapters.map { chapter in
+                // The source jump subtracts the highlight padding; chapters start exactly.
+                CourseTimeline.Entry(
+                    id: chapter.id,
+                    title: chapter.title,
+                    text: chapter.overview,
+                    time: chapter.start + Marker.highlightPadding,
+                    label: "\(TimeFormatting.timestamp(chapter.start))–\(TimeFormatting.timestamp(chapter.end))"
+                )
+            }
+        }
+        return summary.outline.map { item in
+            let time = summary.sourceTimes[item.text]
+            return CourseTimeline.Entry(
+                id: item.id,
+                title: item.title,
+                text: item.text == item.title ? "" : item.text,
+                time: time,
+                label: time.map(TimeFormatting.timestamp)
+            )
         }
     }
 
@@ -178,49 +176,88 @@ struct SummaryView: View {
     }
 }
 
-/// Chapters of a long recording: time range, title and a short summary. Tapping plays the chapter.
-private struct ChapterList: View {
-    let chapters: [SummaryChapter]
+/// The course of the content as a timeline: a dot per part on a line, its title, one sentence
+/// and, where it is known, its position in the recording. Tapping a part plays it.
+private struct CourseTimeline: View {
+    struct Entry: Identifiable {
+        let id: UUID
+        let title: String
+        let text: String
+        let time: TimeInterval?
+        /// "12:34" or "12:34–15:00".
+        let label: String?
+    }
+
+    let entries: [Entry]
     let onOpen: (TimeInterval) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
-            ForEach(Array(chapters.enumerated()), id: \.element.id) { index, chapter in
-                Button {
-                    // The source jump subtracts the highlight padding; chapters start exactly.
-                    onOpen(chapter.start + Marker.highlightPadding)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.medium) {
-                        Text("\(index + 1)")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 22, height: 22)
-                            .background(.indigo, in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(chapter.title)
-                                    .font(.subheadline.weight(.semibold))
-                                    .multilineTextAlignment(.leading)
-                                Spacer(minLength: Theme.Spacing.small)
-                                Text("\(TimeFormatting.timestamp(chapter.start))–\(TimeFormatting.timestamp(chapter.end))")
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            if !chapter.overview.isEmpty {
-                                Text(chapter.overview)
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Spielt das Kapitel ab")
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                row(entry, isLast: index == entries.count - 1)
             }
         }
+    }
+
+    @ViewBuilder
+    private func row(_ entry: Entry, isLast: Bool) -> some View {
+        let content = HStack(alignment: .top, spacing: Theme.Spacing.medium) {
+            rail(isLast: isLast)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Spacing.small) {
+                    Text(entry.title)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: Theme.Spacing.small)
+                    if let label = entry.label {
+                        Label(label, systemImage: "play.fill")
+                            .labelStyle(.titleAndIcon)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.tint)
+                            .imageScale(.small)
+                    }
+                }
+                if !entry.text.isEmpty {
+                    Text(entry.text)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.bottom, isLast ? 0 : Theme.Spacing.large)
+        }
+        .contentShape(Rectangle())
+
+        if let time = entry.time {
+            Button { onOpen(time) } label: { content }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Spielt diese Stelle ab")
+        } else {
+            content
+                .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// The dot of a part and the line down to the next one.
+    private func rail(isLast: Bool) -> some View {
+        VStack(spacing: 0) {
+            Circle()
+                .strokeBorder(.indigo, lineWidth: 2)
+                .background(Circle().fill(.indigo.opacity(0.18)))
+                .frame(width: 11, height: 11)
+                .padding(.top, 4)
+            if !isLast {
+                Rectangle()
+                    .fill(.indigo.opacity(0.25))
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, 3)
+            }
+        }
+        .frame(width: 11)
+        .accessibilityHidden(true)
     }
 }
 
@@ -266,6 +303,40 @@ private struct SourceTimeButton: View {
         .buttonStyle(.borderless)
         .help("Stelle im Transkript anhören")
         .accessibilityLabel("Quelle bei \(TimeFormatting.timestamp(time)) anhören")
+    }
+}
+
+/// A summary of an earlier version: key points and lists instead of a course.
+private struct EarlierSummaryHint: View {
+    let note: Note
+    @Environment(ProcessingCoordinator.self) private var processing
+
+    var body: some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.medium) {
+            Image(systemName: "sparkles")
+                .foregroundStyle(.indigo)
+            VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                Text("Diese Zusammenfassung stammt aus einer früheren Version. Neu zusammengefasst zeigt sie den Verlauf des Gesprächs.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Neu zusammenfassen", systemImage: "sparkles") {
+                    processing.enqueue(.resummarize(note.id))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(note.status.isProcessing || !note.hasText)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Theme.Spacing.medium)
+        .background(.indigo.opacity(0.07), in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+    }
+}
+
+private extension NoteSummary {
+    /// Whether the summary has the lists earlier versions showed.
+    var hasEarlierSections: Bool {
+        !keyPoints.isEmpty || !decisions.isEmpty || !openQuestions.isEmpty || !topics.isEmpty
     }
 }
 

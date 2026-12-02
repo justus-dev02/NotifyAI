@@ -237,18 +237,17 @@ struct StatementQuoteTests {
         let generated = GeneratedSummary(
             title: "Titel",
             overview: "",
-            keyPoints: [
-                GeneratedStatement(quote: " Aber Mittwoch ist es fertig. ", text: "Fertig bis Mittwoch."),
-                GeneratedStatement(quote: "", text: "Ohne Zitat."),
+            outline: [
+                GeneratedOutlineItem(quote: " Aber Mittwoch ist es fertig. ", title: " Zeitplan ", text: "Fertig bis Mittwoch."),
+                GeneratedOutlineItem(quote: "", title: "Rest", text: "Ohne Zitat."),
+                GeneratedOutlineItem(quote: "Hast du das mit Brasilien mitbekommen?", title: "", text: ""),
+                GeneratedOutlineItem(quote: "", title: "", text: "Nur ein Satz."),
             ],
-            decisions: [],
-            openQuestions: [GeneratedStatement(quote: "Hast du das mit Brasilien mitbekommen?", text: "")],
-            topics: [],
             keywords: []
         )
         let summary = generated.noteSummary()
-        #expect(summary.keyPoints == ["Fertig bis Mittwoch.", "Ohne Zitat."])
-        #expect(summary.openQuestions.isEmpty)
+        #expect(summary.outline.map(\.title) == ["Zeitplan", "Rest", "Nur ein Satz."])
+        #expect(summary.outline.map(\.text) == ["Fertig bis Mittwoch.", "Ohne Zitat.", "Nur ein Satz."])
         #expect(summary.evidence == ["Fertig bis Mittwoch.": "Aber Mittwoch ist es fertig."])
     }
 

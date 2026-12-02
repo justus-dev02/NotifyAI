@@ -48,13 +48,17 @@ struct GeneratedStatement {
     var text: String
 }
 
-@Generable(description: "A topic that was discussed")
-struct GeneratedTopic {
-    @Guide(description: "A short topic title of at most five words")
+@Generable(description: "One part of the content, in the order the parts came up")
+struct GeneratedOutlineItem {
+    // The quote comes first: the model finds the place before it describes it.
+    @Guide(description: "Words of the text where this part starts or that carry it, copied word for word, at most 15 words; an empty string if you only received notes about the text")
+    var quote: String
+
+    @Guide(description: "A specific title of two to five words naming what this part is about")
     var title: String
 
-    @Guide(description: "What was said about the topic", .maximumCount(4))
-    var points: [String]
+    @Guide(description: "One sentence with the concrete content or outcome of this part: names, numbers, what was agreed or left open")
+    var text: String
 }
 
 @Generable(description: "The condensed content of one chapter of a long recording")
@@ -95,36 +99,29 @@ struct GeneratedSummary {
     @Guide(description: "Two to four sentences describing what the content is about and its outcome")
     var overview: String
 
-    @Guide(description: "The most important points", .maximumCount(7))
-    var keyPoints: [GeneratedStatement]
-
-    @Guide(description: "Decisions that were explicitly made; empty if none were made", .maximumCount(6))
-    var decisions: [GeneratedStatement]
-
-    @Guide(description: "Questions or problems that were explicitly left open; empty if there are none", .maximumCount(5))
-    var openQuestions: [GeneratedStatement]
-
-    @Guide(description: "The main topics in the order they came up", .maximumCount(5))
-    var topics: [GeneratedTopic]
+    @Guide(description: "The course of the content: its main parts in chronological order, two to six, each a distinct subject. A short text has two or three", .maximumCount(6))
+    var outline: [GeneratedOutlineItem]
 
     @Guide(description: "One to three keywords that identify this content, e.g. the main subject, project, product or customer. Each one to three words, no dates, no generic words like meeting or discussion", .maximumCount(3))
     var keywords: [String]
 
     func noteSummary() -> NoteSummary {
-        NoteSummary(
+        var evidence: [String: String] = [:]
+        let items = outline.compactMap { item -> SummaryOutlineItem? in
+            let title = item.title.cleaned
+            let text = item.text.cleaned
+            guard !title.isEmpty || !text.isEmpty else { return nil }
+            let quote = item.quote.cleaned
+            if !text.isEmpty, !quote.isEmpty { evidence[text] = quote }
+            return SummaryOutlineItem(title: title.isEmpty ? text : title, text: text)
+        }
+        return NoteSummary(
             suggestedTitle: title.cleaned.nilIfEmpty,
             overview: overview.cleaned,
-            keyPoints: keyPoints.texts,
-            decisions: decisions.texts,
-            openQuestions: openQuestions.texts,
-            topics: topics.compactMap { topic in
-                let title = topic.title.cleaned
-                guard !title.isEmpty else { return nil }
-                return SummaryTopic(title: title, points: topic.points.cleaned)
-            },
+            outline: items,
             source: .appleIntelligence,
             keywords: keywords.cleaned,
-            evidence: (keyPoints + decisions + openQuestions).evidence
+            evidence: evidence
         )
     }
 }

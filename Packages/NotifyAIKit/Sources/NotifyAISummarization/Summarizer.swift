@@ -111,7 +111,7 @@ extension Summarizer {
         request.markedPassages = chapter.markedPassages
         let summary = try await summarize(request) { _ in }
         return ChapterDigest(
-            title: summary.suggestedTitle ?? summary.topics.first?.title ?? summary.keywords.first
+            title: summary.suggestedTitle ?? summary.outline.first?.title ?? summary.topics.first?.title ?? summary.keywords.first
                 ?? String(localized: "Kapitel \(chapter.number)", bundle: .module),
             overview: summary.overview,
             keyPoints: summary.keyPoints,
@@ -142,7 +142,8 @@ extension Summarizer {
 }
 
 /// Combines chapter digests without a language model: lists are concatenated and
-/// de-duplicated, key points are taken evenly from all chapters.
+/// de-duplicated, key points are taken evenly from all chapters. Every chapter becomes an
+/// outline item; a recording shows its chapters instead, a collection its notes.
 enum ChapterMerger {
     static func merge(_ chapters: [TimedDigest]) -> NoteSummary {
         let digests = chapters.map(\.digest)
@@ -158,6 +159,7 @@ enum ChapterMerger {
         return NoteSummary(
             suggestedTitle: digests.first?.title,
             overview: overview,
+            outline: digests.map { SummaryOutlineItem(title: $0.title, text: $0.overview) },
             keyPoints: keyPoints,
             decisions: unique(digests.flatMap(\.decisions), limit: 8),
             openQuestions: unique(digests.flatMap(\.openQuestions), limit: 6),
@@ -405,11 +407,10 @@ package struct SummarizationService: Sendable {
         return Self.applyingTemplate(of: request, to: summary)
     }
 
-    /// A template's sections: the ones it leaves out are removed after every summarizer (the
-    /// extractive fallback has no instructions to follow), and a missing part is noted.
+    /// A template's headings are filled only by the language model; without it that is noted.
     static func applyingTemplate(of request: SummaryRequest, to summary: NoteSummary) -> NoteSummary {
         guard let template = request.template else { return summary }
-        var summary = summary.restricted(to: template.sections)
+        var summary = summary
         if !template.headings.isEmpty, summary.templateSections.isEmpty, summary.source == .extractive {
             summary.processingNotes.append(String(localized: "Die eigenen Abschnitte der Vorlage „\(template.name)“ werden nur mit Apple Intelligence ausgefüllt.", bundle: .module))
         }

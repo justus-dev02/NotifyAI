@@ -8,8 +8,7 @@ import NotifyAICore
 import NotifyAISupport
 import OSLog
 
-/// Templates of the user's own: their instructions, the sections they leave out and their
-/// headings, which a separate request fills with points.
+/// Templates of the user's own: their instructions and their headings, which a separate request fills with points.
 extension FoundationModelSummarizer {
     /// Fills the headings of the user's template from `source`. A failure costs only these
     /// sections, never the summary, and is noted.
@@ -49,25 +48,8 @@ extension FoundationModelSummarizer {
     /// What the summary should focus on: the user's template, or the kind of conversation.
     package static func guidance(for request: SummaryRequest) -> String {
         guard let template = request.template else { return request.focus.modelGuidance }
-        var guidance = template.instructions.isEmpty
+        return template.instructions.isEmpty
             ? request.focus.modelGuidance
             : "The user describes what matters to them: \(template.instructions)"
-        let omitted = SummarySection.allCases.filter { !template.sections.contains($0) }.map(\.modelName)
-        if !omitted.isEmpty {
-            guidance += " Leave these lists empty, the user does not want them: \(omitted.joined(separator: ", "))."
-        }
-        return guidance
-    }
-}
-
-private extension SummarySection {
-    /// The name of the section in the output schema, for the instructions.
-    var modelName: String {
-        switch self {
-        case .keyPoints: "keyPoints"
-        case .decisions: "decisions"
-        case .openQuestions: "openQuestions"
-        case .topics: "topics"
-        }
     }
 }

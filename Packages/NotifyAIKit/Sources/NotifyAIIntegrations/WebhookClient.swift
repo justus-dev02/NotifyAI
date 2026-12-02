@@ -36,6 +36,7 @@ struct WebhookClient {
         let summary = snapshot.summary.map { summary in
             Payload.Summary(
                 overview: redact(summary.overview),
+                outline: summary.outline.map { Payload.OutlineItem(title: redact($0.title), text: redact($0.text)) },
                 keyPoints: summary.keyPoints.map(redact),
                 decisions: summary.decisions.map(redact),
                 openQuestions: summary.openQuestions.map(redact),
@@ -105,11 +106,18 @@ struct WebhookPayload: Encodable {
 
     struct Summary: Encodable {
         let overview: String
+        let outline: [OutlineItem]
+        /// Filled by summaries of earlier versions and by the extractive fallback.
         let keyPoints: [String]
         let decisions: [String]
         let openQuestions: [String]
         let topics: [Section]
         let sections: [Section]
+    }
+
+    struct OutlineItem: Encodable {
+        let title: String
+        let text: String
     }
 
     struct Section: Encodable {

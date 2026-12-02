@@ -67,36 +67,22 @@ extension SampleData {
     private static func roadmapSummary(segments: [TranscriptSegment], createdAt: Date) -> NoteSummary {
         NoteSummary(
             overview: "The team agreed on the Q4 roadmap: offline sync ships first, the new onboarding follows in November and the pricing page goes live before Black Friday.",
-            keyPoints: [
-                "Offline sync is the most requested feature – mentioned in 8 of the last 10 customer interviews.",
-                "Engineering estimates six weeks with two people for offline sync.",
-                "The onboarding design is finished, so moving it to November carries little risk.",
-                "The pricing page is mostly content work and takes about two days.",
-            ],
-            decisions: [
-                "Offline sync is the top priority for Q4.",
-                "The new onboarding moves to November.",
-            ],
-            openQuestions: ["Do we keep supporting the old Android version in Q4?"],
-            topics: [
-                SummaryTopic(title: "Offline sync", points: ["Six weeks, two engineers", "Top customer request"]),
-                SummaryTopic(title: "Pricing page", points: ["Live before Black Friday", "Copy due October 31"]),
+            outline: [
+                SummaryOutlineItem(title: "Customer demand", text: "Offline sync came up in 8 of the last 10 customer interviews."),
+                SummaryOutlineItem(title: "Offline sync first", text: "Six weeks with two engineers; the team makes it the top priority for Q4."),
+                SummaryOutlineItem(title: "Onboarding in November", text: "The design is finished, so moving it carries little risk."),
+                SummaryOutlineItem(title: "Pricing before Black Friday", text: "Mostly content work, about two days once marketing sends the copy."),
+                SummaryOutlineItem(title: "Android support", text: "Still open whether the old Android version stays supported in Q4."),
             ],
             source: .appleIntelligence,
             createdAt: createdAt,
             keywords: ["Roadmap", "Offline sync", "Pricing"],
             sourceTimes: [
-                "Offline sync is the most requested feature – mentioned in 8 of the last 10 customer interviews.": segments[2].start,
-                "Engineering estimates six weeks with two people for offline sync.": segments[1].start,
-                "The onboarding design is finished, so moving it to November carries little risk.": segments[4].start,
-                "The pricing page is mostly content work and takes about two days.": segments[7].start,
-                "Offline sync is the top priority for Q4.": segments[3].start,
-                "The new onboarding moves to November.": segments[4].start,
-                "Update the roadmap document": segments[8].start,
-                "Test the onboarding prototype with five customers": segments[5].start,
-                "Get the final pricing copy from marketing": segments[8].start,
-                "Check Android usage with support": segments[10].start,
-                "Do we keep supporting the old Android version in Q4?": segments[9].start,
+                "Offline sync came up in 8 of the last 10 customer interviews.": segments[1].start,
+                "Six weeks with two engineers; the team makes it the top priority for Q4.": segments[3].start,
+                "The design is finished, so moving it carries little risk.": segments[4].start,
+                "Mostly content work, about two days once marketing sends the copy.": segments[7].start,
+                "Still open whether the old Android version stays supported in Q4.": segments[9].start,
             ]
         )
     }
@@ -109,8 +95,8 @@ extension SampleData {
             ("Emma", "Honestly, someone types along in a shared document, and half of the decisions get lost anyway."),
             ("Me", "What happens after the meeting?"),
             ("Emma", "Someone writes a summary, usually a day later. By then nobody remembers who promised what."),
-            ("Me", "If you had a summary with tasks right after the call, what would you do with it?"),
-            ("Emma", "Send it to Notion, definitely. And I'd want every task to link back to where it was said."),
+            ("Me", "If you had a summary right after the call, what would you do with it?"),
+            ("Emma", "Send it to Notion, definitely. And I'd want every point to link back to where it was said."),
             ("Me", "How important is it that recordings stay on the device?"),
             ("Emma", "Very. Our legal team won't approve anything that uploads customer calls to a cloud service."),
         ])
@@ -120,13 +106,12 @@ extension SampleData {
         note.setLabels(["Research"])
         note.summary = NoteSummary(
             overview: "Emma’s team loses decisions because notes are typed by hand and summarized a day later. On-device processing is a must for their legal team.",
-            keyPoints: [
-                "Notes are typed into a shared document during the meeting.",
-                "Summaries arrive a day later, and task owners are often unclear.",
-                "Tasks should link back to the moment they were agreed.",
-                "Recordings must not be uploaded to a cloud service.",
+            outline: [
+                SummaryOutlineItem(title: "Notes today", text: "Someone types into a shared document; decisions get lost."),
+                SummaryOutlineItem(title: "After the meeting", text: "The summary arrives a day later, and nobody remembers who promised what."),
+                SummaryOutlineItem(title: "Notion and sources", text: "Emma wants summaries in Notion, linked to the moment something was said."),
+                SummaryOutlineItem(title: "Privacy", text: "Legal won’t approve uploading customer calls to a cloud service."),
             ],
-            openQuestions: ["Which Notion workspace layout does Northwind use?"],
             source: .appleIntelligence,
             createdAt: createdAt,
             keywords: ["Interview", "Notion", "Privacy"]

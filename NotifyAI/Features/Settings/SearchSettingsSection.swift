@@ -44,7 +44,7 @@ struct SearchSettingsSection: View {
         } header: {
             Text("Suche")
         } footer: {
-            Text("Ein Sprachmodell von Apple erkennt, was gemeint ist, auch wenn eine Frage andere Worte benutzt als die Notiz, und findet zusammengehörige Notizen. Es wird einmalig von Apple geladen und läuft danach ohne Internet auf diesem Gerät. Nach dem Laden werden alle Notizen im Hintergrund neu durchsucht.")
+            Text("Findet Notizen auch, wenn die Frage andere Worte benutzt. Wird einmalig von Apple geladen und läuft danach offline auf diesem Gerät.")
         }
         .task(id: languageCode) {
             model.refresh(for: languageCode, using: knowledge)

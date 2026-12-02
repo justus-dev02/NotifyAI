@@ -17,6 +17,12 @@ public struct NoteSummary: Codable, Hashable, Sendable {
 
     public var suggestedTitle: String?
     public var overview: String
+    /// The course of the content: its parts in the order they came up, each with a short
+    /// title and one sentence. What the summary shows below the overview.
+    public var outline: [SummaryOutlineItem]
+    /// Key points, decisions and open questions: written by earlier versions and by the
+    /// extractive fallback. Not shown anymore; exports and search use them when a summary has
+    /// no outline, and long texts are condensed into them on the way to the summary.
     public var keyPoints: [String]
     public var decisions: [String]
     public var openQuestions: [String]
@@ -27,7 +33,8 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     public var createdAt: Date
     /// One to three keywords that identify the content; used for automatic titles and search.
     public var keywords: [String]
-    /// Transcript position (seconds) that supports a key point, decision or question, by item text.
+    /// Transcript position (seconds) that supports an outline item, a key point, decision or
+    /// question, by item text.
     public var sourceTimes: [String: TimeInterval]
     /// Chapters of a long recording, empty for short ones.
     public var chapters: [SummaryChapter]
@@ -46,6 +53,7 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     public init(
         suggestedTitle: String? = nil,
         overview: String,
+        outline: [SummaryOutlineItem] = [],
         keyPoints: [String] = [],
         decisions: [String] = [],
         openQuestions: [String] = [],
@@ -68,6 +76,7 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         self.sourceTimes = sourceTimes
         self.suggestedTitle = suggestedTitle
         self.overview = overview
+        self.outline = outline
         self.keyPoints = keyPoints
         self.decisions = decisions
         self.openQuestions = openQuestions
@@ -78,18 +87,19 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case suggestedTitle, overview, keyPoints, decisions, openQuestions, topics
+        case suggestedTitle, overview, outline, keyPoints, decisions, openQuestions, topics
         case source, fallbackReason, createdAt, keywords, sourceTimes, chapters, processingNotes, templateSections
         case evidence
     }
 
     /// Tasks of summaries saved by earlier versions are ignored: the app has no tasks anymore.
-    /// Summaries saved before `keywords`, `sourceTimes`, `chapters`, `processingNotes`,
+    /// Summaries saved before `outline`, `keywords`, `sourceTimes`, `chapters`, `processingNotes`,
     /// `templateSections` and `evidence` existed decode with empty values.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         suggestedTitle = try container.decodeIfPresent(String.self, forKey: .suggestedTitle)
         overview = try container.decode(String.self, forKey: .overview)
+        outline = try container.decodeIfPresent([SummaryOutlineItem].self, forKey: .outline) ?? []
         keyPoints = try container.decode([String].self, forKey: .keyPoints)
         decisions = try container.decode([String].self, forKey: .decisions)
         openQuestions = try container.decode([String].self, forKey: .openQuestions)
@@ -106,6 +116,15 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     }
 }
 
+extension NoteSummary {
+    /// The outline as lines of text ("Title: sentence"), for exports, search and prompts.
+    public var outlineLines: [String] {
+        outline.map { item in
+            item.text.isEmpty || item.text == item.title ? item.title : "\(item.title): \(item.text)"
+        }
+    }
+}
+
 public struct SummaryTopic: Identifiable, Codable, Hashable, Sendable {
     public var id: UUID
     public var title: String
@@ -115,5 +134,19 @@ public struct SummaryTopic: Identifiable, Codable, Hashable, Sendable {
         self.id = id
         self.title = title
         self.points = points
+    }
+}
+
+/// One part of the course of a conversation or document: what it was about, in one sentence.
+/// Its transcript position is in `NoteSummary.sourceTimes` under `text`.
+public struct SummaryOutlineItem: Identifiable, Codable, Hashable, Sendable {
+    public var id: UUID
+    public var title: String
+    public var text: String
+
+    public init(id: UUID = UUID(), title: String, text: String) {
+        self.id = id
+        self.title = title
+        self.text = text
     }
 }

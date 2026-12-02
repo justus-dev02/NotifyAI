@@ -82,7 +82,7 @@ struct EvidencePool: Sendable {
 extension NoteSummary {
     /// The key points, decisions and open questions: everything that carries a quote.
     var quotedStatements: [String] {
-        keyPoints + decisions + openQuestions
+        outline.map(\.text) + keyPoints + decisions + openQuestions
     }
 }
 

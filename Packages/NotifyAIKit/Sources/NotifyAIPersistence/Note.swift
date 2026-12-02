@@ -259,7 +259,8 @@ extension VoiceProfile {
 }
 
 extension SummaryTemplate {
-    /// The standard sections the template generates.
+    /// The standard sections earlier versions let a template leave out. Summaries no longer
+    /// have these sections; the value is kept so older stores stay readable.
     public package(set) var sections: Set<SummarySection> {
         get {
             // Sections an earlier version offered (tasks) are left out, not a reason to fail.

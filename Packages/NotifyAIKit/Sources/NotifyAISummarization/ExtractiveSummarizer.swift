@@ -12,7 +12,9 @@ import NotifyAISupport
 ///
 /// It does not write new text. It selects the most informative sentences (term frequency
 /// weighted, with a bonus for passages the user marked) and sorts sentences into decisions
-/// and open questions using cue words. The UI labels the result accordingly.
+/// and open questions using cue words. Its outline splits the text into consecutive parts,
+/// each titled with its keywords and represented by its most informative sentence. The UI
+/// labels the result accordingly.
 struct ExtractiveSummarizer: Summarizer {
     private let keyPointCount = 5
 
@@ -37,6 +39,7 @@ struct ExtractiveSummarizer: Summarizer {
         progress(1)
         return NoteSummary(
             overview: ranked.prefix(2).sorted().map { sentences[$0] }.joined(separator: " "),
+            outline: outline(of: sentences, ranked: ranked, languageCode: request.language.languageCode),
             keyPoints: Array(notedLines.prefix(Self.userNoteKeyPointLimit)) + keyPoints,
             decisions: Array(decisions.prefix(6)),
             openQuestions: Array(questions.prefix(5)),
@@ -79,6 +82,32 @@ struct ExtractiveSummarizer: Summarizer {
             return score
         }
         return scores.indices.sorted { scores[$0] > scores[$1] }
+    }
+
+    // MARK: - Outline
+
+    /// Consecutive parts of the text, about one per 8 sentences, between two and five. Each is
+    /// represented by its best-ranked sentence and titled with its keywords.
+    func outline(of sentences: [String], ranked: [Int], languageCode: String) -> [SummaryOutlineItem] {
+        guard sentences.count >= 4 else { return [] }
+        let count = min(5, max(2, sentences.count / 8))
+        let size = Double(sentences.count) / Double(count)
+        var rank = [Int](repeating: 0, count: sentences.count)
+        for (position, index) in ranked.enumerated() {
+            rank[index] = position
+        }
+        var seenTitles = Set<String>()
+        return (0..<count).compactMap { part in
+            let range = Int((Double(part) * size).rounded())..<Int((Double(part + 1) * size).rounded())
+            guard let best = range.min(by: { rank[$0] < rank[$1] }) else { return nil }
+            let text = sentences[range].joined(separator: " ")
+            let keywords = TextAnalysis.keywords(in: text, languageCode: languageCode, limit: 2)
+                .filter { seenTitles.insert($0.lowercased()).inserted }
+            let title = keywords.isEmpty
+                ? String(localized: "Teil \(part + 1)", bundle: .module)
+                : keywords.joined(separator: ", ")
+            return SummaryOutlineItem(title: title, text: sentences[best])
+        }
     }
 
     /// Frequent nouns become topics, each with the first sentences that mention them.

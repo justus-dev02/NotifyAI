@@ -20,7 +20,7 @@ public enum SampleData {
                           participants: ["Anna", "Ben"], bodyText: "Anna erstellt die Präsentation bis Freitag. Ben prüft das Budget.")
         weekly.summary = NoteSummary(
             overview: "Planung der Herbstkampagne.",
-            keyPoints: ["Die Kampagne startet im Oktober."],
+            outline: [SummaryOutlineItem(title: "Start", text: "Die Kampagne startet im Oktober.")],
             source: .extractive
         )
         let review = Note(title: "Projekt-Review", isTitleUserDefined: true, createdAt: now.addingTimeInterval(-86_400), kind: .document,

@@ -17,8 +17,8 @@ struct AnalysisSettingsSection: View {
             languageModelStatus
             Toggle(isOn: $analysis.summarizeWhileRecording) {
                 SettingLabel(
-                    "Lange Aufnahmen schon während der Aufnahme zusammenfassen",
-                    detail: "Aufnahmen ab 20 Minuten werden in Kapitel von etwa 10 Minuten geteilt. Fertige Kapitel werden bereits während der Aufnahme verdichtet, damit die Zusammenfassung Sekunden nach dem Stopp bereitsteht. Pausiert automatisch, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist. Benötigt das Live-Transkript."
+                    "Schon während der Aufnahme zusammenfassen",
+                    detail: "Ab 20 Minuten: fertige Kapitel werden laufend verdichtet, die Zusammenfassung steht Sekunden nach dem Stopp bereit. Benötigt das Live-Transkript."
                 )
             }
             .disabled(!settings.transcription.liveTranscription)
@@ -32,6 +32,8 @@ struct AnalysisSettingsSection: View {
             #endif
         } header: {
             Text("Auswertung")
+        } footer: {
+            Text("Pausiert, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist.")
         }
     }
 

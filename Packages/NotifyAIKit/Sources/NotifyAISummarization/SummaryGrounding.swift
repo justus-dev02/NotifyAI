@@ -7,7 +7,7 @@ import Foundation
 import NotifyAICore
 import NotifyAISupport
 
-/// Keeps only the key points, decisions and open questions the text supports.
+/// Keeps only the outline items, key points, decisions and open questions the text supports.
 ///
 /// A small on-device model tends to fill every list: it invents decisions and turns a
 /// question into a fact ("bleibt Söder …, oder nicht?" becomes "Söder bleibt").
@@ -20,6 +20,10 @@ import NotifyAISupport
 ///   the quote (also as part of a compound: "Datei" in "Gemeindedatei"), or else
 /// - the statement's own words are found in one passage, like a sentence the extractive
 ///   summary took from the text. A passage without a question is preferred.
+///
+/// An outline item describes a part of the text rather than stating a fact. It is checked like a
+/// key point; when that fails, it is kept if its title and sentence share two content words with
+/// the text, so a fair paraphrase of a part is not lost.
 ///
 /// A question supports an open question, or a key point that reports the question ("Ben
 /// fragt, ob …"), but never a decision or a key point that states it as a fact.
@@ -79,6 +83,9 @@ package struct SummaryGrounding: Sendable {
 
     package func apply(to summary: NoteSummary) -> NoteSummary {
         var grounded = summary
+        grounded.outline = summary.outline.filter { item in
+            isSupported(item.text, quote: summary.evidence[item.text], as: .keyPoint) || describesText(item)
+        }
         grounded.keyPoints = summary.keyPoints.filter { isSupported($0, quote: summary.evidence[$0], as: .keyPoint) }
         grounded.decisions = summary.decisions.filter { isSupported($0, quote: summary.evidence[$0], as: .decision) }
         grounded.openQuestions = summary.openQuestions.filter { isSupported($0, quote: summary.evidence[$0], as: .openQuestion) }
@@ -89,6 +96,12 @@ package struct SummaryGrounding: Sendable {
             SummaryTopic(id: section.id, title: section.title, points: section.points.filter(isSupported))
         }
         return grounded
+    }
+
+    /// Whether an outline item names at least two content words of the text.
+    func describesText(_ item: SummaryOutlineItem) -> Bool {
+        let terms = Set(TextAnalysis.terms(in: item.title + " " + item.text, languageCode: languageCode))
+        return terms.count { textTerms.contains($0) } >= min(2, terms.count) && !terms.isEmpty
     }
 
     /// Whether the statement shares a content word with the text.

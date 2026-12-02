@@ -127,7 +127,7 @@ struct TemplateSettingsSection: View {
             } header: {
                 Text("Vorlagen für Zusammenfassungen")
             } footer: {
-                Text("Jede Notiz wird mit einer Vorlage zusammengefasst. Du wählst sie vor der Aufnahme bei „Art des Gesprächs“ oder später in der Notiz. Eine mitgelieferte Vorlage kannst du als eigene anpassen.")
+                Text("Gewählt vor der Aufnahme oder später in der Notiz. Über ⋯ passt du eine Vorlage als eigene an.")
             }
             Section {
                 ForEach(templates) { template in
@@ -161,7 +161,7 @@ struct TemplateSettingsSection: View {
             } header: {
                 Text("Eigene Vorlagen")
             } footer: {
-                Text("Eigene Vorlagen legen fest, worauf die Zusammenfassung achtet, welche Abschnitte sie hat und welche eigenen Überschriften sie füllt.")
+                Text("Eigene Vorlagen legen fest, worauf die Zusammenfassung achtet und welche eigenen Überschriften sie zusätzlich füllt.")
             }
         }
         .sheet(item: $editing) { editing in
@@ -175,9 +175,7 @@ struct TemplateSettingsSection: View {
     }
 
     private func summary(of template: SummaryTemplate) -> String {
-        template.customHeadings.isEmpty
-            ? String(localized: "\(template.sections.count) Abschnitte")
-            : String(localized: "\(template.sections.count) Abschnitte · \(template.customHeadings.count) eigene")
+        template.customHeadings.isEmpty ? "" : String(localized: "\(template.customHeadings.count) eigene Überschriften")
     }
 
     private func delete(_ template: SummaryTemplate) {
@@ -197,16 +195,18 @@ private struct BuiltInTemplateRow: View {
     let onAdapt: () -> Void
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .center, spacing: 10) {
             Image(systemName: focus.symbolName)
                 .foregroundStyle(.tint)
                 .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(focus.title)
+                // One line: the whole description is in the template's menu and when adapting it.
                 Text(focus.summaryDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .help(focus.summaryDescription)
             }
             Spacer(minLength: 8)
             if isDefault {
@@ -278,11 +278,6 @@ struct TemplateEditorSheet: View {
                 } footer: {
                     Text("Zum Beispiel: „Achte auf Wünsche und Einwände des Kunden, Budget und Zeitplan.“")
                 }
-                Section("Abschnitte") {
-                    ForEach(SummarySection.allCases) { section in
-                        Toggle(section.title, isOn: binding(for: section))
-                    }
-                }
                 Section {
                     ForEach(draft.headings, id: \.self) { heading in
                         Text(heading)
@@ -326,15 +321,6 @@ struct TemplateEditorSheet: View {
         }
     }
 
-    private func binding(for section: SummarySection) -> Binding<Bool> {
-        Binding(
-            get: { draft.sections.contains(section) },
-            set: { isOn in
-                if isOn { draft.sections.formUnion([section]) } else { draft.sections.remove(section) }
-            }
-        )
-    }
-
     private func addHeading() {
         let heading = newHeading.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !heading.isEmpty, !draft.headings.contains(heading) else { return }
@@ -352,17 +338,6 @@ struct TemplateEditorSheet: View {
             dismiss()
         } catch {
             errorMessage = error.localizedDescription
-        }
-    }
-}
-
-extension SummarySection {
-    var title: String {
-        switch self {
-        case .keyPoints: String(localized: "Kernpunkte")
-        case .decisions: String(localized: "Entscheidungen")
-        case .openQuestions: String(localized: "Offene Fragen")
-        case .topics: String(localized: "Themen")
         }
     }
 }

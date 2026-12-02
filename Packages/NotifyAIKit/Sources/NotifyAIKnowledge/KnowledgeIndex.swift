@@ -398,12 +398,13 @@ struct KnowledgeIndexBuilder: Sendable {
 
     /// The summary's sentences without section labels, for entity recognition.
     static func summaryContent(_ summary: NoteSummary) -> String {
-        ([summary.overview] + summary.keyPoints + summary.decisions + summary.openQuestions)
+        ([summary.overview] + summary.outline.map(\.text) + summary.keyPoints + summary.decisions + summary.openQuestions)
             .joined(separator: "\n")
     }
 
     static func summaryText(_ summary: NoteSummary) -> String {
         var lines = ["Zusammenfassung: \(summary.overview)"]
+        if !summary.outline.isEmpty { lines.append("Verlauf: " + summary.outlineLines.joined(separator: "; ")) }
         if !summary.keyPoints.isEmpty { lines.append("Kernpunkte: " + summary.keyPoints.joined(separator: "; ")) }
         if !summary.decisions.isEmpty { lines.append("Entscheidungen: " + summary.decisions.joined(separator: "; ")) }
         if !summary.openQuestions.isEmpty { lines.append("Offene Fragen: " + summary.openQuestions.joined(separator: "; ")) }

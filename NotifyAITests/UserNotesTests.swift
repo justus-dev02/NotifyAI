@@ -199,7 +199,7 @@ struct UserNotesSummaryTests {
     @Test("The template's own headings are filled from the notes as well")
     func templateHeadings() async throws {
         let responder = TemplateResponder(sections: [["Rückruf bis Freitag"]])
-        let template = TemplateGuidance(name: "Vertrieb", instructions: "", sections: [.keyPoints], headings: ["Einwände"])
+        let template = TemplateGuidance(name: "Vertrieb", instructions: "", headings: ["Einwände"])
         var request = request(notes: "Rückruf bis Freitag")
         request.template = template
         let summary = try await service(responder).summarize(request) { _ in }

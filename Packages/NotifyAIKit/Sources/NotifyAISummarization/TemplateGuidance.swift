@@ -14,21 +14,18 @@ package struct TemplateGuidance: Equatable, Sendable {
     var name: String
     /// What to pay attention to, in the user's words.
     var instructions: String
-    /// The standard sections to generate; the others stay empty.
-    var sections: Set<SummarySection>
     /// Headings of the user's own, each filled with points.
     var headings: [String]
 
-    package init(name: String, instructions: String, sections: Set<SummarySection>, headings: [String]) {
+    package init(name: String, instructions: String, headings: [String]) {
         self.name = name
         self.instructions = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.sections = sections
         self.headings = headings.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
     @MainActor
     package init(_ template: SummaryTemplate) {
-        self.init(name: template.name, instructions: template.instructions, sections: template.sections, headings: template.customHeadings)
+        self.init(name: template.name, instructions: template.instructions, headings: template.customHeadings)
     }
 }
 
@@ -53,17 +50,5 @@ package struct TemplateLookup {
 
     package func guidance(for note: Note) -> TemplateGuidance? {
         note.summaryTemplateID.flatMap(template(id:)).map(TemplateGuidance.init)
-    }
-}
-
-extension NoteSummary {
-    /// The summary without the standard sections the template leaves out.
-    func restricted(to sections: Set<SummarySection>) -> NoteSummary {
-        var summary = self
-        if !sections.contains(.keyPoints) { summary.keyPoints = [] }
-        if !sections.contains(.decisions) { summary.decisions = [] }
-        if !sections.contains(.openQuestions) { summary.openQuestions = [] }
-        if !sections.contains(.topics) { summary.topics = [] }
-        return summary
     }
 }

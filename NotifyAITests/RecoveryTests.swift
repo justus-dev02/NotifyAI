@@ -111,14 +111,12 @@ enum Scripted {
         texts.map { GeneratedStatement(quote: quote, text: $0) }
     }
 
+    /// A summary whose outline has one part per point.
     static func generatedSummary(keyPoints: [String]) -> GeneratedSummary {
         GeneratedSummary(
             title: "Titel",
             overview: "Überblick",
-            keyPoints: statements(keyPoints),
-            decisions: [],
-            openQuestions: [],
-            topics: [],
+            outline: keyPoints.map { GeneratedOutlineItem(quote: "", title: "Teil", text: $0) },
             keywords: []
         )
     }

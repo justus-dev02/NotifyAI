@@ -16,14 +16,11 @@ import SwiftData
 /// Errors when saving a template, shown to the user.
 public enum SummaryTemplateError: LocalizedError {
     case emptyName
-    case nothingToSummarize
 
     public var errorDescription: String? {
         switch self {
         case .emptyName:
             String(localized: "Bitte gib der Vorlage einen Namen.", bundle: .module)
-        case .nothingToSummarize:
-            String(localized: "Wähle mindestens einen Abschnitt oder lege eine eigene Überschrift an.", bundle: .module)
         }
     }
 }
@@ -37,7 +34,6 @@ public final class SummaryTemplates {
         public var name = ""
         public var symbolName = "doc.text"
         public var instructions = ""
-        public var sections = Set(SummarySection.allCases)
         public var headings: [String] = []
 
         public init() {}
@@ -46,7 +42,6 @@ public final class SummaryTemplates {
             name = template.name
             symbolName = template.symbolName
             instructions = template.instructions
-            sections = template.sections
             headings = template.customHeadings
         }
     }
@@ -83,7 +78,7 @@ public final class SummaryTemplates {
             name: fields.name,
             symbolName: draft.symbolName,
             instructions: fields.instructions,
-            sectionsData: SummaryTemplate.encode(draft.sections),
+            sectionsData: SummaryTemplate.encode(Set(SummarySection.allCases)),
             customHeadings: fields.headings
         )
         try store.insertModel(template)
@@ -95,7 +90,6 @@ public final class SummaryTemplates {
         template.name = fields.name
         template.symbolName = draft.symbolName
         template.instructions = fields.instructions
-        template.sections = draft.sections
         template.customHeadings = fields.headings
         template.updatedAt = .now
         try store.save()
@@ -139,7 +133,6 @@ public final class SummaryTemplates {
         let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw SummaryTemplateError.emptyName }
         let headings = draft.headings.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        guard !draft.sections.isEmpty || !headings.isEmpty else { throw SummaryTemplateError.nothingToSummarize }
         return (name, draft.instructions.trimmingCharacters(in: .whitespacesAndNewlines), headings)
     }
 }

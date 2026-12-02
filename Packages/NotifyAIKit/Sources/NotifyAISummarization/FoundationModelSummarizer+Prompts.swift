@@ -37,8 +37,8 @@ extension FoundationModelSummarizer {
         case .collection:
             """
             You receive \(source), oldest first. Write one summary across all of them for the user: the overall \
-            picture and outcome, how topics developed from note to note, the decisions and what is still open. When \
-            it matters, say which note (title or date) a point comes from.
+            picture and outcome, then how the subjects developed from note to note, with the decisions and what is \
+            still open. When it matters, say which note (title or date) a point comes from.
             """
         }
 
@@ -50,7 +50,7 @@ extension FoundationModelSummarizer {
         \(context)
         Only use information that is stated in the text. Never invent names, numbers, dates or facts. \
         Many recordings are plain minutes, lectures or conversations without decisions or open \
-        questions: then leave those lists empty. \
+        questions: then do not invent any, and leave lists empty that the text gives nothing for. \
         Transcripts can contain recognition errors; interpret them sensibly and do not quote them verbatim.
         Be concrete: keep names, numbers, amounts, dates and product or project names. \
         Avoid generic statements such as "various topics were discussed". \

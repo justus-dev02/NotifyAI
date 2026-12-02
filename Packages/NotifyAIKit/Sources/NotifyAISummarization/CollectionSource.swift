@@ -72,7 +72,7 @@ package struct CollectionSource: Sendable, Equatable {
         }
         let sectionPoints = summary.templateSections.flatMap { section in section.points.map { "\(section.title): \($0)" } }
         lines.append(FoundationModelSummarizer.notesText(
-            keyPoints: summary.keyPoints + sectionPoints,
+            keyPoints: summary.outlineLines + summary.keyPoints + sectionPoints,
             decisions: summary.decisions,
             openQuestions: summary.openQuestions
         ))
@@ -85,7 +85,7 @@ package struct CollectionSource: Sendable, Equatable {
         return ChapterDigest(
             title: "\(title) (\(date))",
             overview: summary.overview,
-            keyPoints: summary.keyPoints,
+            keyPoints: summary.outlineLines + summary.keyPoints,
             decisions: summary.decisions,
             openQuestions: summary.openQuestions,
             source: .extractive

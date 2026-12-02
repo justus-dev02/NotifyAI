@@ -45,11 +45,14 @@ package enum AutomaticTitle {
         return "\(parts.joined(separator: ", ")) – \(datePart)"
     }
 
-    /// Keywords for the title, best source first: the summary's keywords, its topics, and
+    /// Keywords for the title, best source first: the summary's keywords, its outline or topics, and
     /// finally the nouns and names of the transcript itself.
     package static func keywords(summary: NoteSummary?, transcriptText: String, languageCode: String) -> [String] {
         if let keywords = summary?.keywords, !keywords.isEmpty {
             return keywords
+        }
+        if let titles = summary?.outline.map(\.title), !titles.isEmpty {
+            return Array(titles.prefix(2))
         }
         if let topics = summary?.topics.map(\.title), !topics.isEmpty {
             return Array(topics.prefix(2))

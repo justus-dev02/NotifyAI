@@ -45,10 +45,10 @@ final class TemplateResponder: LanguageModelResponder {
         let summary = GeneratedSummary(
             title: "Kundentermin",
             overview: "Der Kunde wünscht einen Relaunch der Website.",
-            keyPoints: Scripted.statements(["Der Kunde wünscht einen Relaunch."]),
-            decisions: Scripted.statements(["Das Budget liegt bei 18.000 Euro."]),
-            openQuestions: Scripted.statements(["Wer pflegt die Website?"]),
-            topics: [GeneratedTopic(title: "Website", points: ["Relaunch"])],
+            outline: [
+                GeneratedOutlineItem(quote: "Der Kunde wünscht einen Relaunch der Website.", title: "Relaunch", text: "Der Kunde wünscht einen Relaunch."),
+                GeneratedOutlineItem(quote: "Das Budget liegt bei 18.000 Euro.", title: "Budget", text: "Das Budget liegt bei 18.000 Euro."),
+            ],
             keywords: ["Relaunch"]
         )
         guard let content = summary as? Content else { throw TestError() }
@@ -78,21 +78,16 @@ struct SummaryTemplateTests {
         )
     }
 
-    @Test("The template's instructions replace the kind of conversation; left-out sections stay empty")
+    @Test("The template's instructions replace the kind of conversation; the outline stays")
     func instructionsAndSections() async throws {
         let responder = TemplateResponder()
-        let template = TemplateGuidance(name: "Vertrieb", instructions: "Achte auf Einwände des Kunden.", sections: [.keyPoints, .decisions], headings: [])
+        let template = TemplateGuidance(name: "Vertrieb", instructions: "Achte auf Einwände des Kunden.", headings: [])
         let summary = try await service(responder).summarize(request(template)) { _ in }
 
         let instructions = try #require(responder.instructions.first)
         #expect(instructions.contains("Achte auf Einwände des Kunden."))
         #expect(!instructions.contains(RecordingFocus.sales.modelGuidance))
-        #expect(instructions.contains("openQuestions, topics"))
-        // The model filled every list; the summary keeps only the chosen ones.
-        #expect(summary.keyPoints == ["Der Kunde wünscht einen Relaunch."])
-        #expect(summary.decisions == ["Das Budget liegt bei 18.000 Euro."])
-        #expect(summary.openQuestions.isEmpty)
-        #expect(summary.topics.isEmpty)
+        #expect(summary.outline.map(\.title) == ["Relaunch", "Budget"])
     }
 
     @Test("Without a template, the kind of conversation guides the summary as before")
@@ -100,13 +95,13 @@ struct SummaryTemplateTests {
         let responder = TemplateResponder()
         let summary = try await service(responder).summarize(request(nil)) { _ in }
         #expect(responder.instructions.first?.contains(RecordingFocus.sales.modelGuidance) == true)
-        #expect(!summary.decisions.isEmpty)
+        #expect(!summary.outline.isEmpty)
     }
 
     @Test("The template's own headings are filled in their order")
     func headings() async throws {
         let responder = TemplateResponder(sections: [["Bedenken wegen des Zeitplans."], []])
-        let template = TemplateGuidance(name: "Vertrieb", instructions: "", sections: [.keyPoints], headings: ["Einwände", "Wettbewerb"])
+        let template = TemplateGuidance(name: "Vertrieb", instructions: "", headings: ["Einwände", "Wettbewerb"])
         let summary = try await service(responder).summarize(request(template)) { _ in }
         #expect(summary.templateSections.map(\.title) == ["Einwände", "Wettbewerb"])
         #expect(summary.templateSections[0].points == ["Bedenken wegen des Zeitplans."])
@@ -117,24 +112,24 @@ struct SummaryTemplateTests {
     @Test("When the headings fail, the summary stays and says so")
     func headingsFail() async throws {
         let responder = TemplateResponder(sections: nil)
-        let template = TemplateGuidance(name: "Vertrieb", instructions: "", sections: [.keyPoints], headings: ["Einwände"])
+        let template = TemplateGuidance(name: "Vertrieb", instructions: "", headings: ["Einwände"])
         let summary = try await service(responder).summarize(request(template)) { _ in }
         #expect(summary.source == .appleIntelligence)
         #expect(summary.templateSections.isEmpty)
         #expect(summary.processingNotes.contains { $0.contains("Vertrieb") })
     }
 
-    @Test("Without Apple Intelligence the sections are respected and missing headings noted")
+    @Test("Without Apple Intelligence the summary has an outline and missing headings are noted")
     func fallback() async throws {
         let service = SummarizationService(
             languageModel: FoundationModelSummarizer(responder: TemplateResponder(), measure: TextChunker.estimatedTokens),
             fallback: ExtractiveSummarizer(),
             availability: { _ in .unavailable(reason: "Nicht verfügbar") }
         )
-        let template = TemplateGuidance(name: "Vertrieb", instructions: "", sections: [.keyPoints], headings: ["Einwände"])
+        let template = TemplateGuidance(name: "Vertrieb", instructions: "", headings: ["Einwände"])
         let summary = try await service.summarize(request(template)) { _ in }
         #expect(summary.source == .extractive)
-        #expect(summary.decisions.isEmpty && summary.openQuestions.isEmpty)
+        #expect(summary.outline.count == 2)
         #expect(summary.processingNotes.contains { $0.contains("„Vertrieb“") })
     }
 
@@ -170,14 +165,12 @@ struct TemplateLibraryTests {
         templates = SummaryTemplates(store: store, processing: processing, settings: settings.analysis)
     }
 
-    @Test("A template needs a name and something to summarize")
+    @Test("A template needs a name; instructions alone are enough")
     func validation() {
         var draft = SummaryTemplates.Draft()
         #expect(throws: SummaryTemplateError.self) { try templates.create(draft) }
         draft.name = "Vertrieb"
-        draft.sections = []
-        #expect(throws: SummaryTemplateError.self) { try templates.create(draft) }
-        draft.headings = ["  ", "Einwände"]
+        draft.instructions = "Achte auf Einwände."
         #expect(throws: Never.self) { try templates.create(draft) }
     }
 

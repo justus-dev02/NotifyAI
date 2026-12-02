@@ -104,6 +104,8 @@ public struct ExportDocument: Equatable, Sendable {
                 )
             }))
         }
+        blocks += list(String(localized: "Verlauf", bundle: .module), summary.outlineLines)
+        // Summaries of earlier versions have lists instead of an outline.
         blocks += list(String(localized: "Kernpunkte", bundle: .module), summary.keyPoints)
         for section in summary.templateSections {
             blocks += list(section.title, section.points)
