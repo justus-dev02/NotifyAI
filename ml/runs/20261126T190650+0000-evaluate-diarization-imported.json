@@ -1,0 +1,37 @@
+{
+  "data": {},
+  "environment": {
+    "coremltools": null,
+    "machine": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.4",
+    "sentence-transformers": null,
+    "torch": "2.13.0"
+  },
+  "git": {
+    "commit": "cc4377090ae199d5c23c4d055f0b5174bed8d5bc",
+    "dirty": true
+  },
+  "metrics": {
+    "der[baseline]": 12.212492227554321,
+    "der[min-segment-duration=0.5]": 11.6049964427948,
+    "der[min-segment-duration=1.5]": 13.70109224319458,
+    "der[threshold=0.5]": 12.331347465515137,
+    "der[threshold=0.7]": 12.100783109664917,
+    "der[threshold=0.8]": 12.183002233505249
+  },
+  "name": "evaluate-diarization-imported",
+  "notes": [
+    "Imported, not re-run; the measurement is described in docs/Architecture.md (Sprecher)."
+  ],
+  "params": {
+    "meetings": [
+      "ES2004a",
+      "IS1009a",
+      "EN2002a",
+      "TS3003a"
+    ],
+    "source": "sweep.json of the first AMI measurement, before this tracking existed"
+  },
+  "seconds": 0.0,
+  "started": "2026-11-26T19:06:50+00:00"
+}

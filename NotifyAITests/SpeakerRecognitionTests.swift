@@ -54,6 +54,14 @@ func segment(_ text: String, at start: TimeInterval) -> TranscriptSegment {
     return TranscriptSegment(start: start, end: start + Double(words.count), text: text, words: words)
 }
 
+@Suite("Neural diarization settings")
+struct NeuralDiarizerConfigurationTests {
+    @Test("Segments of 0.5 s get a voice embedding; measured on AMI, see NeuralSpeakerDiarizer.configuration")
+    func shortestSegment() {
+        #expect(NeuralSpeakerDiarizer.configuration.embedding.minSegmentDurationSeconds == 0.5)
+    }
+}
+
 @Suite("Speaker attribution")
 struct SpeakerAttributionTests {
     @Test("Detected voices are numbered by first appearance and split segments mid-phrase")

@@ -37,6 +37,18 @@ package struct NeuralSpeakerDiarizer: SpeakerDiarizing, NeuralModelUsage {
         }
     }
 
+    /// FluidAudio's defaults with one change measured on AMI (ml/evaluate_diarization.py, one meeting
+    /// of each of the four speaker groups, collar 0.25 s): the shortest segment that gets a voice
+    /// embedding is 0.5 s instead of 1 s. That lowers the diarization error rate from 12.2 % to
+    /// 11.6 %, in every one of the four meetings; 1.5 s raises it to 13.7 %. The clustering
+    /// threshold (0.5 to 0.8) changes nothing measurable. The voice prints for recognition stay
+    /// the same: same speakers in two meetings 0.92 to 0.97, different speakers 0.32 at most.
+    package static var configuration: OfflineDiarizerConfig {
+        var configuration = OfflineDiarizerConfig.default
+        configuration.embedding.minSegmentDurationSeconds = 0.5
+        return configuration
+    }
+
     var isInstalled: Bool { store.isInstalled(model) }
     package var isInUse: Bool { get async { await models.isInUse } }
 
@@ -49,7 +61,7 @@ package struct NeuralSpeakerDiarizer: SpeakerDiarizing, NeuralModelUsage {
         progress(0)
         let result = try await models.use { loaded in
             try await BackgroundWork.run(priority: .utility) {
-                let manager = OfflineDiarizerManager(config: .default)
+                let manager = OfflineDiarizerManager(config: Self.configuration)
                 manager.initialize(models: loaded)
                 return try await manager.process(url) { processed, total in
                     progress(0.95 * Double(processed) / Double(max(total, 1)))

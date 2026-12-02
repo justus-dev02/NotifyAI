@@ -1,0 +1,46 @@
+{
+  "data": {},
+  "environment": {
+    "coremltools": null,
+    "machine": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.4",
+    "sentence-transformers": null,
+    "torch": "2.13.0"
+  },
+  "git": {
+    "commit": "cc4377090ae199d5c23c4d055f0b5174bed8d5bc",
+    "dirty": true
+  },
+  "metrics": {
+    "der[baseline]": 9.605444312095642,
+    "der[min-segment-duration=0.5]": 9.098310261964798
+  },
+  "name": "evaluate-diarization",
+  "notes": [],
+  "params": {
+    "cli": "/private/tmp/claude-501/-Users-justusschmiernow-Documents-Development-XCode-NotifyAI/cb0124cc-e5d8-42a2-8e1f-65c7a4ea950a/scratchpad/fa/build/out/Products/Release/fluidaudiocli",
+    "meetings": [
+      "EN2002a",
+      "EN2002b",
+      "EN2002c",
+      "EN2002d",
+      "ES2004a",
+      "ES2004b",
+      "ES2004c",
+      "ES2004d",
+      "IS1009a",
+      "IS1009b",
+      "IS1009c",
+      "IS1009d",
+      "TS3003a",
+      "TS3003b",
+      "TS3003c",
+      "TS3003d"
+    ],
+    "sweep": [
+      "min-segment-duration=0.5"
+    ]
+  },
+  "seconds": 1322.0,
+  "started": "2026-11-26T20:11:11+00:00"
+}
