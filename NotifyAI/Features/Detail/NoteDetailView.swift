@@ -306,10 +306,14 @@ private struct NoteHeader: View {
                 }
             }
 
+            // Facts about the note as one quiet line; chips only for what can be tapped or
+            // what the note is about (template, people, labels).
+            Text(facts.joined(separator: " · "))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             FlowLayout(spacing: Theme.Spacing.small) {
-                if note.duration > 0 {
-                    Tag(text: TimeFormatting.duration(note.duration), systemImage: "clock")
-                }
                 // The template: choosing another one summarizes the note again.
                 Menu {
                     TemplateChoiceButtons(note: note)
@@ -326,22 +330,6 @@ private struct NoteHeader: View {
                 .fixedSize()
                 .disabled(note.status.isProcessing || !note.hasText)
                 .help("Vorlage wechseln und neu zusammenfassen")
-                Tag(text: note.language.displayName, systemImage: "globe")
-                if let source = note.audioSourceDescription {
-                    Tag(text: source, systemImage: note.audioSource.symbolName)
-                }
-                if let engine = note.transcriptionEngine {
-                    Tag(text: engine.displayName, systemImage: "waveform")
-                }
-                if note.audioRemovedAt != nil {
-                    Tag(text: String(localized: "Aufnahme gelöscht"), systemImage: "waveform.slash")
-                }
-                if !note.markers.isEmpty {
-                    Tag(text: String(localized: "\(note.markers.count) markiert"), systemImage: "star.fill")
-                }
-                if note.kind == .collection {
-                    Tag(text: String(localized: "Aus \(note.sourceNoteIDs.count) Notizen"), systemImage: NoteKind.collection.symbolName)
-                }
                 ForEach(note.participants, id: \.self) { name in
                     Tag(text: name, systemImage: "person")
                 }
@@ -349,6 +337,18 @@ private struct NoteHeader: View {
 
             NoteLabelsRow(note: note)
         }
+    }
+
+    private var facts: [String] {
+        var facts: [String] = []
+        if note.duration > 0 { facts.append(TimeFormatting.duration(note.duration)) }
+        facts.append(note.language.displayName)
+        if let source = note.audioSourceDescription { facts.append(source) }
+        if let engine = note.transcriptionEngine { facts.append(engine.displayName) }
+        if note.audioRemovedAt != nil { facts.append(String(localized: "Aufnahme gelöscht")) }
+        if !note.markers.isEmpty { facts.append(String(localized: "\(note.markers.count) markiert")) }
+        if note.kind == .collection { facts.append(String(localized: "Aus \(note.sourceNoteIDs.count) Notizen")) }
+        return facts
     }
 }
 

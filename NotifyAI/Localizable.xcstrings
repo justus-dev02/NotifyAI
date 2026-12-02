@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "Firma, Projekt, Kurs …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Company, project, course …"
+          }
+        }
+      }
+    },
+    "Labels ordnen Notizen und helfen „Notizen fragen“ und der Zusammenfassung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels organize notes and help “Ask Notes” and the summary."
+          }
+        }
+      }
+    },
     "„%@“" : {
       "localizations" : {
         "en" : {

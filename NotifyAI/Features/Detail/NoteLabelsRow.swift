@@ -26,15 +26,35 @@ struct NoteLabelsRow: View {
             Button {
                 isAdding = true
             } label: {
-                Label(note.labels.isEmpty ? String(localized: "Label hinzufügen") : String(localized: "Label"), systemImage: "tag")
-                    .font(.caption.weight(.medium))
+                AddLabelChip()
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
             .help("Label hinzufügen, z. B. deine Firma oder ein Projekt")
+            .accessibilityLabel("Label hinzufügen")
             .popover(isPresented: $isAdding, arrowEdge: .bottom) {
                 LabelPicker(note: note)
+                    // A small bubble on iPhone too, instead of a sheet over the whole screen.
+                    .presentationCompactAdaptation(.popover)
             }
         }
+    }
+}
+
+/// "+ Label": shaped like a label, with a dashed outline, so it reads as the empty place for one.
+private struct AddLabelChip: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "plus")
+                .font(.caption.weight(.bold))
+            Text("Label")
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(.tint)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Color.accentColor.opacity(0.08), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 2.5])))
+        .contentShape(Capsule())
     }
 }
 
@@ -70,33 +90,36 @@ private struct LabelPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
-            HStack {
-                TextField("Neues Label", text: $newLabel)
+            Text("Label hinzufügen")
+                .font(.headline)
+            HStack(spacing: Theme.Spacing.small) {
+                TextField("Firma, Projekt, Kurs …", text: $newLabel)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { add(newLabel) }
-                Button("Hinzufügen") { add(newLabel) }
+                Button("Hinzufügen", systemImage: "plus.circle.fill") { add(newLabel) }
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .buttonStyle(.borderless)
                     .disabled(NoteLabel.normalized(newLabel) == nil)
             }
             let suggestions = suggestions
             if !suggestions.isEmpty {
-                Text("Vorhandene Labels")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 FlowLayout(spacing: Theme.Spacing.small) {
                     ForEach(suggestions) { usage in
-                        Button(usage.name) { add(usage.name) }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                        Button { add(usage.name) } label: {
+                            Tag(text: usage.name, systemImage: "tag", tint: .accentColor)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
-            Text("Ein Label nennt den Zusammenhang, den der Text oft nicht sagt, etwa deine Firma, ein Projekt oder einen Kurs. „Notizen fragen“ findet so z. B. mit „Samsung: Was wurde zum Budget entschieden?“ nur diese Notizen; die Zusammenfassung berücksichtigt das Label beim nächsten Zusammenfassen.")
-                .font(.footnote)
+            Text("Labels ordnen Notizen und helfen „Notizen fragen“ und der Zusammenfassung.")
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(Theme.Spacing.large)
-        .frame(width: 340)
+        .frame(width: 300)
         .onAppear { known = labels.all() }
     }
 
@@ -104,7 +127,7 @@ private struct LabelPicker: View {
     private var suggestions: [LabelUsage] {
         let own = Set(note.labels.map(NoteLabel.key))
         let typed = NoteLabel.key(newLabel)
-        return known.filter { !own.contains($0.id) && (typed.isEmpty || $0.id.contains(typed)) }.prefix(12).map { $0 }
+        return known.filter { !own.contains($0.id) && (typed.isEmpty || $0.id.contains(typed)) }.prefix(8).map { $0 }
     }
 
     private func add(_ label: String) {
