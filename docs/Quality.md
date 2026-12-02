@@ -13,7 +13,8 @@ misst, *wie gut* es funktioniert, auf gelabelten Daten. Jede Messung hat eine Un
 | | | MRR gegenüber Volltext allein | 0,52 gegenüber 0,25 | + 0,15 |
 | | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,125 | ≤ 0,25 |
 | Suche mit Bedeutungsvektoren, Frage in anderer Sprache als die Notiz | 5 Fragen | Recall@1 | 0,40 (mit Übersetzung 1,00) | 0,40 |
-| Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,56 / 0,24 | 0,50 / 0,22 |
+| Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,56 / 0,24 mit den früheren Handgewichten; **0,178 Präzision** mit dem jetzigen Bootstrap-Modell (siehe unten) | 0,50 / 0,22 |
+| Treue der Antworten zu den Quellen | 12 treue, 12 erfundene Antworten (von Hand) | erfundene gefunden / treue fälschlich markiert | 11 von 12 / 0 von 12 | 0,83 / 0,09 |
 | Sprechererkennung | Gespräch, 6 Sätze, 2 Systemstimmen | Diarization Error Rate | 5,9 % | ≤ 10 % |
 | Fristen („bis Freitag“, „in zwei Wochen“, „in einem Monat“ …) | 28 Formulierungen | Genauigkeit | 100 % | 100 % |
 | Fragenverständnis (Zeitraum, Person, Art) | 10 Fragen | Genauigkeit | 100 % | 100 % |
@@ -112,6 +113,26 @@ Nicht vorgegebene Verbindungen sind nicht unbedingt falsch; die Präzision ist e
 Niedrigere Schwellen finden mehr Paare (0,3: 0,61), nennen aber zu fast jeder Notiz drei verwandte. Inhalt allein
 bleibt ein mittelstarkes Signal („Umzug“ ↔ „Wohnungsbesichtigung“ erkennt das Modell kaum); in echten Notizen kommen
 Personen, Organisationen, Labels und die Stichworte der Zusammenfassung hinzu.
+
+**Stand seit 90ca088 (November 2026).** Das Modell für verwandte Notizen ist seither ein logistisches Modell, das die
+früheren Handgewichte nachbildet („bootstrap“ in `RelevanceModels.json`); ein Training darauf hat nie stattgefunden,
+weil der synthetische Trainingskorpus nicht im Repository liegt. Gemessen: 73 genannte Verbindungen (vorher etwa 41),
+davon 13 vorgegebene. Das sind 13 von 18 gesuchten Richtungen (0,72 statt 0,56), aber eine Präzision von 0,178 statt
+0,24, weil das Modell zu fast jeder Notiz drei nennt. Der Test `RelatedNotesQualityTests.relatedNotes` ist deshalb
+als bekanntes Problem markiert (`withKnownIssue`); die Grenze bleibt. Das Training (`scripts/train-relevance.sh`,
+ml/README.md) wählt die Schwelle auf Validierungsdaten statt von Hand. Sobald das trainierte Modell die Grenze
+erreicht, schlägt die Markierung an und wird entfernt. Präzision und gefundene Paare hängen hier zusammen
+(Präzision = gefundene Paare / genannte Verbindungen): Sie sind nur gemeinsam zu beurteilen.
+
+### Treue der Antworten (November 2026)
+
+`AnswerGrounding` prüft jeden Satz der Antwort des Sprachmodells gegen den Text der Quellen: Zahlen müssen dort stehen,
+und mindestens ein Drittel der Inhaltswörter des Satzes muss dort vorkommen. Fehlt etwas, zeigt die Antwort den Hinweis,
+die Quellen zu prüfen. Gemessen an 12 treuen und 12 erfundenen Antworten, die ich von Hand im Stil des Modells
+geschrieben habe: 11 von 12 erfundenen gefunden, 0 von 12 treuen markiert. Die eine verpasste Antwort tauscht einen
+Wochentag und einen Empfänger und übernimmt alle übrigen Wörter. Die Prüfung vergleicht Wörter, nicht Bedeutung:
+Sie findet erfundene Zahlen, Namen und fremde Behauptungen, aber keinen umgedrehten Sinn. Die Prüfmenge ist klein und
+vom selben Autor wie die Prüfung; sie zeigt, dass die Prüfung funktioniert, nicht wie oft das Modell erfindet.
 
 ### Frühere Befunde
 

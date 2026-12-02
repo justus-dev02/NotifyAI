@@ -52,7 +52,7 @@ Zusammenfassung, die Zusammenfassung keine Warteschlange, die Suche keine Aufnah
 | `NotifyAILibrary` | `NoteLibrary`, `NoteLabels`, `NoteCollections`, `TaskBoard`, `SummaryTemplates`, `SpeakerDirectory`, `TranscriptEditor`, Import, Speicher, Diagnose, App-Sperre | Aufnahme |
 | `NotifyAIServices` | `ServiceContainer`, Re-Export aller Service-Module | eigene Logik |
 | `DesignSystem` | Theme und wiederverwendbare SwiftUI-Komponenten | Daten, Services |
-| App | Szenen, Views, `NoteDetailModel`, Composition Root, Plattform-Adapter (Live Activity, Hintergrundaufgaben) | die Datenbank selbst schreiben |
+| App | Szenen, Views, View-Models (siehe „Präsentationsschicht“), Composition Root, Plattform-Adapter (Live Activity, Hintergrundaufgaben) | die Datenbank selbst schreiben |
 
 **Sichtbarkeit zwischen Modulen.** `public` ist, was die App braucht. `package` ist, was ein
 Service-Modul den anderen anbietet (z. B. `TextAnalysis`, `SummaryRequest`, `ProcessingCoordinator.enqueue`).
@@ -62,6 +62,30 @@ sehen deshalb auch dessen `package`-Schnittstellen.
 **Texte pro Modul.** Jedes Service-Modul mit Texten hat seinen eigenen String-Katalog
 (`Sources/<Modul>/Resources/Localizable.xcstrings`) und schlägt mit `bundle: .module` nach;
 `scripts/check-localization.py` prüft jeden Katalog.
+
+## Präsentationsschicht
+
+Die Services (`@Observable`, im Paket) sind die Modellschicht und halten den Zustand der App. Eine
+View hält nur ihre Darstellung: Auswahl, Fokus, ob ein Dialog offen ist. Zustand, der **aus einer
+Aktion folgt** (läuft gerade, ist fehlgeschlagen, Ergebnis), gehört in ein View-Model, damit er ohne
+View getestet werden kann:
+
+| View-Model | Zustand |
+|---|---|
+| `NoteDetailModel` | Wiedergabe und Segmente einer Notiz |
+| `LibraryImportModel` | läuft ein Import, Fehlermeldung; gibt die neue Notiz zurück |
+| `StorageSettingsModel` | Löschen der geladenen Modelle: Reihenfolge, erster Fehler, keine Doppelstarts |
+| `EmbeddingModelInstallModel` | Status des Suchmodells, einmaliger Download |
+| `DiagnosticsExportModel` | Bericht wird erstellt, Dokument zum Sichern |
+| `AsyncActionModel` | läuft gerade und Fehlermeldung einer Aktion, für Sheets und Zeilen (Sprecher benennen, Modell löschen) |
+
+Ein View-Model kennt weder SwiftUI noch konkrete Services: Es bekommt, was es braucht, über ein
+kleines Protokoll (`NoteImporting`, `ModelRemoving`, `EmbeddingModelInstalling`, `DiagnosticsReporting`),
+das der Service erfüllt und der Test ersetzt. Die View startet die Aktion (`Task { await model.… }`) und
+liest den Zustand; sie fängt keine Fehler selbst. Aktionen ohne Platz für eine Fehleranzeige melden
+über `UserNotices.attempt(_:_:)`, die den Fehler als Hinweis zeigt, statt dass jede View `do`/`catch`
+wiederholt. Kein View-Model ohne Zustand: Eine Schaltfläche, die nur einen Service aufruft, bleibt
+eine Schaltfläche.
 
 ## Regeln
 
@@ -147,7 +171,9 @@ werden am Sprecherwechsel geteilt):
    Seite. Gewinnt immer.
 2. Sprechertrennung (`SpeakerDetection`): neuronal (`NeuralSpeakerDiarizer`, FluidAudio-Offline-Pipeline)
    oder ohne Modell die einfache spektrale (`SpeakerDiarizer`). Die neuronale liefert pro Stimme einen
-   L2-normierten Stimmabdruck.
+   L2-normierten Stimmabdruck. Die Einstellungen sind gemessen, nicht geschätzt (`ml/evaluate_diarization.py`, AMI,
+   vier Meetings): Segmente ab 0,5 s bekommen einen Stimmabdruck (Fehlerrate 12,2 → 11,6 %, in jedem Meeting besser);
+   der Clustering-Schwellwert ändert nichts Messbares.
 3. Wiedererkennung (`VoiceRecognition`): Kosinus-Ähnlichkeit zu den gemerkten Stimmen (`VoiceProfile`),
    eindeutig zugeordnet ab 0,55 (gemessen: gleiche Stimme 0,85–0,94, verschiedene 0,06–0,42).
 
