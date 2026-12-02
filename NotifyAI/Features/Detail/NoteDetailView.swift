@@ -267,14 +267,12 @@ struct NoteDetailView: View {
     }
 
     private func removeFillerWords() {
-        Task {
-            do {
-                if try await !editor.removeFillerWords(in: note) {
-                    notices.post(UserNotice(title: String(localized: "Keine Füllwörter"), message: String(localized: "Das Transkript enthält keine Füllwörter wie „äh“ oder „ähm“.")))
-                }
-            } catch {
-                notices.post(UserNotice(title: String(localized: "Nicht geändert"), message: error.localizedDescription))
-            }
+        Task { await notices.attempt(String(localized: "Nicht geändert"), removeFillers) }
+    }
+
+    private func removeFillers() async throws {
+        if try await !editor.removeFillerWords(in: note) {
+            notices.post(UserNotice(title: String(localized: "Keine Füllwörter"), message: String(localized: "Das Transkript enthält keine Füllwörter wie „äh“ oder „ähm“.")))
         }
     }
 

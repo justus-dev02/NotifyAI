@@ -55,6 +55,21 @@ final class UserNotices {
         pending.append(notice)
     }
 
+    /// Runs an action the user started and shows its failure as a notice with `title`; the
+    /// message is the error's description. This is where views report failures of actions that
+    /// have no place of their own for them, so none of them repeats the `do`/`catch`.
+    /// - Returns: Whether the action finished without an error.
+    @discardableResult
+    func attempt(_ title: String, _ action: () async throws -> Void) async -> Bool {
+        do {
+            try await action()
+            return true
+        } catch {
+            post(UserNotice(title: title, message: error.localizedDescription))
+            return false
+        }
+    }
+
     func dismissCurrent() {
         guard !pending.isEmpty else { return }
         pending.removeFirst()

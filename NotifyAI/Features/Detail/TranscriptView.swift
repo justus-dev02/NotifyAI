@@ -179,11 +179,8 @@ struct TranscriptView: View {
         isSaving = true
         Task {
             defer { isSaving = false }
-            do {
-                try await change()
+            if await notices.attempt(String(localized: "Korrektur nicht gesichert"), change) {
                 endCorrecting()
-            } catch {
-                notices.post(UserNotice(title: String(localized: "Korrektur nicht gesichert"), message: error.localizedDescription))
             }
         }
     }
@@ -209,13 +206,7 @@ struct TranscriptView: View {
     }
 
     private func edit(_ change: @escaping () async throws -> Void) {
-        Task {
-            do {
-                try await change()
-            } catch {
-                notices.post(UserNotice(title: String(localized: "Nicht geändert"), message: error.localizedDescription))
-            }
-        }
+        Task { await notices.attempt(String(localized: "Nicht geändert"), change) }
     }
 
     @ViewBuilder

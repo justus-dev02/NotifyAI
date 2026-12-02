@@ -117,13 +117,7 @@ struct SpeakerActions: View {
     }
 
     private func run(_ action: @escaping () async throws -> Void) {
-        Task {
-            do {
-                try await action()
-            } catch {
-                notices.post(UserNotice(title: String(localized: "Sprecher nicht geändert"), message: error.localizedDescription))
-            }
-        }
+        Task { await notices.attempt(String(localized: "Sprecher nicht geändert"), action) }
     }
 }
 
@@ -175,12 +169,12 @@ struct SegmentSpeakerMenu: View {
     }
 
     private func assign(to label: String?) {
-        Task {
-            do {
-                try await directory.assign(segmentID: segment.id, to: label, in: note)
-            } catch {
-                notices.post(UserNotice(title: String(localized: "Sprecher nicht geändert"), message: error.localizedDescription))
-            }
+        Task { await reassign(to: label) }
+    }
+
+    private func reassign(to label: String?) async {
+        await notices.attempt(String(localized: "Sprecher nicht geändert")) {
+            try await directory.assign(segmentID: segment.id, to: label, in: note)
         }
     }
 }
@@ -193,8 +187,7 @@ struct SpeakerNamingSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var remembersVoice = true
-    @State private var isSaving = false
-    @State private var errorMessage: String?
+    @State private var saving = AsyncActionModel()
 
     var body: some View {
         NavigationStack {
@@ -227,7 +220,7 @@ struct SpeakerNamingSheet: View {
                         }
                     }
                 }
-                if let errorMessage {
+                if let errorMessage = saving.errorMessage {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
@@ -239,7 +232,7 @@ struct SpeakerNamingSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern", action: save)
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || saving.isRunning)
                 }
             }
         }
@@ -263,20 +256,16 @@ struct SpeakerNamingSheet: View {
     }
 
     private func save() {
-        guard !isSaving else { return }
-        isSaving = true
         Task {
-            defer { isSaving = false }
-            do {
-                if let segmentID = request.segmentID {
-                    try await directory.assign(segmentID: segmentID, to: name, in: note)
-                } else if let label = request.label {
-                    try await directory.rename(label, to: name, in: note, remembersVoice: canRememberVoice && remembersVoice)
-                }
-                dismiss()
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            if await saving.run(commit) { dismiss() }
+        }
+    }
+
+    private func commit() async throws {
+        if let segmentID = request.segmentID {
+            try await directory.assign(segmentID: segmentID, to: name, in: note)
+        } else if let label = request.label {
+            try await directory.rename(label, to: name, in: note, remembersVoice: canRememberVoice && remembersVoice)
         }
     }
 }

@@ -13,7 +13,7 @@ struct NeuralModelRow: View {
     let model: NeuralSpeechModel
     @Environment(NeuralModelManager.self) private var manager
     @State private var isConfirmingDelete = false
-    @State private var deleteError: String?
+    @State private var deletion = AsyncActionModel()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -26,20 +26,18 @@ struct NeuralModelRow: View {
         .padding(.vertical, 2)
         .confirmationDialog("„\(model.name)“ löschen?", isPresented: $isConfirmingDelete) {
             Button("Löschen", role: .destructive) {
-                Task {
-                    do {
-                        try await manager.delete(model)
-                    } catch {
-                        deleteError = error.localizedDescription
-                    }
-                }
+                Task { await deleteModel() }
             }
         }
-        .alert("Modell nicht gelöscht", isPresented: Binding(presenting: $deleteError)) {
-            Button("OK") { deleteError = nil }
+        .alert("Modell nicht gelöscht", isPresented: Binding(presenting: $deletion.errorMessage)) {
+            Button("OK") { deletion.errorMessage = nil }
         } message: {
-            Text(deleteError ?? "")
+            Text(deletion.errorMessage ?? "")
         }
+    }
+
+    private func deleteModel() async {
+        await deletion.run { try await manager.delete(model) }
     }
 
     @ViewBuilder

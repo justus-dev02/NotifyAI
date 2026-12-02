@@ -20,8 +20,7 @@ struct LibraryView: View {
     @State private var isImporterPresented = false
     @State private var photoSelection: PhotosPickerItem?
     @State private var isPhotoPickerPresented = false
-    @State private var importError: String?
-    @State private var isImporting = false
+    @State private var importModel = LibraryImportModel()
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -37,7 +36,7 @@ struct LibraryView: View {
             ) { result in
                 switch result {
                 case .success(let url): importFile(at: url)
-                case .failure(let error): importError = error.localizedDescription
+                case .failure(let error): importModel.report(error)
                 }
             }
             .photosPicker(isPresented: $isPhotoPickerPresented, selection: $photoSelection, matching: .images)
@@ -45,13 +44,13 @@ struct LibraryView: View {
                 guard let item else { return }
                 importPhoto(item)
             }
-            .alert("Import fehlgeschlagen", isPresented: Binding(presenting: $importError)) {
-                Button("OK") { importError = nil }
+            .alert("Import fehlgeschlagen", isPresented: Binding(presenting: $importModel.errorMessage)) {
+                Button("OK") { importModel.errorMessage = nil }
             } message: {
-                Text(importError ?? "")
+                Text(importModel.errorMessage ?? "")
             }
             .overlay {
-                if isImporting {
+                if importModel.isImporting {
                     ProgressView("Wird importiert …")
                         .padding(Theme.Spacing.large)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Theme.Radius.medium))
@@ -194,33 +193,25 @@ struct LibraryView: View {
     // MARK: Import
 
     private func importFile(at url: URL) {
-        isImporting = true
         Task {
-            defer { isImporting = false }
-            do {
-                navigation.selectedNoteID = try await importer.importFile(at: url)
-            } catch {
-                importError = error.localizedDescription
-            }
+            select(await importModel.importFile(at: url, using: importer))
         }
     }
 
     private func importPhoto(_ item: PhotosPickerItem) {
-        isImporting = true
         Task {
-            defer {
-                isImporting = false
-                photoSelection = nil
-            }
-            do {
-                guard let data = try await item.loadTransferable(type: Data.self) else {
-                    throw ImportError.unreadableFile
-                }
-                navigation.selectedNoteID = try await importer.importImage(data: data)
-            } catch {
-                importError = error.localizedDescription
-            }
+            await finishPhotoImport(of: item)
         }
+    }
+
+    private func finishPhotoImport(of item: PhotosPickerItem) async {
+        let id = await importModel.importPhoto(loading: { try await item.loadTransferable(type: Data.self) }, using: importer)
+        photoSelection = nil
+        select(id)
+    }
+
+    private func select(_ noteID: UUID?) {
+        if let noteID { navigation.selectedNoteID = noteID }
     }
 }
 

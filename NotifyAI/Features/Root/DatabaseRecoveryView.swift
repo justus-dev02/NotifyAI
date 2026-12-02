@@ -11,7 +11,7 @@ import SwiftUI
 struct DatabaseRecoveryView: View {
     let launch: AppLaunch
     @State private var isConfirmingReset = false
-    @State private var isResetting = false
+    @State private var resetting = AsyncActionModel()
 
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
@@ -46,12 +46,12 @@ struct DatabaseRecoveryView: View {
                 Button("Datenbank zurücksetzen …", role: .destructive) {
                     isConfirmingReset = true
                 }
-                .disabled(isResetting)
+                .disabled(resetting.isRunning)
 
                 DiagnosticsExportButton()
             }
 
-            if isResetting {
+            if resetting.isRunning {
                 ProgressView("Aufnahmen werden wiederhergestellt …")
             }
         }
@@ -60,11 +60,7 @@ struct DatabaseRecoveryView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .confirmationDialog("Datenbank zurücksetzen?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
             Button("Zurücksetzen", role: .destructive) {
-                isResetting = true
-                Task {
-                    await launch.resetDatabase()
-                    isResetting = false
-                }
+                Task { await resetting.run { await launch.resetDatabase() } }
             }
         } message: {
             Text("Die bisherige Datenbank wird nicht gelöscht, sondern in den Ordner „Recovery“ verschoben. Alle Aufnahmen werden als neue Notizen angelegt und erneut transkribiert und zusammengefasst. Bearbeitete Titel, Markierungen und erledigte Aufgaben gehen dabei verloren.")

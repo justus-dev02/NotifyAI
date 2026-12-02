@@ -25,8 +25,7 @@ struct StorageSettingsSection: View {
     @State private var reservedSpeechPacks: Int?
     @State private var isConfirmingDeleteAll = false
     @State private var isConfirmingDeleteModels = false
-    @State private var isDeletingModels = false
-    @State private var modelMessage: String?
+    @State private var model = StorageSettingsModel()
     /// Recordings whose audio can be deleted, by age.
     @State private var audioScopes: [AudioScope] = []
     @State private var isChoosingAudioScope = false
@@ -57,7 +56,7 @@ struct StorageSettingsSection: View {
             Button("Geladene Modelle löschen …", role: .destructive) {
                 isConfirmingDeleteModels = true
             }
-            .disabled(!hasDownloadedModels || isDeletingModels || recording.isActive)
+            .disabled(!hasDownloadedModels || model.isDeletingModels || recording.isActive)
             LabeledContent("Suchindex") {
                 if knowledge.isIndexing {
                     ProgressView().controlSize(.small)
@@ -110,10 +109,10 @@ struct StorageSettingsSection: View {
         } message: {
             Text("Alle heruntergeladenen Modelle werden entfernt (\(TimeFormatting.byteCount(whisperModels.downloadedBytes + neuralModels.downloadedBytes))): Whisper, Parakeet und das Sprechermodell. Sprachpakete von Apple Speech werden freigegeben; das System entfernt sie, sobald keine andere App sie braucht. Gemerkte Stimmen und deine Notizen bleiben erhalten.")
         }
-        .alert("Modelle", isPresented: Binding(presenting: $modelMessage)) {
-            Button("OK") { modelMessage = nil }
+        .alert("Modelle", isPresented: Binding(presenting: $model.modelMessage)) {
+            Button("OK") { model.modelMessage = nil }
         } message: {
-            Text(modelMessage ?? "")
+            Text(model.modelMessage ?? "")
         }
     }
 
@@ -133,15 +132,9 @@ struct StorageSettingsSection: View {
     }
 
     private func deleteModels() {
-        isDeletingModels = true
         Task {
-            defer { isDeletingModels = false }
-            do {
-                try await whisperModels.deleteAll()
-                try await neuralModels.deleteAll()
+            await model.deleteModels(in: [whisperModels, neuralModels]) {
                 await AppleSpeechEngine.releaseReservedLocales()
-            } catch {
-                modelMessage = error.localizedDescription
             }
             await refreshStorage()
         }

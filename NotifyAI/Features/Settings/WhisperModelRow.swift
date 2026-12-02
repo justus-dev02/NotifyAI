@@ -15,7 +15,7 @@ struct WhisperModelRow: View {
     let onSelect: () -> Void
     @Environment(WhisperModelManager.self) private var manager
     @State private var isConfirmingDelete = false
-    @State private var deleteError: String?
+    @State private var deletion = AsyncActionModel()
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.medium) {
@@ -44,20 +44,18 @@ struct WhisperModelRow: View {
         .padding(.vertical, 2)
         .confirmationDialog("„\(model.name)“ löschen?", isPresented: $isConfirmingDelete) {
             Button("Löschen", role: .destructive) {
-                Task {
-                    do {
-                        try await manager.delete(model)
-                    } catch {
-                        deleteError = error.localizedDescription
-                    }
-                }
+                Task { await deleteModel() }
             }
         }
-        .alert("Modell nicht gelöscht", isPresented: Binding(presenting: $deleteError)) {
-            Button("OK") { deleteError = nil }
+        .alert("Modell nicht gelöscht", isPresented: Binding(presenting: $deletion.errorMessage)) {
+            Button("OK") { deletion.errorMessage = nil }
         } message: {
-            Text(deleteError ?? "")
+            Text(deletion.errorMessage ?? "")
         }
+    }
+
+    private func deleteModel() async {
+        await deletion.run { try await manager.delete(model) }
     }
 
     @ViewBuilder

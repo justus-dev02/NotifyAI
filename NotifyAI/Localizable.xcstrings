@@ -1,106 +1,6 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
-    "Bearbeiten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit"
-          }
-        }
-      }
-    },
-    "Dieses Fenster zeigt eine laufende Aufnahme. Starte sie in NotifyAI." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This window shows a recording in progress. Start one in NotifyAI."
-          }
-        }
-      }
-    },
-    "Eigene Notizen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Notes"
-          }
-        }
-      }
-    },
-    "Eigene Notizen bearbeiten" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit your notes"
-          }
-        }
-      }
-    },
-    "Eigene Notizen … Sie fließen in die Zusammenfassung ein und erscheinen als eigener Abschnitt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your own notes … They feed into the summary and appear as a section of their own."
-          }
-        }
-      }
-    },
-    "Im Vordergrund" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep in Front"
-          }
-        }
-      }
-    },
-    "Keine Aufnahme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Recording"
-          }
-        }
-      }
-    },
-    "Notiz" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note"
-          }
-        }
-      }
-    },
-    "Sichern und neu zusammenfassen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save and Summarize Again"
-          }
-        }
-      }
-    },
-    "Öffnet ein Fenster, das über allen anderen Fenstern bleibt – zum Mitschreiben während der Aufnahme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens a window that stays above all other windows – for taking notes while recording"
-          }
-        }
-      }
-    },
     "„%@“" : {
       "localizations" : {
         "en" : {
@@ -1465,6 +1365,16 @@
         }
       }
     },
+    "Bearbeiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "Bearbeiten …" : {
       "localizations" : {
         "en" : {
@@ -1541,6 +1451,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "First confirm that everyone involved agrees."
+          }
+        }
+      }
+    },
+    "Bewerte die Antwort, damit die Suche lernt, was dir weiterhilft." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate the answer so the search learns what helps you."
+          }
+        }
+      }
+    },
+    "Bibliotheken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libraries"
           }
         }
       }
@@ -2037,6 +1967,16 @@
         }
       }
     },
+    "Die Modelle sind nicht in der App enthalten. NotifyAI lädt sie erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The models are not part of the app. NotifyAI downloads them directly from Hugging Face, and only when you download them in the settings."
+          }
+        }
+      }
+    },
     "Die Notiz konnte nicht gelöscht werden: %@" : {
       "localizations" : {
         "en" : {
@@ -2147,6 +2087,16 @@
         }
       }
     },
+    "Dieses Fenster zeigt eine laufende Aufnahme. Starte sie in NotifyAI." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This window shows a recording in progress. Start one in NotifyAI."
+          }
+        }
+      }
+    },
     "Dieses Jahr" : {
       "localizations" : {
         "en" : {
@@ -2193,6 +2143,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove speaker echo"
+          }
+        }
+      }
+    },
+    "Eigene Notizen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Notes"
+          }
+        }
+      }
+    },
+    "Eigene Notizen … Sie fließen in die Zusammenfassung ein und erscheinen als eigener Abschnitt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own notes … They feed into the summary and appear as a section of their own."
+          }
+        }
+      }
+    },
+    "Eigene Notizen bearbeiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit your notes"
           }
         }
       }
@@ -2758,6 +2738,16 @@
         }
       }
     },
+    "Gelerntes vergessen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget what was learned"
+          }
+        }
+      }
+    },
     "Gelöscht werden nur die Audiodateien, auch die von Favoriten. Transkripte, Zusammenfassungen und Aufgaben bleiben erhalten." : {
       "localizations" : {
         "en" : {
@@ -2848,6 +2838,16 @@
         }
       }
     },
+    "Hilfreich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helpful"
+          }
+        }
+      }
+    },
     "Hinzufügen" : {
       "localizations" : {
         "en" : {
@@ -2874,6 +2874,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In the Dock for the main window, in the menu bar for quick recordings — even when the window is closed."
+          }
+        }
+      }
+    },
+    "Im Vordergrund" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep in Front"
           }
         }
       }
@@ -3054,6 +3064,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Transcript"
+          }
+        }
+      }
+    },
+    "Keine Aufnahme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Recording"
           }
         }
       }
@@ -3414,6 +3434,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live Transcript While Recording"
+          }
+        }
+      }
+    },
+    "Lizenz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License"
+          }
+        }
+      }
+    },
+    "Lizenz öffnen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View License"
+          }
+        }
+      }
+    },
+    "Lizenzen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licenses"
+          }
+        }
+      }
+    },
+    "Lizenztext" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License Text"
           }
         }
       }
@@ -3898,6 +3958,16 @@
         }
       }
     },
+    "Nicht hilfreich" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not helpful"
+          }
+        }
+      }
+    },
     "Nimm Gespräche auf, lies sie als Transkript nach und erhalte eine Zusammenfassung mit Aufgaben und Entscheidungen." : {
       "localizations" : {
         "en" : {
@@ -4028,6 +4098,16 @@
         }
       }
     },
+    "NotifyAI ist Open Source unter der MIT-Lizenz." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NotifyAI is open source under the MIT License."
+          }
+        }
+      }
+    },
     "NotifyAI läuft unauffällig in der Menüleiste, ohne Dock-Symbol und ohne App-Menü. Das Hauptfenster öffnest du über „NotifyAI öffnen“ in der Menüleiste, beenden kannst du die App dort über ⏻." : {
       "localizations" : {
         "en" : {
@@ -4054,6 +4134,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notion"
+          }
+        }
+      }
+    },
+    "Notiz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
           }
         }
       }
@@ -4334,6 +4424,16 @@
         }
       }
     },
+    "Öffnet ein Fenster, das über allen anderen Fenstern bleibt – zum Mitschreiben während der Aufnahme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens a window that stays above all other windows – for taking notes while recording"
+          }
+        }
+      }
+    },
     "Ohne das Sprechermodell werden nur deutlich unterschiedliche Stimmen getrennt, und Stimmen können nicht wiedererkannt werden." : {
       "localizations" : {
         "en" : {
@@ -4544,6 +4644,16 @@
         }
       }
     },
+    "Quelle öffnen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Source"
+          }
+        }
+      }
+    },
     "Quellen" : {
       "localizations" : {
         "en" : {
@@ -4630,6 +4740,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save As…"
+          }
+        }
+      }
+    },
+    "Sichern und neu zusammenfassen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save and Summarize Again"
           }
         }
       }
@@ -4744,6 +4864,26 @@
         }
       }
     },
+    "Spracherkennung. Core-ML-Fassung der Whisper-Modelle von OpenAI." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition. Core ML version of OpenAI's Whisper models."
+          }
+        }
+      }
+    },
+    "Spracherkennung. Geändert: Moondream hat NVIDIAs parakeet-tdt-0.6b-v3 nachtrainiert, Fluid Inference hat das Modell in Core ML umgewandelt und den Encoder auf 8 Bit quantisiert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speech recognition. Modified: Moondream post-trained NVIDIA's parakeet-tdt-0.6b-v3; Fluid Inference converted the model to Core ML and quantized the encoder to 8 bits."
+          }
+        }
+      }
+    },
     "Sprachpaket" : {
       "localizations" : {
         "en" : {
@@ -4820,6 +4960,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speaker detection and remembered voices"
+          }
+        }
+      }
+    },
+    "Sprechererkennung. Geändert: Fluid Inference hat die Modelle von pyannote/speaker-diarization-community-1 in Core ML umgewandelt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speaker recognition. Modified: Fluid Inference converted the models of pyannote/speaker-diarization-community-1 to Core ML."
           }
         }
       }
@@ -4944,6 +5094,16 @@
         }
       }
     },
+    "Suche aus meiner Nutzung lernen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn search from my use"
+          }
+        }
+      }
+    },
     "Suche nach Bedeutung" : {
       "localizations" : {
         "en" : {
@@ -5030,6 +5190,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daily"
+          }
+        }
+      }
+    },
+    "Teil von FluidAudio (Sprechererkennung)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part of FluidAudio (speaker recognition)."
           }
         }
       }
@@ -5384,6 +5554,16 @@
         }
       }
     },
+    "Updates der Mac-App. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates of the Mac app. Contains code under further open-source licenses; see the license text."
+          }
+        }
+      }
+    },
     "Verantwortlich" : {
       "localizations" : {
         "en" : {
@@ -5420,6 +5600,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
+          }
+        }
+      }
+    },
+    "Version, Lizenzen und Diagnosebericht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version, licenses and diagnostic report"
           }
         }
       }
@@ -5590,6 +5780,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Which recordings should be deleted?"
+          }
+        }
+      }
+    },
+    "Welche gefundenen Notizen du öffnest und wie du Antworten bewertest, passt die Suche und die verwandten Notizen an dich an. Gespeichert werden nur Zahlen wie die Ähnlichkeit, nie deine Fragen oder Texte, und nur auf diesem Gerät. Bisher gelernt aus %lld Rückmeldungen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which found notes you open and how you rate answers adapts the search and the related notes to you. Only numbers such as the similarity are stored, never your questions or texts, and only on this device. Learned from %lld ratings so far."
           }
         }
       }
@@ -5910,146 +6110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The newest %lld notes are summarized."
-          }
-        }
-      }
-    },
-    "Lizenzen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licenses"
-          }
-        }
-      }
-    },
-    "Version, Lizenzen und Diagnosebericht" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Version, licenses and diagnostic report"
-          }
-        }
-      }
-    },
-    "NotifyAI ist Open Source unter der MIT-Lizenz." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NotifyAI is open source under the MIT License."
-          }
-        }
-      }
-    },
-    "Bibliotheken" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Libraries"
-          }
-        }
-      }
-    },
-    "Die Modelle sind nicht in der App enthalten. NotifyAI lädt sie erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The models are not part of the app. NotifyAI downloads them directly from Hugging Face, and only when you download them in the settings."
-          }
-        }
-      }
-    },
-    "Lizenz" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "License"
-          }
-        }
-      }
-    },
-    "Quelle öffnen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View Source"
-          }
-        }
-      }
-    },
-    "Lizenz öffnen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View License"
-          }
-        }
-      }
-    },
-    "Lizenztext" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "License Text"
-          }
-        }
-      }
-    },
-    "Teil von FluidAudio (Sprechererkennung)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Part of FluidAudio (speaker recognition)."
-          }
-        }
-      }
-    },
-    "Updates der Mac-App. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates of the Mac app. Contains code under further open-source licenses; see the license text."
-          }
-        }
-      }
-    },
-    "Spracherkennung. Core-ML-Fassung der Whisper-Modelle von OpenAI." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech recognition. Core ML version of OpenAI's Whisper models."
-          }
-        }
-      }
-    },
-    "Spracherkennung. Geändert: Moondream hat NVIDIAs parakeet-tdt-0.6b-v3 nachtrainiert, Fluid Inference hat das Modell in Core ML umgewandelt und den Encoder auf 8 Bit quantisiert." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speech recognition. Modified: Moondream post-trained NVIDIA's parakeet-tdt-0.6b-v3; Fluid Inference converted the model to Core ML and quantized the encoder to 8 bits."
-          }
-        }
-      }
-    },
-    "Sprechererkennung. Geändert: Fluid Inference hat die Modelle von pyannote/speaker-diarization-community-1 in Core ML umgewandelt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speaker recognition. Modified: Fluid Inference converted the models of pyannote/speaker-diarization-community-1 to Core ML."
           }
         }
       }

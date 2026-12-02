@@ -86,25 +86,23 @@ private func vocabularySummary(_ count: Int) -> String {
 /// Whether Apple Speech's language pack is installed, with a download button.
 private struct AppleSpeechAssetRow: View {
     let language: TranscriptionLanguage
-    @State private var status: AssetInventory.Status?
-    @State private var isInstalling = false
-    @State private var installError: String?
+    @State private var model = SpeechPackInstallModel()
 
     var body: some View {
         content
             .task(id: language) {
-                status = await AppleSpeechEngine.assetStatus(for: language)
+                await model.refresh(for: language, using: AppleSpeechAssets())
             }
     }
 
     @ViewBuilder
     private var content: some View {
-        if let installError {
+        if let installError = model.installError {
             Label(installError, systemImage: "exclamationmark.triangle")
                 .font(.caption)
                 .foregroundStyle(.orange)
         }
-        switch status {
+        switch model.status {
         case .installed:
             LabeledContent("Sprachpaket") {
                 Label("Installiert", systemImage: "checkmark.circle.fill")
@@ -112,8 +110,10 @@ private struct AppleSpeechAssetRow: View {
             }
         case .supported:
             LabeledContent("Sprachpaket") {
-                Button(isInstalling ? String(localized: "Wird geladen …") : String(localized: "Jetzt laden"), action: install)
-                    .disabled(isInstalling)
+                Button(model.isInstalling ? String(localized: "Wird geladen …") : String(localized: "Jetzt laden")) {
+                    Task { await model.install(for: language, using: AppleSpeechAssets()) }
+                }
+                .disabled(model.isInstalling)
             }
         case .downloading:
             LabeledContent("Sprachpaket") {
@@ -126,22 +126,6 @@ private struct AppleSpeechAssetRow: View {
             ProgressView().controlSize(.small)
         @unknown default:
             EmptyView()
-        }
-    }
-
-    private func install() {
-        isInstalling = true
-        Task {
-            defer { isInstalling = false }
-            installError = nil
-            do {
-                if let locale = await SpeechTranscriber.supportedLocale(equivalentTo: language.locale) {
-                    try await AppleSpeechEngine.installAssetsIfNeeded(for: locale)
-                }
-            } catch {
-                installError = error.localizedDescription
-            }
-            status = await AppleSpeechEngine.assetStatus(for: language)
         }
     }
 }

@@ -11,36 +11,26 @@ import UniformTypeIdentifiers
 /// anywhere automatically.
 struct DiagnosticsExportButton: View {
     @Environment(StorageMaintenance.self) private var storage
-    @State private var document: DiagnosticsDocument?
-    @State private var isCreating = false
+    @State private var model = DiagnosticsExportModel()
 
     var body: some View {
         Button {
-            createReport()
+            Task { await model.createReport(appVersion: Bundle.main.versionDescription, using: storage) }
         } label: {
-            if isCreating {
+            if model.isCreating {
                 ProgressView().controlSize(.small)
             } else {
                 Text("Diagnosebericht exportieren …")
             }
         }
-        .disabled(isCreating)
+        .disabled(model.isCreating)
         .fileExporter(
-            isPresented: Binding(get: { document != nil }, set: { if !$0 { document = nil } }),
-            document: document,
+            isPresented: Binding(get: { model.document != nil }, set: { if !$0 { model.document = nil } }),
+            document: model.document,
             contentType: .plainText,
             defaultFilename: "NotifyAI-Diagnose"
         ) { _ in
-            document = nil
-        }
-    }
-
-    private func createReport() {
-        isCreating = true
-        Task {
-            let report = await storage.makeDiagnosticsReport(appVersion: Bundle.main.versionDescription)
-            document = DiagnosticsDocument(text: report)
-            isCreating = false
+            model.document = nil
         }
     }
 }

@@ -21,8 +21,7 @@ struct TranscriptReplaceSheet: View {
     @State private var addsToVocabulary = true
     /// Places the search matches; `nil` while it is being counted.
     @State private var occurrences: Int?
-    @State private var isReplacing = false
-    @State private var errorMessage: String?
+    @State private var replacing = AsyncActionModel()
 
     var body: some View {
         NavigationStack {
@@ -42,7 +41,7 @@ struct TranscriptReplaceSheet: View {
                         Text(vocabularyText)
                     }
                 }
-                if let errorMessage {
+                if let errorMessage = replacing.errorMessage {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
@@ -54,7 +53,7 @@ struct TranscriptReplaceSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Alle ersetzen", action: replace)
-                        .disabled((occurrences ?? 0) == 0 || isReplacing || !note.isEditable)
+                        .disabled((occurrences ?? 0) == 0 || replacing.isRunning || !note.isEditable)
                 }
             }
         }
@@ -96,18 +95,15 @@ struct TranscriptReplaceSheet: View {
     }
 
     private func replace() {
-        isReplacing = true
         Task {
-            defer { isReplacing = false }
-            do {
-                try await editor.replace(search, with: replacement, in: note, matchesCase: matchesCase)
-                if note.kind.hasAudio, addsToVocabulary, !trimmedReplacement.isEmpty, !isInVocabulary {
-                    settings.transcription.vocabulary.append(trimmedReplacement)
-                }
-                dismiss()
-            } catch {
-                errorMessage = error.localizedDescription
-            }
+            if await replacing.run(apply) { dismiss() }
+        }
+    }
+
+    private func apply() async throws {
+        try await editor.replace(search, with: replacement, in: note, matchesCase: matchesCase)
+        if note.kind.hasAudio, addsToVocabulary, !trimmedReplacement.isEmpty, !isInVocabulary {
+            settings.transcription.vocabulary.append(trimmedReplacement)
         }
     }
 }
