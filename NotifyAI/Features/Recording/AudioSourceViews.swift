@@ -175,7 +175,7 @@ struct SystemAudioStatus: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .frame(width: isCompact ? 90 : 140, alignment: .leading)
-                    RecordingLevelMeter(source: .system, barCount: isCompact ? 20 : 32)
+                    RecordingLevelMeter(source: .system)
                     .frame(height: isCompact ? 14 : 22)
                 }
                 .accessibilityElement(children: .combine)

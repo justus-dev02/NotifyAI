@@ -70,7 +70,7 @@ struct FloatingRecorderView: View {
                     .font(.system(size: 28, weight: .light, design: .rounded))
             }
 
-            RecordingLevelMeter(source: .main, barCount: 40)
+            RecordingLevelMeter(source: .main)
                 .frame(height: 28)
 
             if let message = recording.pauseReason?.message {

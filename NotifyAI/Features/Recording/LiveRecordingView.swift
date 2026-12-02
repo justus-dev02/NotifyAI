@@ -25,7 +25,7 @@ struct LiveRecordingView: View {
             .padding(.top, Theme.Spacing.large)
 
             RecordingLevelMeter(source: .main)
-                .frame(height: 56)
+                .frame(height: 72)
                 .padding(.horizontal, Theme.Spacing.large)
 
             #if os(macOS)

@@ -83,34 +83,6 @@ public struct BulletList: View {
     }
 }
 
-/// Animated bars showing the recent microphone level.
-public struct LevelMeter: View {
-    public let levels: [Float]
-    public var isActive = true
-
-    public var body: some View {
-        GeometryReader { proxy in
-            let spacing: CGFloat = 3
-            let barWidth = max(2, (proxy.size.width - spacing * CGFloat(levels.count - 1)) / CGFloat(max(levels.count, 1)))
-            HStack(alignment: .center, spacing: spacing) {
-                ForEach(levels.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(isActive ? Theme.recording.gradient : Color.secondary.gradient)
-                        .frame(width: barWidth, height: max(3, proxy.size.height * CGFloat(levels[index])))
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.linear(duration: 0.08), value: levels)
-        }
-        .accessibilityHidden(true)
-    }
-
-    public init(levels: [Float], isActive: Bool = true) {
-        self.levels = levels
-        self.isActive = isActive
-    }
-}
-
 /// A small capsule for secondary metadata. With a tint it stands out (labels, "Standard");
 /// with `showsMenuIndicator` it says that tapping it opens a menu.
 public struct Tag: View {

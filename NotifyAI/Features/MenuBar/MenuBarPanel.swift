@@ -93,7 +93,7 @@ struct MenuBarPanel: View {
                 RecordingElapsedTime()
                     .font(.system(size: 30, weight: .light, design: .rounded))
                 Spacer()
-                RecordingLevelMeter(source: .main, barCount: 20)
+                RecordingLevelMeter(source: .main)
                     .frame(width: 120, height: 28)
             }
 

@@ -45,8 +45,9 @@ struct WhisperModelStatusRow: View {
     }
 }
 
-/// A level meter of the running recording. It registers with the controller while it is
-/// on screen, so levels are only published ten times per second when someone can see them.
+/// The voice of the running recording as flowing waves (`LiveWaveform`). It registers with the
+/// controller while it is on screen, so levels are only published ten times per second when
+/// someone can see them.
 struct RecordingLevelMeter: View {
     enum Source {
         /// The microphone, or the system audio when only system audio is recorded.
@@ -56,17 +57,12 @@ struct RecordingLevelMeter: View {
     }
 
     let source: Source
-    /// Shows only the most recent levels, for narrow meters.
-    var barCount: Int?
     @Environment(RecordingController.self) private var recording
     @State private var id = UUID().uuidString
 
     var body: some View {
         let levels = source == .main ? recording.meter.levels : recording.meter.systemLevels
-        LevelMeter(
-            levels: barCount.map { Array(levels.suffix($0)) } ?? levels,
-            isActive: recording.phase == .recording
-        )
+        LiveWaveform(levels: levels, isActive: recording.phase == .recording, tint: source == .main ? Theme.recording : .orange)
         .onScreenVisibilityChange { visible in
             recording.setMeterVisible(visible, id: id)
         }
