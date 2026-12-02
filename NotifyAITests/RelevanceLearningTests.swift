@@ -167,11 +167,11 @@ struct RelevanceFeedbackTests {
 
     @Test("Switched off, nothing is learned and the shipped models decide")
     func disabled() {
-        var enabled = false
-        let learning = RelevanceLearning(fileURL: nil) { enabled }
+        let enabled = Switch()
+        let learning = RelevanceLearning(fileURL: nil) { enabled.isOn }
         learning.learnSearch(Self.observation, answered: true)
         #expect(learning.observationCount == 0)
-        enabled = true
+        enabled.isOn = true
         learning.learnSearch(Self.observation, answered: true)
         #expect(learning.observationCount == 1)
     }
@@ -212,4 +212,10 @@ struct RelevanceFeedbackTests {
         #expect(knowledge.learning.observationCount == 2)
         #expect(chat.messages.last?.rating == true)
     }
+}
+
+/// A setting a test switches while the code under test reads it from a `@Sendable` closure.
+/// Tests run it on one thread, so no lock is needed.
+private final class Switch: @unchecked Sendable {
+    var isOn = false
 }
