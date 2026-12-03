@@ -361,9 +361,11 @@ struct EnergyTests {
     func thermalWait() async {
         guard ProcessInfo.processInfo.thermalState.rawValue < ProcessInfo.ThermalState.serious.rawValue else { return }
         let start = ContinuousClock.now
-        await DeviceLoad.waitWhileHot(maximumWait: .seconds(60))
-        // Far below the timeout: it did not wait (other tests may keep the main actor busy).
-        #expect(ContinuousClock.now - start < .seconds(20))
+        await DeviceLoad.waitWhileHot(maximumWait: .seconds(600))
+        // The measured time includes waiting for the main actor, which tests running in
+        // parallel keep busy: 36 s on a GitHub runner without any waiting. Only a wait for the
+        // timeout reaches 600 s, so half of it separates the two cases with room to spare.
+        #expect(ContinuousClock.now - start < .seconds(300))
     }
 
     @Test("Vectors stored as Float16 keep their similarities")

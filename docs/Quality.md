@@ -15,7 +15,7 @@ misst, *wie gut* es funktioniert, auf gelabelten Daten. Jede Messung hat eine Un
 | Suche mit Bedeutungsvektoren, Frage in anderer Sprache als die Notiz | 5 Fragen | Recall@1 | 0,40 (mit Übersetzung 1,00) | 0,40 |
 | Verwandte Notizen | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,56 / 0,24 mit den früheren Handgewichten; **0,178 Präzision** mit dem jetzigen Bootstrap-Modell (siehe unten) | 0,50 / 0,22 |
 | Treue der Antworten zu den Quellen | 12 treue, 12 erfundene Antworten (von Hand) | erfundene gefunden / treue fälschlich markiert | 11 von 12 / 0 von 12 | 0,83 / 0,09 |
-| Sprechererkennung | Gespräch, 6 Sätze, 2 Systemstimmen | Diarization Error Rate | 5,9 % | ≤ 10 % |
+| Sprechererkennung | Gespräch, 6 Sätze, 2 Systemstimmen (aufgenommen) | Diarization Error Rate | 5,8 % | ≤ 10 % |
 | Fragenverständnis (Zeitraum, Person, Art) | 10 Fragen | Genauigkeit | 100 % | 100 % |
 | Kapitelgrenzen | 50 Minuten, 4 Themen | mittlere Abweichung | 6,7 s | ≤ 30 s |
 
@@ -135,11 +135,11 @@ vom selben Autor wie die Prüfung; sie zeigt, dass die Prüfung funktioniert, ni
 
 ## Messdaten
 
-- Die Sprechererkennung verwendet echte, synthetisierte Sprache (`AVSpeechSynthesizer`) mit
-  bekannter Zeitleiste, gesprochen von den deutschen Systemstimmen Anna (compact) und Eddy. Sie sind
-  fest per Kennung gewählt: Welche Stimmen ein Mac hat und in welcher Reihenfolge, unterscheidet sich
-  (auf GitHubs Runnern ergab die erste weibliche und erste andere Stimme drei statt zwei Sprecher).
-  Fehlen die beiden Stimmen, wird der Test übersprungen.
+- Die Sprechererkennung verwendet echte, synthetisierte Sprache mit bekannter Zeitleiste, gesprochen von
+  den deutschen Systemstimmen Anna (compact) und Eddy und einmal als Dateien aufgenommen
+  (`NotifyAITests/Fixtures/Conversation`, mit `say`). Früher erzeugte der Test die Sprache bei jedem
+  Lauf neu; dieselben Stimmen klingen aber auf einer anderen macOS-Version anders, und GitHubs Runner
+  fand drei statt zwei Sprecher. Mit den Dateien ist die Eingabe überall gleich.
 - Die Fehlerrate zählt gesprochene Zeit, die dem falschen oder keinem Sprecher zugeordnet wird,
   bei bester Zuordnung der erkannten zu den wahren Sprechern.
 

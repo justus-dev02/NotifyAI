@@ -9,7 +9,6 @@
 //  functional test still passes.
 //
 
-import AVFoundation
 import Foundation
 import Synchronization
 @testable import NotifyAIAudio
@@ -265,7 +264,14 @@ struct RelatedNotesQualityTests {
 
 // MARK: - Speaker detection
 
-/// Spoken German from two system voices, with the exact time every sentence was spoken.
+/// Spoken German from two voices, with the exact time every sentence was spoken.
+///
+/// The sentences are recorded files (`Fixtures/Conversation`, 16 kHz, 16 bit), made once with
+/// the German system voices Anna (compact) and Eddy:
+/// `say -v com.apple.voice.compact.de-DE.Anna -o sentence-1.wav --file-format=WAVE --data-format=LEI16@16000 "…"`.
+/// Synthesizing them during the test made the result depend on the Mac: the same voices sound
+/// different on another macOS version, and GitHub's runner found three speakers where this
+/// Mac finds two. The files make the input identical everywhere.
 private enum SynthesizedConversation {
     static let sentences = [
         "Guten Morgen, wir sprechen heute über das Budget der Herbstkampagne.",
@@ -276,79 +282,27 @@ private enum SynthesizedConversation {
         "Einverstanden. Ich kläre die Motive bis Freitag mit der Agentur.",
     ]
 
-    /// The voices the reference value in docs/Quality.md was measured with, both part of macOS.
-    /// Fixed by identifier: which German voices a Mac has, and in which order, differs (GitHub's
-    /// runners list others first), and other voices give other results. Without both voices the
-    /// suite is skipped.
-    static let voiceIdentifiers = ["com.apple.voice.compact.de-DE.Anna", "com.apple.eloquence.de-DE.Eddy"]
-
-    static var voices: [AVSpeechSynthesisVoice] {
-        let voices = voiceIdentifiers.compactMap(AVSpeechSynthesisVoice.init(identifier:))
-        return voices.count == voiceIdentifiers.count ? voices : []
-    }
-
-    static var isAvailable: Bool { voices.count == 2 }
+    private static let directory = URL(filePath: #filePath).deletingLastPathComponent()
+        .appending(components: "Fixtures", "Conversation", directoryHint: .isDirectory)
 
     /// 16 kHz mono samples of the conversation and the speaker of every sentence's interval.
-    @MainActor
+    /// Anna speaks the odd sentences, Eddy the even ones.
     static func make() async throws -> (samples: [Float], truth: [(range: Range<Double>, speaker: Int)]) {
-        let voices = voices
         let pause = [Float](repeating: 0, count: Int(0.5 * AudioFormat.sampleRate))
         var samples: [Float] = []
         var truth: [(Range<Double>, Int)] = []
-        for (index, sentence) in sentences.enumerated() {
-            let speaker = index % 2
-            let speech = try await synthesize(sentence, voice: voices[speaker])
+        for index in sentences.indices {
+            var speech: [Float] = []
+            try await MonoAudioFile.forEachBlock(in: directory.appending(component: "sentence-\(index + 1).wav")) { block, _ in
+                speech += block
+            }
+            try #require(!speech.isEmpty, "sentence-\(index + 1).wav is empty")
             let start = Double(samples.count) / AudioFormat.sampleRate
             samples += speech
-            truth.append((start..<Double(samples.count) / AudioFormat.sampleRate, speaker))
+            truth.append((start..<Double(samples.count) / AudioFormat.sampleRate, index % 2))
             samples += pause
         }
         return (samples, truth)
-    }
-
-    @MainActor
-    private static func synthesize(_ text: String, voice: AVSpeechSynthesisVoice) async throws -> [Float] {
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = voice
-        let synthesizer = AVSpeechSynthesizer()
-        // Buffers are converted as they arrive; only samples leave the callback.
-        let samples: [Float]? = await withCheckedContinuation { continuation in
-            var collected: [Float] = []
-            var failed = false
-            synthesizer.write(utterance) { buffer in
-                guard let pcm = buffer as? AVAudioPCMBuffer else { return }
-                if pcm.frameLength == 0 {
-                    continuation.resume(returning: failed ? nil : collected)
-                } else if let converted = try? convert(pcm) {
-                    collected += converted
-                } else {
-                    failed = true
-                }
-            }
-        }
-        return try #require(samples, "Converting the synthesized speech failed")
-    }
-
-    private static func convert(_ buffer: AVAudioPCMBuffer) throws -> [Float] {
-        let output = AudioFormat.makeProcessingFormat()
-        let converter = try #require(AVAudioConverter(from: buffer.format, to: output))
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * output.sampleRate / buffer.format.sampleRate) + 1_024
-        let converted = try #require(AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity))
-        var provided = false
-        var error: NSError?
-        converter.convert(to: converted, error: &error) { _, status in
-            if provided {
-                status.pointee = .endOfStream
-                return nil
-            }
-            provided = true
-            status.pointee = .haveData
-            return buffer
-        }
-        if let error { throw error }
-        guard let channel = converted.floatChannelData?[0] else { return [] }
-        return Array(UnsafeBufferPointer(start: channel, count: Int(converted.frameLength)))
     }
 
     /// The share of spoken time attributed to the wrong speaker or to nobody, with the best
@@ -378,7 +332,7 @@ private enum SynthesizedConversation {
     }
 }
 
-@Suite("Quality: speaker detection", .enabled(if: SynthesizedConversation.isAvailable), .timeLimit(.minutes(2)))
+@Suite("Quality: speaker detection", .timeLimit(.minutes(2)))
 @MainActor
 struct SpeakerQualityTests {
     @Test("Two voices in a conversation are told apart")
