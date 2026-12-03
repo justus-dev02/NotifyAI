@@ -152,6 +152,7 @@
       }
     },
     "Geladene Sprachmodelle laufen nur auf einem echten Gerät, nicht im Simulator." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

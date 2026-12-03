@@ -1,296 +1,6 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
-    "%@ Bis dahin entsteht eine einfache Zusammenfassung." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Until then, a simple summary is created."
-          }
-        }
-      }
-    },
-    "%lld eigene Überschriften" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld custom headings"
-          }
-        }
-      }
-    },
-    "Ab 20 Minuten: fertige Kapitel werden laufend verdichtet, die Zusammenfassung steht Sekunden nach dem Stopp bereit. Benötigt das Live-Transkript." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "From 20 minutes on, finished chapters are condensed as you go, so the summary is ready seconds after you stop. Requires the live transcript."
-          }
-        }
-      }
-    },
-    "Alle heruntergeladenen Modelle werden entfernt (%@): Whisper, Parakeet, das Sprechermodell und die Sprachmodelle. Sprachpakete von Apple Speech werden freigegeben; das System entfernt sie, sobald keine andere App sie braucht. Gemerkte Stimmen und deine Notizen bleiben erhalten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All downloaded models will be removed (%@): Whisper, Parakeet, the speaker model and the language models. Language packs of Apple Speech are released; the system removes them as soon as no other app needs them. Remembered voices and your notes are kept."
-          }
-        }
-      }
-    },
-    "Apples Modell ist im System enthalten und braucht keinen Download." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple’s model is part of the system and needs no download."
-          }
-        }
-      }
-    },
-    "Auf diesem Gerät verfügbar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Available on this device."
-          }
-        }
-      }
-    },
-    "Braucht ein Gerät mit mindestens %@ Arbeitsspeicher." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requires a device with at least %@ of memory."
-          }
-        }
-      }
-    },
-    "Die Modelle laufen vollständig auf diesem Gerät, nach dem Download auch ohne Internet. Hugging Face wird nur für den Download kontaktiert. Ein geladenes Modell arbeitet nur, während NotifyAI geöffnet ist: iOS erlaubt im Hintergrund keine Grafikchip-Berechnungen. Zusammenfassungen warten dann, bis du die App wieder öffnest." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The models run entirely on this device, and after the download also without internet. Hugging Face is only contacted for the download. A downloaded model only works while NotifyAI is open: iOS does not allow graphics chip computations in the background. Summaries then wait until you open the app again."
-          }
-        }
-      }
-    },
-    "Die Modelle laufen vollständig auf diesem Mac, nach dem Download auch ohne Internet. Hugging Face wird nur für den Download kontaktiert. Größere Modelle schreiben genauer, brauchen aber mehr Arbeitsspeicher und Zeit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The models run entirely on this Mac, and after the download also without internet. Hugging Face is only contacted for the download. Larger models write more accurately but need more memory and time."
-          }
-        }
-      }
-    },
-    "Diese Zusammenfassung stammt aus einer früheren Version. Neu zusammengefasst zeigt sie den Verlauf des Gesprächs." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This summary was made by an earlier version. Summarize it again to see how the conversation unfolded."
-          }
-        }
-      }
-    },
-    "Download von %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download of %@"
-          }
-        }
-      }
-    },
-    "Eigene Vorlagen legen fest, worauf die Zusammenfassung achtet und welche eigenen Überschriften sie zusätzlich füllt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your own templates set what the summary pays attention to and which extra headings it fills."
-          }
-        }
-      }
-    },
-    "einem geladenen Sprachmodell" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "a downloaded language model"
-          }
-        }
-      }
-    },
-    "Erstellt mit %@ auf diesem Gerät. Prüfe wichtige Details im Transkript." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Created with %@ on this device. Check important details in the transcript."
-          }
-        }
-      }
-    },
-    "Findet Notizen auch, wenn die Frage andere Worte benutzt. Wird einmalig von Apple geladen und läuft danach offline auf diesem Gerät." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finds notes even when a question uses different words. Downloaded once from Apple, then runs offline on this device."
-          }
-        }
-      }
-    },
-    "Firma, Projekt, Kurs …" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Company, project, course …"
-          }
-        }
-      }
-    },
-    "Gewählt vor der Aufnahme oder später in der Notiz. Über ⋯ passt du eine Vorlage als eigene an." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chosen before recording or later in the note. Use ⋯ to adapt a template as your own."
-          }
-        }
-      }
-    },
-    "In Verwendung" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Use"
-          }
-        }
-      }
-    },
-    "Labels ordnen Notizen und helfen „Notizen fragen“ und der Zusammenfassung." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Labels organize notes and help “Ask Notes” and the summary."
-          }
-        }
-      }
-    },
-    "Pausiert, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pauses when the device gets warm or Low Power Mode is on."
-          }
-        }
-      }
-    },
-    "Schon während der Aufnahme zusammenfassen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Summarize while recording"
-          }
-        }
-      }
-    },
-    "Spielt diese Stelle ab" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plays this part"
-          }
-        }
-      }
-    },
-    "Sprachmodell" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language Model"
-          }
-        }
-      }
-    },
-    "Sprachmodell, Vorlagen und Suche" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language model, templates and search"
-          }
-        }
-      }
-    },
-    "Sprachmodelle %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language models %@"
-          }
-        }
-      }
-    },
-    "Verlauf" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Timeline"
-          }
-        }
-      }
-    },
-    "Verwenden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use"
-          }
-        }
-      }
-    },
-    "Von Hugging Face laden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download from Hugging Face"
-          }
-        }
-      }
-    },
-    "Zusammenfassungen entstehen danach wieder mit Apple Intelligence." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Summaries will then be created with Apple Intelligence again."
-          }
-        }
-      }
-    },
     "„%@“" : {
       "localizations" : {
         "en" : {
@@ -429,6 +139,16 @@
         }
       }
     },
+    "%@ Bis dahin entsteht eine einfache Zusammenfassung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Until then, a simple summary is created."
+          }
+        }
+      }
+    },
     "%@ Bis dahin erstellt NotifyAI eine einfache Zusammenfassung aus den wichtigsten Sätzen." : {
       "localizations" : {
         "en" : {
@@ -536,6 +256,7 @@
       }
     },
     "%lld Abschnitte" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -546,6 +267,7 @@
       }
     },
     "%lld Abschnitte · %lld eigene" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -577,6 +299,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld terms"
+          }
+        }
+      }
+    },
+    "%lld eigene Überschriften" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld custom headings"
           }
         }
       }
@@ -703,6 +435,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play from %@"
+          }
+        }
+      }
+    },
+    "Ab 20 Minuten: fertige Kapitel werden laufend verdichtet, die Zusammenfassung steht Sekunden nach dem Stopp bereit. Benötigt das Live-Transkript." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From 20 minutes on, finished chapters are condensed as you go, so the summary is ready seconds after you stop. Requires the live transcript."
           }
         }
       }
@@ -843,6 +585,16 @@
         }
       }
     },
+    "Alle heruntergeladenen Modelle werden entfernt (%@): Whisper, Parakeet, das Sprechermodell und die Sprachmodelle. Sprachpakete von Apple Speech werden freigegeben; das System entfernt sie, sobald keine andere App sie braucht. Gemerkte Stimmen und deine Notizen bleiben erhalten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All downloaded models will be removed (%@): Whisper, Parakeet, the speaker model and the language models. Language packs of Apple Speech are released; the system removes them as soon as no other app needs them. Remembered voices and your notes are kept."
+          }
+        }
+      }
+    },
     "Alle löschen" : {
       "localizations" : {
         "en" : {
@@ -894,6 +646,7 @@
       }
     },
     "Alle Personen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -934,6 +687,7 @@
       }
     },
     "Als erledigt markieren" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -964,6 +718,7 @@
       }
     },
     "Als offen markieren" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1046,6 +801,7 @@
       }
     },
     "Ändere die Filter, um weitere Aufgaben zu sehen." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1165,6 +921,16 @@
         }
       }
     },
+    "Apples Modell ist im System enthalten und braucht keinen Download." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple’s model is part of the system and needs no download."
+          }
+        }
+      }
+    },
     "Art" : {
       "localizations" : {
         "en" : {
@@ -1215,7 +981,18 @@
         }
       }
     },
+    "Auf diesem Gerät verfügbar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available on this device."
+          }
+        }
+      }
+    },
     "Aufgabe bearbeiten" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1226,6 +1003,7 @@
       }
     },
     "Aufgabe hinzufügen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1236,6 +1014,7 @@
       }
     },
     "Aufgabe löschen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1246,6 +1025,7 @@
       }
     },
     "Aufgaben" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1256,6 +1036,7 @@
       }
     },
     "Aufgaben aus deinen Zusammenfassungen erscheinen hier." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1266,6 +1047,7 @@
       }
     },
     "Aufgaben aus den Notizen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1276,6 +1058,7 @@
       }
     },
     "Aufgaben filtern" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1286,6 +1069,7 @@
       }
     },
     "Aufgaben nach Person und Fälligkeit filtern" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1296,6 +1080,7 @@
       }
     },
     "Aufgaben, die du hinzufügst oder änderst, bleiben erhalten, wenn die Notiz neu zusammengefasst wird." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1626,6 +1411,7 @@
       }
     },
     "Bearbeiten …" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1736,6 +1522,7 @@
       }
     },
     "bis %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1746,6 +1533,7 @@
       }
     },
     "bis %@ (%@)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1767,6 +1555,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stays on Your Device"
+          }
+        }
+      }
+    },
+    "Braucht ein Gerät mit mindestens %@ Arbeitsspeicher." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires a device with at least %@ of memory."
           }
         }
       }
@@ -1962,6 +1760,7 @@
       }
     },
     "Datum" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2217,6 +2016,26 @@
         }
       }
     },
+    "Die Modelle laufen vollständig auf diesem Gerät, nach dem Download auch ohne Internet. Hugging Face wird nur für den Download kontaktiert. Ein geladenes Modell arbeitet nur, während NotifyAI geöffnet ist: iOS erlaubt im Hintergrund keine Grafikchip-Berechnungen. Zusammenfassungen warten dann, bis du die App wieder öffnest." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The models run entirely on this device, and after the download also without internet. Hugging Face is only contacted for the download. A downloaded model only works while NotifyAI is open: iOS does not allow graphics chip computations in the background. Summaries then wait until you open the app again."
+          }
+        }
+      }
+    },
+    "Die Modelle laufen vollständig auf diesem Mac, nach dem Download auch ohne Internet. Hugging Face wird nur für den Download kontaktiert. Größere Modelle schreiben genauer, brauchen aber mehr Arbeitsspeicher und Zeit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The models run entirely on this Mac, and after the download also without internet. Hugging Face is only contacted for the download. Larger models write more accurately but need more memory and time."
+          }
+        }
+      }
+    },
     "Die Modelle sind nicht in der App enthalten. NotifyAI lädt sie erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face." : {
       "localizations" : {
         "en" : {
@@ -2327,6 +2146,16 @@
         }
       }
     },
+    "Diese Zusammenfassung stammt aus einer früheren Version. Neu zusammengefasst zeigt sie den Verlauf des Gesprächs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This summary was made by an earlier version. Summarize it again to see how the conversation unfolded."
+          }
+        }
+      }
+    },
     "Diese Zusammenfassung wurde aus den Zusammenfassungen dieser Notizen erstellt. „Neu zusammenfassen“ liest sie erneut, mit allen Änderungen seither." : {
       "localizations" : {
         "en" : {
@@ -2353,6 +2182,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This Year"
+          }
+        }
+      }
+    },
+    "Download von %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download of %@"
           }
         }
       }
@@ -2447,6 +2286,16 @@
         }
       }
     },
+    "Eigene Vorlagen legen fest, worauf die Zusammenfassung achtet und welche eigenen Überschriften sie zusätzlich füllt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your own templates set what the summary pays attention to and which extra headings it fills."
+          }
+        }
+      }
+    },
     "Eigener Zeitraum" : {
       "localizations" : {
         "en" : {
@@ -2468,6 +2317,7 @@
       }
     },
     "Ein Label nennt den Zusammenhang, den der Text oft nicht sagt, etwa deine Firma, ein Projekt oder einen Kurs. „Notizen fragen“ findet so z. B. mit „Samsung: Was wurde zum Budget entschieden?“ nur diese Notizen; die Zusammenfassung berücksichtigt das Label beim nächsten Zusammenfassen." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2493,6 +2343,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "One note has been deleted since."
+          }
+        }
+      }
+    },
+    "einem geladenen Sprachmodell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a downloaded language model"
           }
         }
       }
@@ -2618,6 +2478,7 @@
       }
     },
     "Erledigt" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2628,6 +2489,7 @@
       }
     },
     "Erledigte anzeigen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2657,6 +2519,16 @@
         }
       }
     },
+    "Erstellt mit %@ auf diesem Gerät. Prüfe wichtige Details im Transkript." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created with %@ on this device. Check important details in the transcript."
+          }
+        }
+      }
+    },
     "Erstellt mit Apple Intelligence auf diesem Gerät. Prüfe wichtige Details im Transkript." : {
       "localizations" : {
         "en" : {
@@ -2668,6 +2540,7 @@
       }
     },
     "Fällig" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2678,6 +2551,7 @@
       }
     },
     "Fällig am" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2774,6 +2648,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset Filters"
+          }
+        }
+      }
+    },
+    "Findet Notizen auch, wenn die Frage andere Worte benutzt. Wird einmalig von Apple geladen und läuft danach offline auf diesem Gerät." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds notes even when a question uses different words. Downloaded once from Apple, then runs offline on this device."
+          }
+        }
+      }
+    },
+    "Firma, Projekt, Kurs …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Company, project, course …"
           }
         }
       }
@@ -3018,6 +2912,16 @@
         }
       }
     },
+    "Gewählt vor der Aufnahme oder später in der Notiz. Über ⋯ passt du eine Vorlage als eigene an." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen before recording or later in the note. Use ⋯ to adapt a template as your own."
+          }
+        }
+      }
+    },
     "Gilt für Notion und Webhooks; der Obsidian-Ordner erhält immer das Transkript. „Persönliche Daten entfernen“ ersetzt E-Mail-Adressen, Telefonnummern und IBANs, auch in Obsidian." : {
       "localizations" : {
         "en" : {
@@ -3139,6 +3043,7 @@
       }
     },
     "In diesem Gespräch wurden keine Aufgaben vereinbart." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3149,6 +3054,7 @@
       }
     },
     "In diesen Notizen wurden keine Aufgaben vereinbart." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3174,6 +3080,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Include in Device Backups"
+          }
+        }
+      }
+    },
+    "In Verwendung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Use"
           }
         }
       }
@@ -3219,6 +3135,7 @@
       }
     },
     "Jederzeit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3319,6 +3236,7 @@
       }
     },
     "Keine offenen Aufgaben" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3329,6 +3247,7 @@
       }
     },
     "Keine passenden Aufgaben" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3524,6 +3443,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Labels name the context of a note, such as your company, a project or a course. With a label in the question, “Ask Notes” searches only these notes (“Samsung: What is still open?”), and the summary takes it into account. Renaming to an existing name merges both labels."
+          }
+        }
+      }
+    },
+    "Labels ordnen Notizen und helfen „Notizen fragen“ und der Zusammenfassung." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Labels organize notes and help “Ask Notes” and the summary."
           }
         }
       }
@@ -3809,6 +3738,7 @@
       }
     },
     "mit erledigten" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3989,6 +3919,7 @@
       }
     },
     "Neue Aufgabe" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4069,6 +4000,7 @@
       }
     },
     "Neues Label" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4329,6 +4261,7 @@
       }
     },
     "Notiz an der Stelle öffnen, an der die Aufgabe genannt wurde" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4545,6 +4478,7 @@
       }
     },
     "Offene Aufgaben" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4575,6 +4509,7 @@
       }
     },
     "Öffnet die Notiz an der Stelle, an der die Aufgabe genannt wurde" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4625,6 +4560,7 @@
       }
     },
     "Ohne Zuständige" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4764,6 +4700,16 @@
         }
       }
     },
+    "Pausiert, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauses when the device gets warm or Low Power Mode is on."
+          }
+        }
+      }
+    },
     "Person" : {
       "localizations" : {
         "en" : {
@@ -4775,6 +4721,7 @@
       }
     },
     "Person wählen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4870,6 +4817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save Key"
+          }
+        }
+      }
+    },
+    "Schon während der Aufnahme zusammenfassen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summarize while recording"
           }
         }
       }
@@ -4974,6 +4931,16 @@
         }
       }
     },
+    "Spielt diese Stelle ab" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays this part"
+          }
+        }
+      }
+    },
     "Sprache" : {
       "localizations" : {
         "en" : {
@@ -5040,6 +5007,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speech recognition. Modified: Moondream post-trained NVIDIA's parakeet-tdt-0.6b-v3; Fluid Inference converted the model to Core ML and quantized the encoder to 8 bits."
+          }
+        }
+      }
+    },
+    "Sprachmodell" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language Model"
+          }
+        }
+      }
+    },
+    "Sprachmodell, Vorlagen und Suche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language model, templates and search"
+          }
+        }
+      }
+    },
+    "Sprachmodelle %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language models %@"
           }
         }
       }
@@ -5715,6 +5712,7 @@
       }
     },
     "Verantwortlich" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5740,6 +5738,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forget…"
+          }
+        }
+      }
+    },
+    "Verlauf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timeline"
           }
         }
       }
@@ -5770,6 +5778,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Related Notes"
+          }
+        }
+      }
+    },
+    "Verwenden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use"
           }
         }
       }
@@ -5814,7 +5832,18 @@
         }
       }
     },
+    "Von Hugging Face laden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download from Hugging Face"
+          }
+        }
+      }
+    },
     "Vorhandene Labels" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5885,6 +5914,7 @@
       }
     },
     "Was ist zu tun?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6005,6 +6035,7 @@
       }
     },
     "Wieder öffnen" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6250,6 +6281,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create Summary Across %lld Notes …"
+          }
+        }
+      }
+    },
+    "Zusammenfassungen entstehen danach wieder mit Apple Intelligence." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summaries will then be created with Apple Intelligence again."
           }
         }
       }
