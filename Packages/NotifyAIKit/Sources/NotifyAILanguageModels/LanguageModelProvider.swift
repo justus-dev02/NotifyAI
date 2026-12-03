@@ -131,7 +131,25 @@ public final class LanguageModelProvider: Sendable {
         case .appleIntelligence:
             return try await body(LanguageModelSession(instructions: instructions))
         case .local(let model):
-            return try await respondLocally(with: model, instructions: instructions, body)
+            return try await respondLocally(with: model, instructions: instructions, adapter: nil, body)
+        }
+    }
+
+    /// Answers one plain-text request with `adapter` on the chosen model, or returns `nil`
+    /// when the adapter does not belong to it (another model, Apple Intelligence) or is
+    /// missing from this build. Greedy decoding: the adapter learned one answer per input.
+    package func respond(
+        with adapter: LanguageModelAdapter,
+        instructions: String,
+        prompt: String,
+        maximumResponseTokens: Int = 200
+    ) async throws -> String? {
+        guard adapter.fits(engine), case .local(let model) = engine, let adapterDirectory = adapter.directory else {
+            return nil
+        }
+        return try await respondLocally(with: model, instructions: instructions, adapter: (adapter, adapterDirectory)) { session in
+            let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: maximumResponseTokens)
+            return try await session.respond(to: prompt, options: options).content
         }
     }
 
@@ -176,6 +194,7 @@ public final class LanguageModelProvider: Sendable {
     private func respondLocally<Result: Sendable>(
         with model: LocalLanguageModel,
         instructions: String,
+        adapter: (LanguageModelAdapter, URL)?,
         _ body: @escaping @Sendable (LanguageModelSession) async throws -> Result
     ) async throws -> Result {
         guard LocalLanguageModel.isSupportedOnThisSystem else { throw LocalModelError.unsupportedSystem }
@@ -185,7 +204,7 @@ public final class LanguageModelProvider: Sendable {
         let result = Mutex<Swift.Result<Result, any Error>?>(nil)
         let task = Task<Void, Never> {
             do {
-                let session = try Self.localSession(for: model, folder: folder, instructions: instructions)
+                let session = try Self.localSession(for: model, folder: folder, adapter: adapter, instructions: instructions)
                 let value = try await body(session)
                 result.withLock { $0 = .success(value) }
             } catch {
@@ -224,9 +243,39 @@ public final class LanguageModelProvider: Sendable {
 
     /// A session with a downloaded model. MLX keeps loaded models in a shared cache, so a new
     /// `MLXLanguageModel` per request does not load the weights again.
-    private static func localSession(for model: LocalLanguageModel, folder: URL, instructions: String) throws -> LanguageModelSession {
+    ///
+    /// With an adapter, the session uses a second cache entry: the model with the adapter,
+    /// sharing the base model's weights (`AdaptedModelLoader`), so both can run at once.
+    private static func localSession(
+        for model: LocalLanguageModel,
+        folder: URL,
+        adapter: (LanguageModelAdapter, URL)?,
+        instructions: String
+    ) throws -> LanguageModelSession {
         guard #available(iOS 27.0, macOS 27.0, *) else { throw LocalModelError.unsupportedSystem }
-        let language = MLXLanguageModel(
+        let base = baseLanguageModel(for: model, folder: folder)
+        guard let (adapter, adapterDirectory) = adapter else {
+            return LanguageModelSession(model: base, tools: [], instructions: instructions)
+        }
+        let adapted = MLXLanguageModel(
+            // The id is the cache's key: the adapted model must not replace the base model.
+            configuration: ModelConfiguration(id: "\(model.repository)+\(adapter.name)", revision: model.revision),
+            capabilities: [],
+            weightsLocation: { _ in folder },
+            load: { _, _ in
+                try await AdaptedModelLoader.container(
+                    sharing: base.loadContainer(),
+                    folder: folder,
+                    adapter: adapterDirectory
+                )
+            }
+        )
+        return LanguageModelSession(model: adapted, tools: [], instructions: instructions)
+    }
+
+    @available(iOS 27.0, macOS 27.0, *)
+    private static func baseLanguageModel(for model: LocalLanguageModel, folder: URL) -> MLXLanguageModel {
+        MLXLanguageModel(
             configuration: model.configuration,
             // Grammar-constrained decoding for `@Generable`. Reasoning is not declared, so
             // models that can think (Qwen3) answer directly.
@@ -241,6 +290,5 @@ public final class LanguageModelProvider: Sendable {
                 )
             }
         )
-        return LanguageModelSession(model: language, tools: [], instructions: instructions)
     }
 }

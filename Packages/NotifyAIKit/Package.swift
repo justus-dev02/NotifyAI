@@ -45,6 +45,8 @@ let localLanguageModels: [Target.Dependency] = [
     .product(name: "MLXLLM", package: "mlx-swift-lm"),
     .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
     .product(name: "MLXFoundationModels", package: "mlx-swift-lm"),
+    .product(name: "MLX", package: "mlx-swift"),
+    .product(name: "MLXNN", package: "mlx-swift"),
     .product(name: "HuggingFace", package: "swift-huggingface"),
     .product(name: "Tokenizers", package: "swift-transformers"),
 ]
@@ -70,6 +72,8 @@ let package = Package(
         // Local language models: MLX inference, the Foundation Models bridge and grammar-constrained
         // output. Exact versions: a model's behaviour is measured against this code.
         .package(url: "https://github.com/ml-explore/mlx-swift-lm", exact: "3.33.0"),
+        // mlx-swift-lm's own pin; named directly for the adapters (AdaptedModelLoader).
+        .package(url: "https://github.com/ml-explore/mlx-swift", exact: "0.33.0"),
         .package(url: "https://github.com/huggingface/swift-huggingface", exact: "1.0.1"),
         .package(url: "https://github.com/huggingface/swift-transformers", exact: "1.4.0"),
     ],
@@ -106,7 +110,12 @@ let package = Package(
         ),
         /// The language model behind summaries and "Notizen fragen": Apple Intelligence (with the
         /// app's own adapter) or a model the user downloaded from Hugging Face.
-        service("NotifyAILanguageModels", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"] + localLanguageModels),
+        .target(
+            name: "NotifyAILanguageModels",
+            dependencies: ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"] + localLanguageModels,
+            // Adapters keep their folders: each holds an adapter_config.json.
+            resources: [.process("Resources"), .copy("Adapters")]
+        ),
         /// Summaries: the language model, the extractive fallback, chapters, outline, grounding.
         service("NotifyAISummarization", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAILanguageModels"]),
         /// The user's preferences, one observable group per topic.

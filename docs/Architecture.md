@@ -17,7 +17,8 @@ App (Szenen, Views, View-Models, Plattform-Adapter)
       ├─ NotifyAIExport ──────── Markdown, PDF, Word, Untertitel
       └─ NotifyAIProcessing ──── Warteschlange: Transkription → Bereinigung → Sprecher → Zusammenfassung
            ├─ NotifyAISettings ─────── Einstellungen
-           ├─ NotifyAISummarization ── Apple Intelligence, extraktiv, Verlauf, Kapitel, Sammelzusammenfassung
+           ├─ NotifyAISummarization ── Sprachmodell, extraktiv, Verlauf, Kapitel, Sammelzusammenfassung
+           │    └─ NotifyAILanguageModels ─ Apple Intelligence oder ein geladenes MLX-Modell, LoRA-Adapter
            ├─ NotifyAISpeakers ─────── Sprechertrennung, Stimmprofile, Zuordnung
            ├─ NotifyAITranscription ── Apple Speech, Whisper (WhisperKit), Parakeet (FluidAudio)
            │    └─ NotifyAINeuralModels ─ Download und Prüfung der Core-ML-Modelle

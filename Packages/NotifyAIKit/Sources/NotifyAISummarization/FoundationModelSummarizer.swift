@@ -104,6 +104,7 @@ struct FoundationModelSummarizer: Summarizer {
             summary.evidence = notedEvidence.evidence(for: summary.quotedStatements)
         }
         summary.processingNotes = limitations.messages
+        try await refineOutlineTitles(of: &summary, language: request.language)
         try await fillTemplateSections(of: &summary, request: request, source: sectionSource + userNotes.text)
         progress(1)
         return summary
@@ -181,6 +182,7 @@ struct FoundationModelSummarizer: Summarizer {
         limitations.isShortened = notes.isShortened
         limitations.omittedUserNoteLines = userNotes.omitted
         summary.processingNotes = limitations.messages
+        try await refineOutlineTitles(of: &summary, language: request.language)
         try await fillTemplateSections(of: &summary, request: request, source: source + userNotes.text)
         progress(1)
         return summary

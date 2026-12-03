@@ -185,10 +185,11 @@ enum LanguageModelFixtures {
         URL.cachesDirectory.appending(path: "NotifyAILanguageModelFixtures", directoryHint: .isDirectory)
     }
 
-    /// The smallest model of the catalog, downloaded with the app's own code on first use.
-    static func installedProvider() async throws -> LanguageModelProvider {
+    /// A model of the catalog (by default the smallest), downloaded with the app's own code
+    /// on first use.
+    static func installedProvider(modelID: LocalLanguageModel.ID = "qwen3-1.7b") async throws -> LanguageModelProvider {
         let store = LanguageModelStore(directory: directory)
-        let model = try #require(LocalLanguageModel.model(id: "qwen3-1.7b"))
+        let model = try #require(LocalLanguageModel.model(id: modelID))
         if !store.isInstalled(model) {
             try FileManager.default.createDirectory(at: store.folder(for: model), withIntermediateDirectories: true)
             let snapshot = try await HubDownload.fetch(model, into: store.folder(for: model)) { _ in }

@@ -1,0 +1,30 @@
+{
+  "about": "The request of the outline title adapter. Read by ml/outline_titles.py (training data) and compared with OutlineTitlePrompt.swift by OutlineTitleAdapterTests. Changing it needs a new adapter: ml/train_title_adapter.py.",
+  "instructions": "You name the parts of a conversation or document for a timeline. For every numbered part, write one title of two to five words in the language given. The title names the subject of the part, with the names, products or numbers that identify it. No full sentences, no generic words such as discussion, meeting, topic, update or part. Every title is different. Answer with one line per part: the number, a period, a space and the title. Nothing else.",
+  "maximumSummaryLength": 300,
+  "maximumQuoteLength": 200,
+  "example": {
+    "language": "de",
+    "parts": [
+      {
+        "summary": "Das Team legt das Budget der Herbstkampagne auf zwölftausend Euro fest; der größte Teil geht in Anzeigen auf Instagram.",
+        "quote": "Das Budget liegt bei zwölftausend Euro, das ist schon freigegeben."
+      },
+      {
+        "summary": "Lisa und Tom streiten über den Start: Lisa will die Kampagne am ersten Oktober beginnen, weil dann die Messe in Köln stattfindet, Tom hält das für zu früh, weil die Texte und die Fotos noch nicht fertig sind und die Agentur erst Ende September liefern kann; am Ende einigen sie sich darauf, die Entscheidung bis Freitag zu vertagen.",
+        "quote": ""
+      },
+      {
+        "summary": "Offen bleibt, wer die Texte schreibt.",
+        "quote": "Wer schreibt eigentlich die Texte, das haben wir immer noch nicht geklärt, und ohne die Texte können wir die Anzeigen nicht buchen, das muss bis nächste Woche stehen."
+      }
+    ],
+    "prompt": "Language: German\n\nPart 1\nSummary: Das Team legt das Budget der Herbstkampagne auf zwölftausend Euro fest; der größte Teil geht in Anzeigen auf Instagram.\nQuote: \"Das Budget liegt bei zwölftausend Euro, das ist schon freigegeben.\"\n\nPart 2\nSummary: Lisa und Tom streiten über den Start: Lisa will die Kampagne am ersten Oktober beginnen, weil dann die Messe in Köln stattfindet, Tom hält das für zu früh, weil die Texte und die Fotos noch nicht fertig sind und die Agentur erst Ende September liefern kann; am Ende einigen sie sich darauf, die …\n\nPart 3\nSummary: Offen bleibt, wer die Texte schreibt.\nQuote: \"Wer schreibt eigentlich die Texte, das haben wir immer noch nicht geklärt, und ohne die Texte können wir die Anzeigen nicht buchen, das muss bis nächste Woche stehen.\"",
+    "response": "<think>\n\n</think>\n\n1. Budget der Herbstkampagne\n2) Starttermin zur Messe Köln.\n3. „Offene Frage: Texte“",
+    "titles": [
+      "Budget der Herbstkampagne",
+      "Starttermin zur Messe Köln",
+      "Offene Frage: Texte"
+    ]
+  }
+}

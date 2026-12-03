@@ -240,7 +240,9 @@ struct ArchitectureTests {
 
     @Test("@unchecked Sendable only where the type documents its synchronization")
     func uncheckedSendable() {
-        let allowed = ["SampleRingBuffer.swift"]
+        // AdaptedModelLoader: MLX's ModelContainer.perform returns only Sendable values, and the
+        // adapted model's context is built inside it (the type documents why that is safe).
+        let allowed = ["SampleRingBuffer.swift", "AdaptedModelLoader.swift"]
         let offenders = violations(of: #"@unchecked Sendable"#, in: allSources)
             .filter { path in !allowed.contains { path.hasSuffix($0) } }
         #expect(offenders.isEmpty, "@unchecked Sendable in \(offenders)")

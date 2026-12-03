@@ -21,6 +21,10 @@ protocol LanguageModelResponder: Sendable {
     /// headings, so the model can neither rename nor skip one.
     /// - Returns: The points per heading, in the order of `headings`.
     func respondSections(headings: [String], instructions: String, prompt: String) async throws -> [[String]]
+
+    /// Answers a plain-text request with `adapter`, or returns `nil` when the chosen model
+    /// has no such adapter (`LanguageModelProvider.respond(with:instructions:prompt:)`).
+    func respond(with adapter: LanguageModelAdapter, instructions: String, prompt: String) async throws -> String?
 }
 
 extension LanguageModelResponder {
@@ -31,6 +35,11 @@ extension LanguageModelResponder {
     /// Responders that only answer typed requests (test doubles) have no sections.
     func respondSections(headings: [String], instructions: String, prompt: String) async throws -> [[String]] {
         throw SummarizationError.sectionsUnsupported
+    }
+
+    /// Test doubles have no adapters.
+    func respond(with adapter: LanguageModelAdapter, instructions: String, prompt: String) async throws -> String? {
+        nil
     }
 }
 
@@ -70,6 +79,10 @@ struct SystemLanguageModelResponder: LanguageModelResponder {
             return try await provider.respond(instructions: instructions, body)
         }
         return try await body(LanguageModelSession(instructions: instructions))
+    }
+
+    func respond(with adapter: LanguageModelAdapter, instructions: String, prompt: String) async throws -> String? {
+        try await provider?.respond(with: adapter, instructions: instructions, prompt: prompt)
     }
 
     func respondSections(headings: [String], instructions: String, prompt: String) async throws -> [[String]] {
