@@ -192,7 +192,7 @@ struct UserNotesSummaryTests {
         let prompt = try #require(responder.recorded.last?.prompt)
         #expect(prompt.contains("- Notiz Nummer 1 mit"))
         #expect(!prompt.contains("Notiz Nummer 300 mit"))
-        #expect(await TextChunker.estimatedTokens(prompt) <= FoundationModelSummarizer.inputTokenBudget + 400)
+        #expect(await TextChunker.estimatedTokens(prompt) <= LanguageModelEngine.appleIntelligence.inputTokenBudget + 400)
         #expect(summary.processingNotes.contains { $0.contains("Zeilen deiner Notizen") })
     }
 

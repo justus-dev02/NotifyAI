@@ -83,14 +83,17 @@ private let serviceLayers: [(module: String, allowed: Set<String>)] = [
     ("NotifyAINeuralModels", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"]),
     ("NotifyAITranscription", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIAudio", "NotifyAINeuralModels"]),
     ("NotifyAISpeakers", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIAudio", "NotifyAINeuralModels"]),
-    ("NotifyAISummarization", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"]),
+    ("NotifyAILanguageModels", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"]),
+    ("NotifyAISummarization", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAILanguageModels"]),
     ("NotifyAISettings", ["NotifyAICore", "NotifyAISupport", "NotifyAIAudio", "NotifyAITranscription"]),
     ("NotifyAIProcessing", [
         "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAITranscription", "NotifyAISpeakers",
-        "NotifyAISummarization", "NotifyAISettings",
+        "NotifyAISummarization", "NotifyAISettings", "NotifyAILanguageModels",
     ]),
     ("NotifyAIExport", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization"]),
-    ("NotifyAIKnowledge", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization", "NotifyAISettings"]),
+    ("NotifyAIKnowledge", [
+        "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization", "NotifyAISettings", "NotifyAILanguageModels",
+    ]),
     ("NotifyAIIntegrations", [
         "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIExport", "NotifyAIProcessing", "NotifyAISettings",
     ]),

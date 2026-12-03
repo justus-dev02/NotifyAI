@@ -10,6 +10,7 @@
 @_exported import NotifyAIExport
 @_exported import NotifyAIIntegrations
 @_exported import NotifyAIKnowledge
+@_exported import NotifyAILanguageModels
 @_exported import NotifyAILibrary
 @_exported import NotifyAINeuralModels
 @_exported import NotifyAIProcessing

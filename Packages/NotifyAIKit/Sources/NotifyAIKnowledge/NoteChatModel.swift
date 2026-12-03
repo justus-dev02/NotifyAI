@@ -5,6 +5,7 @@
 
 import Foundation
 import NotifyAICore
+import NotifyAILanguageModels
 import NotifyAISettings
 import NotifyAISummarization
 import NotifyAISupport

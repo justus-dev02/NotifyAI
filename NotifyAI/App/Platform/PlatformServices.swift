@@ -12,6 +12,7 @@ final class PlatformServices {
     #if os(iOS)
     private let liveActivity = RecordingLiveActivity()
     private var backgroundScheduler: BackgroundProcessingScheduler?
+    private var languageModels: LanguageModelProvider?
     #else
     let audioEnvironment = AudioEnvironmentMonitor()
     #endif
@@ -30,6 +31,7 @@ final class PlatformServices {
     ///   identifiers of the app's Info.plist.
     func connect(to services: ServiceContainer, registersBackgroundTasks: Bool) {
         #if os(iOS)
+        languageModels = services.languageModels.provider
         let performer = RecordingIntentPerformer(recording: services.recording)
         AppDependencyManager.shared.add(dependency: performer as any RecordingIntentPerforming)
         guard registersBackgroundTasks else { return }
@@ -42,8 +44,11 @@ final class PlatformServices {
     }
 
     /// The app moved to the background: unfinished work is scheduled for the night (iOS).
+    /// iOS forbids GPU work in the background, so a downloaded language model stops and
+    /// waits, and its memory is released (`LanguageModelProvider`). The Mac keeps working.
     func didEnterBackground() {
         #if os(iOS)
+        languageModels?.setInForeground(false)
         backgroundScheduler?.scheduleOvernightProcessingIfNeeded()
         #endif
     }

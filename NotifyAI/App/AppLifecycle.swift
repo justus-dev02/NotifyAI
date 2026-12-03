@@ -31,6 +31,8 @@ final class AppLifecycle {
 
     /// Work stopped when background time ended continues from its last saved step.
     func didBecomeActive() {
+        // First the GPU, so a summary with a downloaded model can continue right away.
+        services.languageModels.provider.setInForeground(true)
         services.processing.resumeQueuedWork()
     }
 

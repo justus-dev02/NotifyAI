@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "%@ konnte %lld von %lld Abschnitten nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not process %lld of %lld sections. Only their key sentences were included."
+          }
+        }
+      }
+    },
+    "%@ konnte die Kapitel nicht zusammenführen; die Zusammenfassung wurde aus den Kapiteln zusammengestellt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not combine the chapters; the summary was assembled from the chapters."
+          }
+        }
+      }
+    },
+    "%@ konnte die Notizen nicht zusammenführen; die Zusammenfassung wurde aus ihren Zusammenfassungen zusammengestellt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not combine the notes; the summary was assembled from their summaries."
+          }
+        }
+      }
+    },
+    "%@ konnte diesen Text nicht zusammenfassen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not summarize this text."
+          }
+        }
+      }
+    },
     "%lld markierte Stellen passten nicht mehr in die Anfrage und wurden nicht gesondert berücksichtigt." : {
       "localizations" : {
         "en" : {
@@ -17,92 +57,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld lines of your notes no longer fit into the request and were not taken into account."
-          }
-        }
-      }
-    },
-    "Apple Intelligence ist derzeit nicht verfügbar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence is currently unavailable."
-          }
-        }
-      }
-    },
-    "Apple Intelligence ist in den Systemeinstellungen deaktiviert." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence is turned off in System Settings."
-          }
-        }
-      }
-    },
-    "Apple Intelligence konnte %lld von %lld Abschnitten nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Apple Intelligence konnte %1$lld von %2$lld Abschnitten nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence could not process %lld of %lld excerpts. Only their most important sentences were included."
-          }
-        }
-      }
-    },
-    "Apple Intelligence konnte die Kapitel nicht zusammenführen; die Zusammenfassung wurde aus den Kapiteln zusammengestellt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence could not merge the chapters; the summary was assembled from the chapters."
-          }
-        }
-      }
-    },
-    "Apple Intelligence konnte die Notizen nicht zusammenführen; die Zusammenfassung wurde aus ihren Zusammenfassungen zusammengestellt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence could not combine the notes; the summary was compiled from their summaries."
-          }
-        }
-      }
-    },
-    "Apple Intelligence konnte diesen Text nicht zusammenfassen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence could not summarize this text."
-          }
-        }
-      }
-    },
-    "Apple Intelligence unterstützt %@ noch nicht." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Intelligence does not support %@ yet."
-          }
-        }
-      }
-    },
-    "Das Sprachmodell von Apple Intelligence wird noch geladen. Bitte versuche es später erneut." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Apple Intelligence language model is still loading. Please try again later."
           }
         }
       }
@@ -137,32 +91,22 @@
         }
       }
     },
-    "Die eigenen Abschnitte der Vorlage „%@“ werden nur mit Apple Intelligence ausgefüllt." : {
+    "Die eigenen Abschnitte der Vorlage „%@“ werden nur mit einem Sprachmodell ausgefüllt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The custom sections of the template “%@” are only filled in with Apple Intelligence."
+            "value" : "The custom sections of the template “%@” are only filled in with a language model."
           }
         }
       }
     },
-    "Dieses Gerät unterstützt Apple Intelligence nicht." : {
+    "In %lld Kapiteln konnte %@ einzelne Abschnitte nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This device does not support Apple Intelligence."
-          }
-        }
-      }
-    },
-    "In %lld Kapiteln konnte Apple Intelligence einzelne Abschnitte nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In %lld chapters, Apple Intelligence could not process some excerpts. Only their most important sentences were included."
+            "value" : "In %lld chapters, %@ could not process some sections. Only their key sentences were included."
           }
         }
       }

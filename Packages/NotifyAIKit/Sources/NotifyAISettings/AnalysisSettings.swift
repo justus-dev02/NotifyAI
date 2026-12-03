@@ -17,6 +17,7 @@ public final class AnalysisSettings {
         static let speakersFromAudioSource = "processing.speakersFromAudioSource"
         static let summarizeWhileRecording = "processing.summarizeWhileRecording"
         static let defaultTemplate = "processing.defaultTemplate"
+        static let languageModel = "processing.languageModel"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -43,8 +44,16 @@ public final class AnalysisSettings {
         didSet { defaults.set(defaultTemplate.storageValue, forKey: Key.defaultTemplate) }
     }
 
+    /// The model behind summaries and "Notizen fragen": Apple Intelligence or a model
+    /// downloaded from Hugging Face. `ServiceContainer` passes changes to the
+    /// `LanguageModelProvider`.
+    public var languageModel: LanguageModelChoice {
+        didSet { defaults.set(languageModel.storageValue, forKey: Key.languageModel) }
+    }
+
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        languageModel = defaults.string(forKey: Key.languageModel).flatMap(LanguageModelChoice.init(storageValue:)) ?? .appleIntelligence
         defaultTemplate = defaults.string(forKey: Key.defaultTemplate).flatMap(SummaryTemplateChoice.init(storageValue:)) ?? .focus(.general)
         speakerDetection = defaults.bool(forKey: Key.speakerDetection)
         speakersFromAudioSource = defaults.object(forKey: Key.speakersFromAudioSource) as? Bool ?? true

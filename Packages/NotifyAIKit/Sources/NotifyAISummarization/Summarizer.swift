@@ -6,6 +6,7 @@
 import Foundation
 import FoundationModels
 import NotifyAICore
+import NotifyAILanguageModels
 import NotifyAISupport
 import OSLog
 
@@ -164,7 +165,7 @@ enum ChapterMerger {
             decisions: unique(digests.flatMap(\.decisions), limit: 8),
             openQuestions: unique(digests.flatMap(\.openQuestions), limit: 6),
             topics: digests.map { SummaryTopic(title: $0.title, points: Array($0.keyPoints.prefix(3))) },
-            source: digests.allSatisfy { $0.source == .appleIntelligence } ? .appleIntelligence : .extractive,
+            source: digests.allSatisfy(\.source.isGenerated) ? (digests.first?.source ?? .extractive) : .extractive,
             // The statements are the chapters' own, so are their quotes.
             evidence: digests.reduce(into: [:]) { evidence, digest in
                 evidence.merge(digest.evidence) { first, _ in first }
@@ -194,11 +195,16 @@ struct SummaryLimitations {
     var chaptersWithFailedExcerpts = 0
     /// Chapters of a long recording whose notes had to be cut.
     var shortenedChapters = 0
+    /// The model the messages name ("Apple Intelligence", "Qwen3 4B").
+    var modelName: String
 
-    package init() {}
+    package init(modelName: String = "Apple Intelligence") {
+        self.modelName = modelName
+    }
 
     /// The limitations the chapters of a long recording report.
-    package init(chapters: [TimedDigest]) {
+    package init(chapters: [TimedDigest], modelName: String) {
+        self.modelName = modelName
         chaptersWithFailedExcerpts = chapters.count(where: { $0.digest.failedExcerpts > 0 })
         shortenedChapters = chapters.count(where: { $0.digest.wasShortened })
     }
@@ -206,10 +212,10 @@ struct SummaryLimitations {
     var messages: [String] {
         var messages: [String] = []
         if failedExcerpts > 0 {
-            messages.append(String(localized: "Apple Intelligence konnte \(failedExcerpts) von \(excerptCount) Abschnitten nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen.", bundle: .module))
+            messages.append(String(localized: "\(modelName) konnte \(failedExcerpts) von \(excerptCount) Abschnitten nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen.", bundle: .module))
         }
         if chaptersWithFailedExcerpts > 0 {
-            messages.append(String(localized: "In \(chaptersWithFailedExcerpts) Kapiteln konnte Apple Intelligence einzelne Abschnitte nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen.", bundle: .module))
+            messages.append(String(localized: "In \(chaptersWithFailedExcerpts) Kapiteln konnte \(modelName) einzelne Abschnitte nicht verarbeiten. Diese Abschnitte sind nur mit ihren wichtigsten Sätzen eingeflossen.", bundle: .module))
         }
         if isShortened {
             messages.append(String(localized: "Der Inhalt war für eine vollständige Zusammenfassung zu umfangreich. Die Notizen wurden gekürzt; Details aus späteren Teilen können fehlen.", bundle: .module))
@@ -227,46 +233,34 @@ struct SummaryLimitations {
     }
 }
 
-/// Whether Apple's on-device language model can be used right now.
-public enum LanguageModelAvailability: Equatable, Sendable {
-    case available
-    case unavailable(reason: String)
-
-    public static func current(for language: TranscriptionLanguage) -> Self {
-        let model = SystemLanguageModel.default
-        switch model.availability {
-        case .available:
-            guard model.supportsLocale(language.locale) else {
-                return .unavailable(reason: String(localized: "Apple Intelligence unterstützt \(language.displayName) noch nicht.", bundle: .module))
-            }
-            return .available
-        case .unavailable(.deviceNotEligible):
-            return .unavailable(reason: String(localized: "Dieses Gerät unterstützt Apple Intelligence nicht.", bundle: .module))
-        case .unavailable(.appleIntelligenceNotEnabled):
-            return .unavailable(reason: String(localized: "Apple Intelligence ist in den Systemeinstellungen deaktiviert.", bundle: .module))
-        case .unavailable(.modelNotReady):
-            return .unavailable(reason: String(localized: "Das Sprachmodell von Apple Intelligence wird noch geladen. Bitte versuche es später erneut.", bundle: .module))
-        case .unavailable:
-            return .unavailable(reason: String(localized: "Apple Intelligence ist derzeit nicht verfügbar.", bundle: .module))
-        }
-    }
-}
-
 /// Chooses the best available summarizer and falls back to extraction when the
 /// language model is unavailable or refuses the content.
 package struct SummarizationService: Sendable {
     private let languageModel: any Summarizer
     private let fallback: any Summarizer
     private let availability: @Sendable (TranscriptionLanguage) -> LanguageModelAvailability
+    /// The model behind `languageModel`, for labels and messages.
+    private let engine: @Sendable () -> LanguageModelEngine
 
     package init(
         languageModel: any Summarizer = FoundationModelSummarizer(),
         fallback: any Summarizer = ExtractiveSummarizer(),
-        availability: @escaping @Sendable (TranscriptionLanguage) -> LanguageModelAvailability = LanguageModelAvailability.current
+        availability: @escaping @Sendable (TranscriptionLanguage) -> LanguageModelAvailability = LanguageModelAvailability.current,
+        engine: @escaping @Sendable () -> LanguageModelEngine = { .appleIntelligence }
     ) {
         self.languageModel = languageModel
         self.fallback = fallback
         self.availability = availability
+        self.engine = engine
+    }
+
+    /// Summaries with the model the user chose (`LanguageModelProvider`).
+    package init(provider: LanguageModelProvider) {
+        self.init(
+            languageModel: FoundationModelSummarizer(responder: SystemLanguageModelResponder(provider: provider)),
+            availability: provider.availability(for:),
+            engine: { provider.engine }
+        )
     }
 
     /// Whether chapters are condensed with the language model (otherwise extractively).
@@ -299,8 +293,8 @@ package struct SummarizationService: Sendable {
         }
         do {
             return try await languageModel.digest(chapter)
-        } catch is CancellationError {
-            throw CancellationError()
+        } catch let error where error.endsWork {
+            throw error
         } catch {
             Logger.summarization.error("Language model chapter digest failed: \(error.localizedDescription, privacy: .public)")
             return try await fallback.digest(chapter)
@@ -320,7 +314,7 @@ package struct SummarizationService: Sendable {
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> NoteSummary {
         let usesModel = usesLanguageModel(for: request.language)
-        let expectedSource: NoteSummary.Source = usesModel ? .appleIntelligence : .extractive
+        let expectedSource: NoteSummary.Source = usesModel ? engine().summarySource : .extractive
         var timed: [TimedDigest] = []
 
         for (index, chapter) in chapters.enumerated() {
@@ -351,12 +345,12 @@ package struct SummarizationService: Sendable {
                 summary = try await languageModel.combine(timed, request: request) { fraction in
                     progress(0.85 + 0.15 * fraction)
                 }
-            } catch is CancellationError {
-                throw CancellationError()
+            } catch let error where error.endsWork {
+                throw error
             } catch {
                 Logger.summarization.error("Combining chapters failed: \(error.localizedDescription, privacy: .public)")
                 summary = ChapterMerger.merge(timed)
-                summary.fallbackReason = String(localized: "Apple Intelligence konnte die Kapitel nicht zusammenführen; die Zusammenfassung wurde aus den Kapiteln zusammengestellt.", bundle: .module)
+                summary.fallbackReason = String(localized: "\(engine().displayName) konnte die Kapitel nicht zusammenführen; die Zusammenfassung wurde aus den Kapiteln zusammengestellt.", bundle: .module)
             }
         } else {
             summary = try await fallback.combine(timed, request: request, progress: progress)
@@ -367,7 +361,7 @@ package struct SummarizationService: Sendable {
         summary.chapters = timed.map {
             SummaryChapter(start: $0.start, end: $0.end, title: $0.digest.title, overview: $0.digest.overview)
         }
-        summary.processingNotes += SummaryLimitations(chapters: timed).messages
+        summary.processingNotes += SummaryLimitations(chapters: timed, modelName: engine().displayName).messages
         progress(1)
         return Self.applyingTemplate(of: request, to: summary)
     }
@@ -393,12 +387,12 @@ package struct SummarizationService: Sendable {
         case .available:
             do {
                 summary = try await languageModel.summarizeCollection(sources, request: request, progress: progress)
-            } catch is CancellationError {
-                throw CancellationError()
+            } catch let error where error.endsWork {
+                throw error
             } catch {
                 Logger.summarization.error("Summarizing several notes failed: \(error.localizedDescription, privacy: .public)")
                 summary = try await fallback.summarizeCollection(sources, request: request, progress: progress)
-                summary.fallbackReason = String(localized: "Apple Intelligence konnte die Notizen nicht zusammenführen; die Zusammenfassung wurde aus ihren Zusammenfassungen zusammengestellt.", bundle: .module)
+                summary.fallbackReason = String(localized: "\(engine().displayName) konnte die Notizen nicht zusammenführen; die Zusammenfassung wurde aus ihren Zusammenfassungen zusammengestellt.", bundle: .module)
             }
         case .unavailable(let reason):
             summary = try await fallback.summarizeCollection(sources, request: request, progress: progress)
@@ -412,7 +406,7 @@ package struct SummarizationService: Sendable {
         guard let template = request.template else { return summary }
         var summary = summary
         if !template.headings.isEmpty, summary.templateSections.isEmpty, summary.source == .extractive {
-            summary.processingNotes.append(String(localized: "Die eigenen Abschnitte der Vorlage „\(template.name)“ werden nur mit Apple Intelligence ausgefüllt.", bundle: .module))
+            summary.processingNotes.append(String(localized: "Die eigenen Abschnitte der Vorlage „\(template.name)“ werden nur mit einem Sprachmodell ausgefüllt.", bundle: .module))
         }
         return summary
     }
@@ -425,12 +419,12 @@ package struct SummarizationService: Sendable {
         case .available:
             do {
                 return try await languageModel.summarize(request, progress: progress)
-            } catch is CancellationError {
-                throw CancellationError()
+            } catch let error where error.endsWork {
+                throw error
             } catch {
                 Logger.summarization.error("Language model summary failed: \(error.localizedDescription, privacy: .public)")
                 var summary = try await fallback.summarize(request, progress: progress)
-                summary.fallbackReason = String(localized: "Apple Intelligence konnte diesen Text nicht zusammenfassen.", bundle: .module)
+                summary.fallbackReason = String(localized: "\(engine().displayName) konnte diesen Text nicht zusammenfassen.", bundle: .module)
                 return summary
             }
         case .unavailable(let reason):

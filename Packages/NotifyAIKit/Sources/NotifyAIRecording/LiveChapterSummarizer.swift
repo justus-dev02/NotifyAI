@@ -133,7 +133,7 @@ package final class LiveChapterSummarizer {
         )
         do {
             let digest = try await summarization.digest(request)
-            guard !Task.isCancelled, digest.source == .appleIntelligence else { return }
+            guard !Task.isCancelled, digest.source.isGenerated else { return }
             await store.save(digest, noteID: noteID, key: chapter.key)
             logger.info("Condensed live chapter \(number, privacy: .public)")
         } catch {

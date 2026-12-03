@@ -5,11 +5,17 @@
 
 import Foundation
 import FoundationModels
+import NotifyAILanguageModels
 import NotifyAISupport
 
 /// Sends one structured request to a language model.
 protocol LanguageModelResponder: Sendable {
-    func respond<Content: Generable>(generating type: Content.Type, instructions: String, prompt: String) async throws -> Content
+    /// The model the requests go to: its input budget, how summaries are labelled.
+    var engine: LanguageModelEngine { get }
+    /// Exact token counts where the model offers them; `nil` means estimate.
+    var tokenCounter: (@Sendable (String) async -> Int?)? { get }
+
+    func respond<Content: Generable & Sendable>(generating type: Content.Type, instructions: String, prompt: String) async throws -> Content
 
     /// Fills one list of short points per heading. The output schema has exactly these
     /// headings, so the model can neither rename nor skip one.
@@ -18,21 +24,52 @@ protocol LanguageModelResponder: Sendable {
 }
 
 extension LanguageModelResponder {
+    /// Test doubles stand in for Apple's model and estimate tokens.
+    var engine: LanguageModelEngine { .appleIntelligence }
+    var tokenCounter: (@Sendable (String) async -> Int?)? { nil }
+
     /// Responders that only answer typed requests (test doubles) have no sections.
     func respondSections(headings: [String], instructions: String, prompt: String) async throws -> [[String]] {
         throw SummarizationError.sectionsUnsupported
     }
 }
 
-/// Apple's on-device model.
+/// The model the user chose (`LanguageModelProvider`): Apple Intelligence or a downloaded
+/// model. Without a provider (tests), Apple's model.
 struct SystemLanguageModelResponder: LanguageModelResponder {
-    func respond<Content: Generable>(generating type: Content.Type, instructions: String, prompt: String) async throws -> Content {
-        // A fresh session per request: the transcript must not accumulate in the context.
-        let session = LanguageModelSession(instructions: instructions)
-        // Low temperature: summaries should reproduce the content, not vary it.
-        let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_000)
-        let response = try await session.respond(to: prompt, generating: type, options: options)
-        return response.content
+    var provider: LanguageModelProvider?
+
+    init(provider: LanguageModelProvider? = nil) {
+        self.provider = provider
+    }
+
+    var engine: LanguageModelEngine { provider?.engine ?? .appleIntelligence }
+
+    var tokenCounter: (@Sendable (String) async -> Int?)? {
+        if let provider { return provider.tokenCounter }
+        if #available(iOS 26.4, macOS 26.4, *) {
+            return { text in try? await SystemLanguageModel.default.tokenCount(for: text) }
+        }
+        return nil
+    }
+
+    func respond<Content: Generable & Sendable>(generating type: Content.Type, instructions: String, prompt: String) async throws -> Content {
+        try await withSession(instructions: instructions) { session in
+            // Low temperature: summaries should reproduce the content, not vary it.
+            let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_000)
+            return try await session.respond(to: prompt, generating: type, options: options).content
+        }
+    }
+
+    /// A fresh session per request: the transcript must not accumulate in the context.
+    private func withSession<Result: Sendable>(
+        instructions: String,
+        _ body: @escaping @Sendable (LanguageModelSession) async throws -> Result
+    ) async throws -> Result {
+        if let provider {
+            return try await provider.respond(instructions: instructions, body)
+        }
+        return try await body(LanguageModelSession(instructions: instructions))
     }
 
     func respondSections(headings: [String], instructions: String, prompt: String) async throws -> [[String]] {
@@ -43,13 +80,29 @@ struct SystemLanguageModelResponder: LanguageModelResponder {
         }
         let root = DynamicGenerationSchema(name: "TemplateSections", description: "Points under the user's headings", properties: properties)
         let schema = try GenerationSchema(root: root, dependencies: [])
-        let session = LanguageModelSession(instructions: instructions)
-        let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_000)
-        let content = try await session.respond(to: prompt, schema: schema, options: options).content
-        return try headings.indices.map { index in
-            try content.value([String].self, forProperty: "section\(index + 1)")
+        let count = headings.count
+        return try await withSession(instructions: instructions) { session in
+            let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_000)
+            let content = try await session.respond(to: prompt, schema: schema, options: options).content
+            return try (0..<count).map { index in
+                try content.value([String].self, forProperty: "section\(index + 1)")
+            }
         }
     }
+}
+
+extension Error {
+    /// Cancellation, or a downloaded model that has to wait for the app's foreground: the
+    /// work stops and continues later. Every other failure is handled where it happens.
+    var endsWork: Bool {
+        self is CancellationError || (self as? LocalModelError) == .requiresForeground
+    }
+}
+
+/// Rethrows errors that end the work (`Error.endsWork`); a cancelled task counts too.
+func rethrowIfEndingWork(_ error: any Error) throws {
+    try Task.checkCancellation()
+    if error.endsWork { throw error }
 }
 
 enum SummarizationError: LocalizedError {

@@ -16,7 +16,7 @@ extension FoundationModelSummarizer {
         request: SummaryRequest,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> NoteSummary {
-        let chunker = TextChunker(budget: Self.inputTokenBudget, measure: tokenMeasure)
+        let chunker = TextChunker(budget: inputTokenBudget, measure: tokenMeasure)
         let texts = sources.enumerated().map { index, source in
             source.promptText(number: index + 1, count: sources.count)
         }
@@ -28,11 +28,11 @@ extension FoundationModelSummarizer {
             instructions: Self.instructions(for: request, task: .collection),
             prompt: prompt
         )
-        var summary = generated.noteSummary()
-        var limitations = SummaryLimitations()
+        var summary = generated.noteSummary(engine: engine)
+        var limitations = SummaryLimitations(modelName: engine.displayName)
         limitations.isShortened = notes.isShortened
         summary.processingNotes = limitations.messages
-        await fillTemplateSections(of: &summary, request: request, source: prompt)
+        try await fillTemplateSections(of: &summary, request: request, source: prompt)
         progress(1)
         return summary
     }

@@ -6,6 +6,7 @@
 import Foundation
 import FoundationModels
 import NotifyAICore
+import NotifyAILanguageModels
 import NotifyAISupport
 
 // The structured output the on-device model produces (`@Generable`) and its conversion
@@ -78,14 +79,14 @@ struct GeneratedChapterDigest {
     @Guide(description: "Questions or problems explicitly left open in this chapter; empty if there are none", .maximumCount(3))
     var openQuestions: [GeneratedStatement]
 
-    func chapterDigest() -> ChapterDigest {
+    func chapterDigest(engine: LanguageModelEngine) -> ChapterDigest {
         ChapterDigest(
             title: title.cleaned,
             overview: overview.cleaned,
             keyPoints: keyPoints.texts,
             decisions: decisions.texts,
             openQuestions: openQuestions.texts,
-            source: .appleIntelligence,
+            source: engine.summarySource,
             evidence: (keyPoints + decisions + openQuestions).evidence
         )
     }
@@ -105,7 +106,7 @@ struct GeneratedSummary {
     @Guide(description: "One to three keywords that identify this content, e.g. the main subject, project, product or customer. Each one to three words, no dates, no generic words like meeting or discussion", .maximumCount(3))
     var keywords: [String]
 
-    func noteSummary() -> NoteSummary {
+    func noteSummary(engine: LanguageModelEngine) -> NoteSummary {
         var evidence: [String: String] = [:]
         let items = outline.compactMap { item -> SummaryOutlineItem? in
             let title = item.title.cleaned
@@ -119,7 +120,8 @@ struct GeneratedSummary {
             suggestedTitle: title.cleaned.nilIfEmpty,
             overview: overview.cleaned,
             outline: items,
-            source: .appleIntelligence,
+            source: engine.summarySource,
+            modelName: engine.modelName,
             keywords: keywords.cleaned,
             evidence: evidence
         )

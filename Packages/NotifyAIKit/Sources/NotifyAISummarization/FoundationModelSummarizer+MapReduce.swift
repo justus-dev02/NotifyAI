@@ -36,7 +36,7 @@ extension FoundationModelSummarizer {
                 notes.append(partial.promptText)
                 evidence.add(partial.evidence)
             } catch {
-                try Task.checkCancellation()
+                try rethrowIfEndingWork(error)
                 Logger.summarization.error("Excerpt \(index + 1, privacy: .public) of \(chunks.count, privacy: .public) failed, condensing it without the model: \(error.localizedDescription, privacy: .public)")
                 failed += 1
                 lastError = error
@@ -84,7 +84,7 @@ extension FoundationModelSummarizer {
                     )
                     merged.append(partial.promptText)
                 } catch {
-                    try Task.checkCancellation()
+                    try rethrowIfEndingWork(error)
                     Logger.summarization.error("Merging notes failed, keeping them unmerged: \(error.localizedDescription, privacy: .public)")
                     merged.append(group)
                 }

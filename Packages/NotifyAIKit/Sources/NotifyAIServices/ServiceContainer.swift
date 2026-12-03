@@ -8,6 +8,7 @@ import NotifyAIAudio
 import NotifyAICore
 import NotifyAIIntegrations
 import NotifyAIKnowledge
+import NotifyAILanguageModels
 import NotifyAILibrary
 import NotifyAINeuralModels
 import NotifyAIPersistence
@@ -18,6 +19,7 @@ import NotifyAISpeakers
 import NotifyAISummarization
 import NotifyAISupport
 import NotifyAITranscription
+import Observation
 
 /// Creates every service once and wires their dependencies.
 ///
@@ -37,6 +39,8 @@ public final class ServiceContainer {
     public let recording: RecordingController
     public let whisperModels: WhisperModelManager
     public let neuralModels: NeuralModelManager
+    /// Downloads of the language models from Hugging Face; its provider answers the requests.
+    public let languageModels: LanguageModelManager
     public let speakers: SpeakerDirectory
     public let transcriptEditor: TranscriptEditor
     public let templates: SummaryTemplates
@@ -74,7 +78,9 @@ public final class ServiceContainer {
         whisperModels = WhisperModelManager(store: modelStore, usage: whisperEngine)
         neuralModels = NeuralModelManager(store: neuralStore, usages: [parakeetEngine, speakerDetection.neural])
 
-        let summarization = SummarizationService()
+        languageModels = Self.makeLanguageModels(settings: settings, locations: locations)
+        let languageModelProvider = languageModels.provider
+        let summarization = SummarizationService(provider: languageModelProvider)
         let digestStore = ChapterDigestStore(directory: inMemory ? nil : locations.processingDirectory)
         processing = ProcessingCoordinator(
             store: store,
@@ -86,7 +92,12 @@ public final class ServiceContainer {
             digestStore: digestStore
         )
         knowledge = Self.makeKnowledge(store: store, settings: settings, locations: locations, inMemory: inMemory)
-        chat = NoteChatModel(knowledge: knowledge, settings: settings)
+        chat = NoteChatModel(
+            knowledge: knowledge,
+            settings: settings,
+            assistant: FoundationModelNoteAssistant(provider: languageModelProvider),
+            availability: languageModelProvider.availability(for:)
+        )
         recording = RecordingController(
             store: store,
             settings: settings,
@@ -113,6 +124,24 @@ public final class ServiceContainer {
         storage = StorageMaintenance(locations: locations, settings: settings, library: library)
         appLock = AppLock(settings: settings.privacy)
         storage.applyBackupPreference()
+        followLanguageModelChoice()
+    }
+
+    /// The downloads of the language models and the provider that answers with the chosen one.
+    private static func makeLanguageModels(settings: AppSettings, locations: StorageLocations) -> LanguageModelManager {
+        LanguageModelManager(provider: LanguageModelProvider(
+            store: LanguageModelStore(directory: locations.languageModelsDirectory),
+            choice: settings.analysis.languageModel
+        ))
+    }
+
+    /// Passes the chosen language model to the provider whenever the setting changes.
+    private func followLanguageModelChoice() {
+        withObservationTracking {
+            languageModels.provider.select(settings.analysis.languageModel)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followLanguageModelChoice() }
+        }
     }
 
     /// The search index. Search and related notes use the contextual model, or the search's
@@ -144,5 +173,6 @@ public final class ServiceContainer {
         knowledge.scheduleRefresh()
         await whisperModels.refresh()
         await neuralModels.refresh()
+        await languageModels.refresh()
     }
 }

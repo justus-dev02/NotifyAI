@@ -7,7 +7,7 @@
 //   App (scenes, views, platform adapters)
 //    ├─ DesignSystem
 //    └─ NotifyAIServices ─ the composition root: builds and wires every service
-//         ├─ NotifyAILibrary ─────── use cases of the screens: notes, labels, tasks,
+//         ├─ NotifyAILibrary ─────── use cases of the screens: notes, labels,
 //         │                          collections, templates, speakers, import, app lock
 //         ├─ NotifyAIRecording ───── recording, live transcript, live chapters
 //         ├─ NotifyAIIntegrations ── Obsidian, Notion, webhooks
@@ -15,7 +15,8 @@
 //         ├─ NotifyAIExport ──────── Markdown, PDF, Word, subtitles
 //         └─ NotifyAIProcessing ──── the queue: transcription → cleanup → speakers → summary
 //              ├─ NotifyAISettings ─────── user preferences
-//              ├─ NotifyAISummarization ── Apple Intelligence, extractive, chapters, tasks
+//              ├─ NotifyAISummarization ── language model, extractive, chapters, outline
+//              │    └─ NotifyAILanguageModels ─ Apple Intelligence or a downloaded MLX model
 //              ├─ NotifyAISpeakers ─────── speaker detection, voices, attribution
 //              ├─ NotifyAITranscription ── Apple Speech, Whisper, Parakeet
 //              │    └─ NotifyAINeuralModels ─ downloads of the Core ML models
@@ -38,6 +39,15 @@ func service(_ name: String, _ dependencies: [Target.Dependency], strings: Bool 
 
 let whisperKit = Target.Dependency.product(name: "WhisperKit", package: "WhisperKit")
 let fluidAudio = Target.Dependency.product(name: "FluidAudio", package: "FluidAudio")
+/// Local language models from Hugging Face, run with MLX on the GPU and offered to the
+/// Foundation Models framework as a `LanguageModel` (guided generation included).
+let localLanguageModels: [Target.Dependency] = [
+    .product(name: "MLXLLM", package: "mlx-swift-lm"),
+    .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
+    .product(name: "MLXFoundationModels", package: "mlx-swift-lm"),
+    .product(name: "HuggingFace", package: "swift-huggingface"),
+    .product(name: "Tokenizers", package: "swift-transformers"),
+]
 
 let package = Package(
     name: "NotifyAIKit",
@@ -51,11 +61,17 @@ let package = Package(
         .library(name: "NotifyAIServices", targets: ["NotifyAIServices"]),
     ],
     dependencies: [
-        // Pinned to the revision the app has always used.
-        .package(url: "https://github.com/argmaxinc/WhisperKit", revision: "f31370fbb39818e32722426eb9878665dfcfae3c"),
+        // WhisperKit 1.x tokenizes on its own; earlier versions required swift-transformers 0.1,
+        // which conflicts with the tokenizers of the local language models.
+        .package(url: "https://github.com/argmaxinc/WhisperKit", exact: "1.1.1"),
         // Speaker diarization and Parakeet on the Neural Engine. Without the default trait,
         // which links a text-normalization engine for speech synthesis the app does not use.
         .package(url: "https://github.com/FluidInference/FluidAudio", exact: "0.17.7", traits: []),
+        // Local language models: MLX inference, the Foundation Models bridge and grammar-constrained
+        // output. Exact versions: a model's behaviour is measured against this code.
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", exact: "3.33.0"),
+        .package(url: "https://github.com/huggingface/swift-huggingface", exact: "1.0.1"),
+        .package(url: "https://github.com/huggingface/swift-transformers", exact: "1.4.0"),
     ],
     targets: [
         /// Value types and rules: transcripts, markers, summaries, labels, due dates, audio
@@ -88,19 +104,24 @@ let package = Package(
             ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIAudio", "NotifyAINeuralModels", fluidAudio],
             strings: false
         ),
-        /// Summaries: Apple Intelligence, the extractive fallback, chapters, tasks, grounding.
-        service("NotifyAISummarization", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"]),
+        /// The language model behind summaries and "Notizen fragen": Apple Intelligence (with the
+        /// app's own adapter) or a model the user downloaded from Hugging Face.
+        service("NotifyAILanguageModels", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport"] + localLanguageModels),
+        /// Summaries: the language model, the extractive fallback, chapters, outline, grounding.
+        service("NotifyAISummarization", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAILanguageModels"]),
         /// The user's preferences, one observable group per topic.
         service("NotifyAISettings", ["NotifyAICore", "NotifyAISupport", "NotifyAIAudio", "NotifyAITranscription"]),
         /// The processing queue and its pipeline.
         service("NotifyAIProcessing", [
             "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAITranscription",
-            "NotifyAISpeakers", "NotifyAISummarization", "NotifyAISettings",
+            "NotifyAISpeakers", "NotifyAISummarization", "NotifyAISettings", "NotifyAILanguageModels",
         ]),
         /// Markdown, PDF, Word and subtitle files.
         service("NotifyAIExport", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization"]),
         /// The search index, "Notizen fragen" and related notes.
-        service("NotifyAIKnowledge", ["NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization", "NotifyAISettings"]),
+        service("NotifyAIKnowledge", [
+            "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization", "NotifyAISettings", "NotifyAILanguageModels",
+        ]),
         /// Obsidian, Notion and webhooks.
         service("NotifyAIIntegrations", [
             "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIExport", "NotifyAIProcessing", "NotifyAISettings",
@@ -120,7 +141,8 @@ let package = Package(
         /// service modules, so the app imports one module.
         service("NotifyAIServices", [
             "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIAudio", "NotifyAINeuralModels",
-            "NotifyAITranscription", "NotifyAISpeakers", "NotifyAISummarization", "NotifyAISettings", "NotifyAIProcessing",
+            "NotifyAITranscription", "NotifyAISpeakers", "NotifyAILanguageModels", "NotifyAISummarization", "NotifyAISettings",
+            "NotifyAIProcessing",
             "NotifyAIExport", "NotifyAIKnowledge", "NotifyAIIntegrations", "NotifyAIRecording", "NotifyAILibrary",
         ], strings: false),
 

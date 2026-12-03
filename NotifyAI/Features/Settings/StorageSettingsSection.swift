@@ -15,6 +15,7 @@ struct StorageSettingsSection: View {
     @Environment(AppSettings.self) private var settings
     @Environment(WhisperModelManager.self) private var whisperModels
     @Environment(NeuralModelManager.self) private var neuralModels
+    @Environment(LanguageModelManager.self) private var languageModels
     @Environment(RecordingController.self) private var recording
     @Environment(KnowledgeIndexService.self) private var knowledge
     @Environment(NoteLibrary.self) private var library
@@ -107,7 +108,7 @@ struct StorageSettingsSection: View {
         .confirmationDialog("Geladene Modelle löschen?", isPresented: $isConfirmingDeleteModels, titleVisibility: .visible) {
             Button("Modelle löschen", role: .destructive, action: deleteModels)
         } message: {
-            Text("Alle heruntergeladenen Modelle werden entfernt (\(TimeFormatting.byteCount(whisperModels.downloadedBytes + neuralModels.downloadedBytes))): Whisper, Parakeet und das Sprechermodell. Sprachpakete von Apple Speech werden freigegeben; das System entfernt sie, sobald keine andere App sie braucht. Gemerkte Stimmen und deine Notizen bleiben erhalten.")
+            Text("Alle heruntergeladenen Modelle werden entfernt (\(TimeFormatting.byteCount(downloadedModelBytes))): Whisper, Parakeet, das Sprechermodell und die Sprachmodelle. Sprachpakete von Apple Speech werden freigegeben; das System entfernt sie, sobald keine andere App sie braucht. Gemerkte Stimmen und deine Notizen bleiben erhalten.")
         }
         .alert("Modelle", isPresented: Binding(presenting: $model.modelMessage)) {
             Button("OK") { model.modelMessage = nil }
@@ -117,13 +118,20 @@ struct StorageSettingsSection: View {
     }
 
     private var hasDownloadedModels: Bool {
-        whisperModels.downloadedBytes > 0 || neuralModels.downloadedBytes > 0 || (reservedSpeechPacks ?? 0) > 0
+        downloadedModelBytes > 0 || (reservedSpeechPacks ?? 0) > 0
+    }
+
+    private var downloadedModelBytes: Int64 {
+        whisperModels.downloadedBytes + neuralModels.downloadedBytes + languageModels.downloadedBytes
     }
 
     private var modelSummary: String {
         var parts = [String(localized: "Whisper \(TimeFormatting.byteCount(whisperModels.downloadedBytes))")]
         if neuralModels.downloadedBytes > 0 {
             parts.append(String(localized: "Parakeet und Sprecher \(TimeFormatting.byteCount(neuralModels.downloadedBytes))"))
+        }
+        if languageModels.downloadedBytes > 0 {
+            parts.append(String(localized: "Sprachmodelle \(TimeFormatting.byteCount(languageModels.downloadedBytes))"))
         }
         if let reservedSpeechPacks, reservedSpeechPacks > 0 {
             parts.append(reservedSpeechPacks == 1 ? String(localized: "1 Sprachpaket") : String(localized: "\(reservedSpeechPacks) Sprachpakete"))
@@ -133,8 +141,11 @@ struct StorageSettingsSection: View {
 
     private func deleteModels() {
         Task {
-            await model.deleteModels(in: [whisperModels, neuralModels]) {
+            let deleted = await model.deleteModels(in: [whisperModels, neuralModels, languageModels]) {
                 await AppleSpeechEngine.releaseReservedLocales()
+            }
+            if deleted, case .local = settings.analysis.languageModel {
+                settings.analysis.languageModel = .appleIntelligence
             }
             await refreshStorage()
         }
@@ -193,6 +204,7 @@ struct StorageSettingsSection: View {
     private func refreshStorage() async {
         await whisperModels.refresh()
         await neuralModels.refresh()
+        await languageModels.refresh()
         reservedSpeechPacks = await AppleSpeechEngine.reservedLocales.count
         recordingsSize = await storage.recordingsDiskUsage()
         audioScopes = await AudioScope.available(in: library)

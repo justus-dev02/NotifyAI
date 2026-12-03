@@ -1,0 +1,236 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "%@ braucht mehr Arbeitsspeicher, als dieses Gerät hat." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs more memory than this device has."
+          }
+        }
+      }
+    },
+    "%@ ist nicht geladen. Lade das Modell in den Einstellungen unter „Zusammenfassung“ › „Sprachmodell“." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not downloaded. Download the model in Settings under “Summary” › “Language Model”."
+          }
+        }
+      }
+    },
+    "Apple Intelligence ist derzeit nicht verfügbar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence is currently unavailable."
+          }
+        }
+      }
+    },
+    "Apple Intelligence ist in den Systemeinstellungen deaktiviert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence is turned off in System Settings."
+          }
+        }
+      }
+    },
+    "Apple Intelligence unterstützt %@ noch nicht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence does not support %@ yet."
+          }
+        }
+      }
+    },
+    "Ausgewogen, offiziell auch für Deutsch trainiert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balanced, officially trained for German as well."
+          }
+        }
+      }
+    },
+    "Das geladene Sprachmodell arbeitet nur, während NotifyAI geöffnet ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The downloaded language model only works while NotifyAI is open."
+          }
+        }
+      }
+    },
+    "Das Sprachmodell %@ ist nicht geladen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The language model %@ is not downloaded."
+          }
+        }
+      }
+    },
+    "Das Sprachmodell von Apple Intelligence wird noch geladen. Bitte versuche es später erneut." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Apple Intelligence language model is still loading. Please try again later."
+          }
+        }
+      }
+    },
+    "Die beste Qualität im Katalog, für Macs mit 16 GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The best quality in the catalog, for Macs with 16 GB."
+          }
+        }
+      }
+    },
+    "Die größere Gemma-Variante, für Macs mit 16 GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The larger Gemma variant, for Macs with 16 GB."
+          }
+        }
+      }
+    },
+    "Dieses Gerät unterstützt Apple Intelligence nicht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device does not support Apple Intelligence."
+          }
+        }
+      }
+    },
+    "Download fehlgeschlagen. Bitte prüfe die Internetverbindung und versuche es erneut." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download failed. Please check your internet connection and try again."
+          }
+        }
+      }
+    },
+    "Geladene Sprachmodelle brauchen iOS 27 oder neuer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded language models require iOS 27 or later."
+          }
+        }
+      }
+    },
+    "Geladene Sprachmodelle brauchen macOS 27 oder neuer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded language models require macOS 27 or later."
+          }
+        }
+      }
+    },
+    "Geladene Sprachmodelle laufen nur auf einem echten Gerät, nicht im Simulator." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded language models only run on a real device, not in the Simulator."
+          }
+        }
+      }
+    },
+    "Gute Qualität bei mittlerer Größe, stark in Deutsch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good quality at a medium size, strong in German."
+          }
+        }
+      }
+    },
+    "Klein und schnell, auch für iPhones mit 8 GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small and fast, also for iPhones with 8 GB."
+          }
+        }
+      }
+    },
+    "Mehrsprachig, mit effizienter Architektur für Geräte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multilingual, with an efficient on-device architecture."
+          }
+        }
+      }
+    },
+    "Nicht genug freier Speicher: %@ braucht %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not enough free storage: %@ needs %@."
+          }
+        }
+      }
+    },
+    "Ternäre Gewichte (−1, 0, +1): vier Milliarden Parameter in 2 GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ternary weights (−1, 0, +1): four billion parameters in 2 GB."
+          }
+        }
+      }
+    },
+    "Ternäre Gewichte: neun Milliarden Parameter in 3,6 GB." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ternary weights: nine billion parameters in 3.6 GB."
+          }
+        }
+      }
+    },
+    "Ungültiges Modell: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid model: %@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -83,7 +83,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         switch self {
         case .general: String(localized: "Version, Lizenzen und Diagnosebericht")
         case .recording: String(localized: "Spracherkennung, Sprache und Modelle")
-        case .summary: String(localized: "Apple Intelligence, Vorlagen und Suche")
+        case .summary: String(localized: "Sprachmodell, Vorlagen und Suche")
         case .speakers: String(localized: "Sprechererkennung und gemerkte Stimmen")
         case .labels: String(localized: "Umbenennen, zusammenführen, entfernen")
         case .integrations: String(localized: "Obsidian, Notion und Webhooks")

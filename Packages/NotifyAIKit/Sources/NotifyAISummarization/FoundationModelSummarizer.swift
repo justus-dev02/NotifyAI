@@ -6,10 +6,12 @@
 import Foundation
 import FoundationModels
 import NotifyAICore
+import NotifyAILanguageModels
 import NotifyAISupport
 import OSLog
 
-/// Summarizes with Apple's on-device foundation model (Apple Intelligence).
+/// Summarizes with a language model: Apple's on-device foundation model (Apple
+/// Intelligence) or a model the user downloaded (`LanguageModelProvider`).
 ///
 /// The model has a small context window, so long texts are processed map-reduce style:
 /// every chunk is condensed into structured notes, the notes are merged until they fit
@@ -33,11 +35,11 @@ struct FoundationModelSummarizer: Summarizer {
         self.customMeasure = measure
     }
 
-    /// Tokens available for the input of one request. The context window is 4096 tokens
-    /// on iOS 26; instructions, the output schema and the response need the rest. Marked
-    /// passages are part of this budget.
-    static let inputTokenBudget = 1_800
-    var inputTokenBudget: Int { Self.inputTokenBudget }
+    /// Tokens available for the input of one request (`LanguageModelEngine.inputTokenBudget`).
+    /// Marked passages are part of this budget.
+    var inputTokenBudget: Int { engine.inputTokenBudget }
+    /// The model the requests go to.
+    var engine: LanguageModelEngine { responder.engine }
     /// At most this much of the input budget goes to the passages the user marked.
     let markedPassageBudget = 400
     /// At most this many marked passages are sent with a summary / a chapter.
@@ -54,7 +56,7 @@ struct FoundationModelSummarizer: Summarizer {
         let userNotes = await userNotesSection(request.userNotes, measure: measure)
         // The text shares the final request with the marked passages and the user's notes.
         let finalChunker = TextChunker(budget: inputTokenBudget - marked.tokens - userNotes.tokens, measure: measure)
-        var limitations = SummaryLimitations()
+        var limitations = SummaryLimitations(modelName: engine.displayName)
         limitations.omittedMarkedPassages = marked.omitted
         limitations.omittedUserNoteLines = userNotes.omitted
 
@@ -97,12 +99,12 @@ struct FoundationModelSummarizer: Summarizer {
                 prompt: sectionSource + marked.text + userNotes.text
             )
         }
-        var summary = generated.noteSummary()
+        var summary = generated.noteSummary(engine: engine)
         if let notedEvidence {
             summary.evidence = notedEvidence.evidence(for: summary.quotedStatements)
         }
         summary.processingNotes = limitations.messages
-        await fillTemplateSections(of: &summary, request: request, source: sectionSource + userNotes.text)
+        try await fillTemplateSections(of: &summary, request: request, source: sectionSource + userNotes.text)
         progress(1)
         return summary
     }
@@ -142,7 +144,7 @@ struct FoundationModelSummarizer: Summarizer {
             instructions: Self.instructions(for: chapter.context, task: .chapter),
             prompt: source + marked.text
         )
-        var digest = generated.chapterDigest()
+        var digest = generated.chapterDigest(engine: engine)
         if let notedEvidence {
             digest.evidence = notedEvidence.evidence(for: digest.quotedStatements)
         }
@@ -167,7 +169,7 @@ struct FoundationModelSummarizer: Summarizer {
             instructions: Self.instructions(for: request, task: .summary),
             prompt: source + userNotes.text
         )
-        var summary = generated.noteSummary()
+        var summary = generated.noteSummary(engine: engine)
         // The final request sees only the chapters' notes: its statements take the quotes
         // of the chapters' statements.
         var evidence = EvidencePool(languageCode: request.language.languageCode)
@@ -175,11 +177,11 @@ struct FoundationModelSummarizer: Summarizer {
             evidence.add(chapter.digest)
         }
         summary.evidence = evidence.evidence(for: summary.quotedStatements)
-        var limitations = SummaryLimitations()
+        var limitations = SummaryLimitations(modelName: engine.displayName)
         limitations.isShortened = notes.isShortened
         limitations.omittedUserNoteLines = userNotes.omitted
         summary.processingNotes = limitations.messages
-        await fillTemplateSections(of: &summary, request: request, source: source + userNotes.text)
+        try await fillTemplateSections(of: &summary, request: request, source: source + userNotes.text)
         progress(1)
         return summary
     }
@@ -194,7 +196,7 @@ struct FoundationModelSummarizer: Summarizer {
 
     // MARK: - Model access
 
-    func respond<Content: Generable>(
+    func respond<Content: Generable & Sendable>(
         generating type: Content.Type,
         instructions: String,
         prompt: String
@@ -203,20 +205,12 @@ struct FoundationModelSummarizer: Summarizer {
     }
 
     var tokenMeasure: TextChunker.Measure {
-        customMeasure ?? Self.systemTokenMeasure()
-    }
-
-    /// Uses the model's exact tokenizer where available (iOS / macOS 26.4) and falls back
-    /// to a conservative estimate otherwise.
-    private static func systemTokenMeasure() -> TextChunker.Measure {
-        if #available(iOS 26.4, macOS 26.4, *) {
-            return { text in
-                if let count = try? await SystemLanguageModel.default.tokenCount(for: text) {
-                    return count
-                }
-                return await TextChunker.estimatedTokens(text)
-            }
+        if let customMeasure { return customMeasure }
+        guard let counter = responder.tokenCounter else { return TextChunker.estimatedTokens }
+        // The model's exact tokenizer where available, a conservative estimate otherwise.
+        return { text in
+            if let count = await counter(text) { return count }
+            return await TextChunker.estimatedTokens(text)
         }
-        return TextChunker.estimatedTokens
     }
 }

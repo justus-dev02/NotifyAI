@@ -74,6 +74,7 @@ extension View {
             .environment(services.recording)
             .environment(services.whisperModels)
             .environment(services.neuralModels)
+            .environment(services.languageModels)
             .environment(services.speakers)
             .environment(services.transcriptEditor)
             .environment(services.templates)

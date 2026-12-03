@@ -6,6 +6,7 @@
 import Foundation
 import FoundationModels
 import NotifyAICore
+import NotifyAILanguageModels
 import NotifyAIPersistence
 import NotifyAISupport
 
@@ -72,7 +73,8 @@ package protocol NoteAssistant: Sendable {
     ) async throws -> AssistantAnswer
 }
 
-/// Uses Apple's on-device foundation model.
+/// Uses the language model the user chose: Apple's on-device foundation model or a
+/// downloaded model (`LanguageModelProvider`).
 ///
 /// Both steps use guided generation (`@Generable`), so the output always has the expected
 /// structure. The model never computes dates: it only names a time frame, which the app
@@ -80,23 +82,45 @@ package protocol NoteAssistant: Sendable {
 /// them; citations that do not refer to a source are removed. Answers across notes first
 /// extract per note what it says, then combine the findings with the same rules.
 package struct FoundationModelNoteAssistant: NoteAssistant {
+    /// The model the user chose; `nil` (tests) uses Apple's model.
+    private let provider: LanguageModelProvider?
+
+    package init(provider: LanguageModelProvider? = nil) {
+        self.provider = provider
+    }
+
+    /// One request in a fresh session of the chosen model.
+    private func respond<Content: Generable & Sendable>(
+        instructions: String,
+        prompt: String,
+        generating type: Content.Type,
+        options: GenerationOptions
+    ) async throws -> Content {
+        guard let provider else {
+            return try await LanguageModelSession(instructions: instructions).respond(to: prompt, generating: type, options: options).content
+        }
+        return try await provider.respond(instructions: instructions) { session in
+            try await session.respond(to: prompt, generating: type, options: options).content
+        }
+    }
+
     package func plan(question: String, history: [ChatTurn], now: Date) async throws -> AssistantPlan {
-        let session = LanguageModelSession(instructions: """
+        let instructions = """
         You prepare a search in the user's personal notes (transcripts of conversations, meetings \
         and lectures, and imported documents). Today is \(Self.dateText(now)).
         Extract what to search for. Keep the language of the question. Do not answer the question.
-        """)
+        """
         var prompt = ""
         if !history.isEmpty {
             prompt += "Previous conversation:\n\(Self.historyText(history))\n\n"
         }
         prompt += "Question: \(question)"
-        let response = try await session.respond(
-            to: prompt,
+        let generated = try await respond(
+            instructions: instructions,
+            prompt: prompt,
             generating: GeneratedSearchPlan.self,
             options: GenerationOptions(temperature: 0.1, maximumResponseTokens: 300)
         )
-        let generated = response.content
         return AssistantPlan(
             searchQuery: generated.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines),
             relatedTerms: generated.relatedTerms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty },
@@ -116,7 +140,7 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
         language: TranscriptionLanguage,
         now: Date
     ) async throws -> AssistantAnswer {
-        let session = LanguageModelSession(instructions: """
+        let instructions = """
         You are the assistant of the note app NotifyAI. You answer questions about the user's own notes: \
         transcripts of conversations, meetings and lectures, and imported documents. Today is \(Self.dateText(now)).
         Rules:
@@ -131,15 +155,15 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
         - If the sources do not contain the answer, set answerFound to false and say so in one sentence.
         - Keep it short: one to five sentences, or a short list with "- " when there are several items.
         - Write in \(Self.languageName(language)).
-        """)
+        """
 
         let prompt = Self.historySection(history) + "Sources:\n" + sources.map(Self.sourceText).joined() + "Question: \(question)"
-        let response = try await session.respond(
-            to: prompt,
+        let content = try await respond(
+            instructions: instructions,
+            prompt: prompt,
             generating: GeneratedAnswer.self,
             options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 700)
         )
-        let content = response.content
         return Self.validated(
             answer: content.answer,
             usedSources: content.usedSources,
@@ -149,7 +173,7 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
     }
 
     package func findings(question: String, in note: AssistantSource, language: TranscriptionLanguage, now: Date) async throws -> NoteFindings {
-        let session = LanguageModelSession(instructions: """
+        let instructions = """
         You read one of the user's notes: a transcript of a conversation, meeting or lecture, or an imported \
         document. Extract what it says about a question. Another step combines the findings of several notes. \
         Today is \(Self.dateText(now)).
@@ -161,13 +185,13 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
         - Relative dates in the note ("Freitag", "next week") refer to the note's date; state the actual date.
         - If the note says nothing about the question, set relevant to false and leave the points empty.
         - Write in \(Self.languageName(language)).
-        """)
-        let response = try await session.respond(
-            to: Self.sourceText(note) + "Question: \(question)",
+        """
+        let content = try await respond(
+            instructions: instructions,
+            prompt: Self.sourceText(note) + "Question: \(question)",
             generating: GeneratedNoteFindings.self,
             options: GenerationOptions(temperature: 0.1, maximumResponseTokens: 400)
         )
-        let content = response.content
         let points = content.points.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         return NoteFindings(points: points, isRelevant: content.relevant && !points.isEmpty)
     }
@@ -179,7 +203,7 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
         language: TranscriptionLanguage,
         now: Date
     ) async throws -> AssistantAnswer {
-        let session = LanguageModelSession(instructions: """
+        let instructions = """
         You are the assistant of the note app NotifyAI. You answer questions about the user's own notes: \
         transcripts of conversations, meetings and lectures, and imported documents. Today is \(Self.dateText(now)).
         Every numbered source is one note, oldest first, with what it says about the question.
@@ -195,15 +219,15 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
         - If the sources do not contain the answer, set answerFound to false and say so in one sentence.
         - Keep it concise: a few sentences, or a list with "- " of at most ten items.
         - Write in \(Self.languageName(language)).
-        """)
+        """
 
         let prompt = Self.historySection(history) + "Notes:\n" + notes.map(Self.sourceText).joined() + "Question: \(question)"
-        let response = try await session.respond(
-            to: prompt,
+        let content = try await respond(
+            instructions: instructions,
+            prompt: prompt,
             generating: GeneratedAnswer.self,
             options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 800)
         )
-        let content = response.content
         return Self.validated(
             answer: content.answer,
             usedSources: content.usedSources,

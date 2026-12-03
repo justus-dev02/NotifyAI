@@ -4,11 +4,12 @@
 //
 
 import Foundation
+import NotifyAILanguageModels
 import NotifyAINeuralModels
 import NotifyAITranscription
 import Observation
 
-/// A store of downloaded models that can be emptied. The Whisper and the neural model manager
+/// A store of downloaded models that can be emptied. The Whisper, neural and language model managers
 /// are the implementations; tests pass stand-ins.
 @MainActor
 protocol ModelRemoving {
@@ -17,6 +18,7 @@ protocol ModelRemoving {
 
 extension WhisperModelManager: ModelRemoving {}
 extension NeuralModelManager: ModelRemoving {}
+extension LanguageModelManager: ModelRemoving {}
 
 /// View state of deleting the downloaded models from the storage settings: whether it runs and
 /// what went wrong. The view asks for confirmation and presents the state; the order of the

@@ -13,6 +13,11 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         case appleIntelligence
         /// Sentence extraction without a language model (fallback).
         case extractive
+        /// A model the user downloaded, running on this device; its name is in `modelName`.
+        case localModel
+
+        /// Written by a language model rather than extracted.
+        public var isGenerated: Bool { self != .extractive }
     }
 
     public var suggestedTitle: String?
@@ -28,6 +33,8 @@ public struct NoteSummary: Codable, Hashable, Sendable {
     public var openQuestions: [String]
     public var topics: [SummaryTopic]
     public var source: Source
+    /// The downloaded model that wrote the summary ("Qwen3 4B"), if `source` is `.localModel`.
+    public var modelName: String?
     /// Why the language model was not used, if `source` is `.extractive`.
     public var fallbackReason: String?
     public var createdAt: Date
@@ -59,6 +66,7 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         openQuestions: [String] = [],
         topics: [SummaryTopic] = [],
         source: Source,
+        modelName: String? = nil,
         fallbackReason: String? = nil,
         createdAt: Date = .now,
         keywords: [String] = [],
@@ -82,18 +90,19 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         self.openQuestions = openQuestions
         self.topics = topics
         self.source = source
+        self.modelName = modelName
         self.fallbackReason = fallbackReason
         self.createdAt = createdAt
     }
 
     private enum CodingKeys: String, CodingKey {
         case suggestedTitle, overview, outline, keyPoints, decisions, openQuestions, topics
-        case source, fallbackReason, createdAt, keywords, sourceTimes, chapters, processingNotes, templateSections
+        case source, modelName, fallbackReason, createdAt, keywords, sourceTimes, chapters, processingNotes, templateSections
         case evidence
     }
 
     /// Tasks of summaries saved by earlier versions are ignored: the app has no tasks anymore.
-    /// Summaries saved before `outline`, `keywords`, `sourceTimes`, `chapters`, `processingNotes`,
+    /// Summaries saved before `outline`, `modelName`, `keywords`, `sourceTimes`, `chapters`, `processingNotes`,
     /// `templateSections` and `evidence` existed decode with empty values.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -105,6 +114,7 @@ public struct NoteSummary: Codable, Hashable, Sendable {
         openQuestions = try container.decode([String].self, forKey: .openQuestions)
         topics = try container.decode([SummaryTopic].self, forKey: .topics)
         source = try container.decode(Source.self, forKey: .source)
+        modelName = try container.decodeIfPresent(String.self, forKey: .modelName)
         fallbackReason = try container.decodeIfPresent(String.self, forKey: .fallbackReason)
         createdAt = try container.decode(Date.self, forKey: .createdAt)
         keywords = try container.decodeIfPresent([String].self, forKey: .keywords) ?? []

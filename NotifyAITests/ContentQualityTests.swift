@@ -245,7 +245,7 @@ struct StatementQuoteTests {
             ],
             keywords: []
         )
-        let summary = generated.noteSummary()
+        let summary = generated.noteSummary(engine: .appleIntelligence)
         #expect(summary.outline.map(\.title) == ["Zeitplan", "Rest", "Nur ein Satz."])
         #expect(summary.outline.map(\.text) == ["Fertig bis Mittwoch.", "Ohne Zitat.", "Nur ein Satz."])
         #expect(summary.evidence == ["Fertig bis Mittwoch.": "Aber Mittwoch ist es fertig."])

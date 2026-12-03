@@ -12,7 +12,7 @@ import OSLog
 extension FoundationModelSummarizer {
     /// Fills the headings of the user's template from `source`. A failure costs only these
     /// sections, never the summary, and is noted.
-    func fillTemplateSections(of summary: inout NoteSummary, request: SummaryRequest, source: String) async {
+    func fillTemplateSections(of summary: inout NoteSummary, request: SummaryRequest, source: String) async throws {
         guard let template = request.template, !template.headings.isEmpty else { return }
         do {
             let points = try await responder.respondSections(
@@ -24,6 +24,7 @@ extension FoundationModelSummarizer {
                 SummaryTopic(title: heading, points: points.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
             }
         } catch {
+            try rethrowIfEndingWork(error)
             Logger.summarization.error("Filling the template's headings failed: \(error.localizedDescription, privacy: .public)")
             summary.processingNotes.append(String(localized: "Die eigenen Abschnitte der Vorlage „\(template.name)“ konnten nicht ausgefüllt werden.", bundle: .module))
         }

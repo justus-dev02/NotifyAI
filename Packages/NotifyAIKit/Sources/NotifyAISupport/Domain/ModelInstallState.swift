@@ -1,13 +1,12 @@
 //
 //  ModelInstallState.swift
-//  NotifyAINeuralModels
+//  NotifyAISupport
 //
 
 import Foundation
-import NotifyAISupport
 
-/// Download state of a downloadable model (Whisper, speaker recognition, Parakeet), as shown
-/// in the settings.
+/// Download state of a downloadable model (Whisper, speaker recognition, Parakeet, language
+/// models), as shown in the settings.
 public enum ModelInstallState: Equatable, Sendable {
     case notInstalled
     case downloading(progress: Double)

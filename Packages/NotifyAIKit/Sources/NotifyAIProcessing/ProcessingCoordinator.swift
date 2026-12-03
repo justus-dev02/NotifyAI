@@ -5,6 +5,7 @@
 
 import Foundation
 import NotifyAICore
+import NotifyAILanguageModels
 import NotifyAIPersistence
 import NotifyAISettings
 import NotifyAISpeakers
@@ -209,6 +210,16 @@ public final class ProcessingCoordinator {
         logger.info("Interrupted the running job; it continues when the app is active again")
     }
 
+    /// Puts a job back at the front of the queue and stops the worker until
+    /// `resumeQueuedWork()`, like `interruptCurrentJob()` for a job that ended by itself.
+    private func waitForForeground(_ job: Job) {
+        isSuspended = true
+        if !queue.contains(job) {
+            queue.insert(job, at: 0)
+        }
+        activities[job.noteID] = Activity(stage: .queued, progress: nil)
+    }
+
     /// Cancels the running job and puts it back at the front of the queue.
     private func requeueCurrentJob() {
         guard let current else { return }
@@ -268,7 +279,8 @@ public final class ProcessingCoordinator {
                 },
                 { await task.value }
             )
-            let wasRequeued = task.isCancelled && queue.first == job
+            // Interrupted (cancelled) or waiting for the foreground (`waitForForeground`).
+            let wasRequeued = queue.first == job && (task.isCancelled || isSuspended)
             current = nil
             if wasRequeued {
                 // Interrupted by a recording or the end of background time: the job waits
@@ -291,6 +303,12 @@ public final class ProcessingCoordinator {
         } catch is CancellationError {
             // Leave the status as it is; the job resumes later.
             logger.info("Processing was cancelled")
+        } catch LocalModelError.requiresForeground {
+            // A downloaded model needs the GPU, which iOS grants only in the foreground.
+            // The job waits at the front of the queue and continues from its last saved
+            // step (transcript, chapter digests) when the app is active again.
+            logger.info("The language model needs the foreground; the job continues when the app is active")
+            waitForForeground(job)
         } catch {
             // A cancelled job may belong to a note that was deleted in the meantime;
             // a deleted model must not be touched again.

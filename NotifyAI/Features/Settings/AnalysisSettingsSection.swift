@@ -14,7 +14,7 @@ struct AnalysisSettingsSection: View {
         @Bindable var analysis = settings.analysis
 
         Section {
-            languageModelStatus
+            LanguageModelSettingsLink()
             Toggle(isOn: $analysis.summarizeWhileRecording) {
                 SettingLabel(
                     "Schon während der Aufnahme zusammenfassen",
@@ -34,24 +34,6 @@ struct AnalysisSettingsSection: View {
             Text("Auswertung")
         } footer: {
             Text("Pausiert, wenn das Gerät warm wird oder der Stromsparmodus aktiv ist.")
-        }
-    }
-
-    @ViewBuilder
-    private var languageModelStatus: some View {
-        switch LanguageModelAvailability.current(for: settings.transcription.language) {
-        case .available:
-            LabeledContent("Zusammenfassung") {
-                Label("Apple Intelligence", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-            }
-        case .unavailable(let reason):
-            VStack(alignment: .leading, spacing: 4) {
-                LabeledContent("Zusammenfassung", value: String(localized: "Einfache Zusammenfassung"))
-                Text(reason)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 }

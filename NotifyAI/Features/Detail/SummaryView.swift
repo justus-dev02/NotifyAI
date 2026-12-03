@@ -159,6 +159,9 @@ struct SummaryView: View {
             switch summary.source {
             case .appleIntelligence:
                 Label("Erstellt mit Apple Intelligence auf diesem Gerät. Prüfe wichtige Details im Transkript.", systemImage: "apple.intelligence")
+            case .localModel:
+                let model = summary.modelName ?? String(localized: "einem geladenen Sprachmodell")
+                Label("Erstellt mit \(model) auf diesem Gerät. Prüfe wichtige Details im Transkript.", systemImage: "cpu")
             case .extractive:
                 Label("Einfache Zusammenfassung aus den wichtigsten Sätzen.", systemImage: "text.line.first.and.arrowtriangle.forward")
             }
