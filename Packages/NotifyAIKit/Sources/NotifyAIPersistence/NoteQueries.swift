@@ -47,7 +47,10 @@ public enum NoteQueries {
             (!favoritesOnly || note.isFavorite)
                 && (!recordingsOnly || note.kindRawValue == recording)
                 && (!importsOnly || note.kindRawValue != recording)
-                && (labelToken.isEmpty || note.labelKeys.contains(labelToken))
+                // Not `contains`: with `RegexComponent` in scope the predicate macro may read
+                // the token as a regular expression, where "|" means "or". The keys are
+                // already normalized, so the case- and accent-insensitive match is the same.
+                && (labelToken.isEmpty || note.labelKeys.localizedStandardContains(labelToken))
                 && (query.isEmpty
                     || note.title.localizedStandardContains(query)
                     || note.labelKeys.localizedStandardContains(query)

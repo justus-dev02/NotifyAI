@@ -83,7 +83,9 @@ public final class NoteCollections {
             predicate: #Predicate { note in
                 note.kindRawValue != collection && note.statusRawValue == ready && note.summaryData != nil
                     && note.createdAt >= start && note.createdAt < end
-                    && (labelToken.isEmpty || note.labelKeys.contains(labelToken))
+                    // Not `contains`: with `RegexComponent` in scope the predicate macro may
+                    // read the token as a regular expression, where "|" means "or".
+                    && (labelToken.isEmpty || note.labelKeys.localizedStandardContains(labelToken))
             },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
