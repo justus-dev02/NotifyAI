@@ -37,6 +37,7 @@ MANIFEST = ML / "data-manifest.json"
 
 # What the scripts read. Paths relative to the repository root.
 TRACKED_DATA = [
+    "NotifyAITests/OutlineTitlePrompt.json",
     "NotifyAITests/SearchEvaluationCorpus.json",
     "NotifyAITests/SyntheticTrainingCorpus.json",
     "NotifyAITests/TokenizerParity.json",

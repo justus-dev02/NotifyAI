@@ -1,7 +1,15 @@
 {
+  "NotifyAITests/OutlineTitlePrompt.json": {
+    "bytes": 2818,
+    "sha256": "2c47607ceaf8f0c8aa841837733ebe18ee93785b82e6951ea5c3adfc2bea47fc"
+  },
   "NotifyAITests/SearchEvaluationCorpus.json": {
     "bytes": 22263,
     "sha256": "39accb59f00f0442902de0d9c4f90c8005892e2d70e32316cd7a371c59a9397f"
+  },
+  "NotifyAITests/SyntheticTrainingCorpus.json": {
+    "bytes": 699893,
+    "sha256": "6712c6349e3169980b62df6518047814e7c0053c96449ca77e92d07a818db460"
   },
   "NotifyAITests/TokenizerParity.json": {
     "bytes": 38899,

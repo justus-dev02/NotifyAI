@@ -22,6 +22,13 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
 - **Zusammenfassung** mit Apple Intelligence (Foundation Models): Überblick und Verlauf – die Teile des Gesprächs
   in ihrer Reihenfolge, je mit Titel, einem Satz und Sprung zur Stelle im Transkript.
   Ohne Apple Intelligence entsteht eine klar gekennzeichnete einfache Zusammenfassung.
+- **Eigene Sprachmodelle:** Statt Apple Intelligence wahlweise ein Modell von Hugging Face (Einstellungen ›
+  Zusammenfassung › Sprachmodell): Qwen3 1.7B / 4B / 8B, Llama 3.2 3B, Gemma 4 E2B / E4B, Ternary Bonsai 2 4B / 9B.
+  Jedes ist auf einen Commit festgelegt, mit Größe, Speicherbedarf und Lizenz; das iPhone zeigt nur, was neben der App
+  in den Arbeitsspeicher passt. Die Modelle laufen mit MLX auf dem Gerät (iOS / macOS 27), nach dem Download offline,
+  für Zusammenfassungen, Vorlagen und „Notizen fragen“. Für Qwen3 4B kann ein LoRA-Adapter
+  (trainiert in `ml/`) die Titel des Verlaufs schreiben; der bisher trainierte war nicht besser als das Modell
+  selbst und ist deshalb nicht eingebaut.
 - **Eigene Vorlagen:** Anweisungen in eigenen Worten („Achte auf Einwände und Budget“) und eigene Überschriften
   („Risiken“, „Nächste Termine“), die Apple Intelligence über ein dynamisches Ausgabeschema füllt. Wählbar vor der
   Aufnahme oder später („Mit Vorlage neu zusammenfassen“).
@@ -72,6 +79,8 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
 - Xcode 27, Swift 6 (Strict Concurrency)
 - iOS / iPadOS 26 oder macOS 26
 - Zusammenfassung mit Apple Intelligence: ein Gerät mit aktivierter Apple Intelligence
+- Geladene Sprachmodelle: iOS / macOS 27 auf echter Hardware (MLX läuft nicht im Simulator), je nach Modell 6–16 GB
+  Arbeitsspeicher
 
 ## Updates und Releases (macOS)
 
@@ -225,7 +234,8 @@ Stopp ─► Note (Transkript, Marker) ─► ProcessingCoordinator
 | Mikrofon und Tap in *einem* Aggregate Device | Beide laufen auf der Uhr des Mikrofons (Tap mit Drift-Kompensation) – kein Auseinanderlaufen, auch bei stundenlangen Meetings. |
 | Tap bei Prozessänderungen neu aufbauen | Apps wie Zoom oder Chrome starten Audio-Prozesse erst im Call bzw. pro Tab; der Tap folgt ihnen automatisch. |
 | „Ich / Andere“ aus Pegeln statt aus Stimmen | Der Systemton ist eine saubere Referenz für die Gegenseite – zuverlässiger als die experimentelle Sprechererkennung, auch bei Lautsprecher-Echo. |
-| Apple Foundation Models statt heruntergeladener LLMs | Kein Download, läuft auf dem Neural Engine auch im Hintergrund, Guided Generation garantiert die Struktur. Eigene LLMs wären 2–5 GB groß, auf iPhones speicherkritisch und dürften im Hintergrund nicht auf der GPU rechnen. |
+| Apple Foundation Models als Standard, geladene LLMs als Wahl | Apples Modell braucht keinen Download und läuft auch im Hintergrund. Geladene Modelle (1–5 GB) schreiben genauer, laufen aber nur mit iOS / macOS 27 und auf dem iPhone nur im Vordergrund (keine GPU im Hintergrund): Die Warteschlange wartet dann. Beide laufen über dieselbe `LanguageModelSession`-API (MLXFoundationModels), Prompts und Guided Generation sind gleich. |
+| LoRA-Adapter für Qwen3 4B statt für Apples Modell | Eigene Adapter für Apples Modell (`.fmadapter`) gibt es ab iOS / macOS 27 nicht mehr. Der Adapter teilt die Gewichte des geladenen Modells und kostet 10 MB. Eingebaut wird er nur, wenn die Messung ihn besser findet (bisher nicht). |
 | Volltext (BM25) als Hauptsignal, Embeddings nur halb gewichtet | Gemessen: Apples deutsche Satz-Embeddings trennen Themen kaum (Frage ↔ Antwort −0,02). Synonyme aus der Query-Expansion des Sprachmodells decken „gleiche Bedeutung, andere Worte“ ab. |
 | Kein eigenes ML-Modell für Beziehungen | Ohne Trainingsdaten nicht besser als die Kombination aus Named-Entity-Erkennung, seltenen gemeinsamen Stichworten (IDF) und relativer Inhaltsähnlichkeit. |
 | Datumsfilter per Kalender, nie per Sprachmodell | Das Modell nennt nur den Zeitraum („lastWeek“); kleine Modelle rechnen Daten unzuverlässig. |
@@ -281,7 +291,10 @@ Process Tap (Zoom/Teams/…) ┘                                                
 - Die Sprechererkennung ist experimentell. Gemessen wird sie an synthetisierten Stimmen (5,9 % DER), nicht an echten
   Aufnahmen; für die Transkription (WER) gibt es noch keinen Datensatz.
 - Ohne Apple Intelligence findet die Suche umformulierte Fragen kaum (Recall@3 = 0,2, siehe docs/Quality.md).
-- Geräte ohne Apple Intelligence erhalten nur die einfache, extraktive Zusammenfassung.
+- Geräte ohne Apple Intelligence erhalten nur die einfache, extraktive Zusammenfassung, außer mit einem geladenen
+  Sprachmodell (iOS / macOS 27).
+- Kleine geladene Modelle (Qwen3 1.7B) schreiben gelegentlich Ergebnisse, die im Gespräch noch offen waren; empfohlen
+  ist Qwen3 4B. Auf dem iPhone arbeiten sie nur, solange die App geöffnet ist.
 - Für die Systemaudio-Berechtigung gibt es keine öffentliche Abfrage-API. Eine verweigerte Berechtigung liefert Stille;
   die App erkennt das nur indirekt und zeigt nach 10 Sekunden ohne Systemton einen Hinweis.
 - Über Lautsprecher nimmt das Mikrofon die Gegenseite zusätzlich auf (Echo). Die Beschriftung bleibt korrekt, für die beste

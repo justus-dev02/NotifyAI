@@ -1,0 +1,49 @@
+{
+  "data": {
+    "NotifyAITests/OutlineTitlePrompt.json": {
+      "bytes": 2818,
+      "sha256": "2c47607ceaf8f0c8aa841837733ebe18ee93785b82e6951ea5c3adfc2bea47fc"
+    },
+    "NotifyAITests/SearchEvaluationCorpus.json": {
+      "bytes": 22263,
+      "sha256": "39accb59f00f0442902de0d9c4f90c8005892e2d70e32316cd7a371c59a9397f"
+    },
+    "ml/artifacts/title-adapter/adapters.safetensors": {
+      "bytes": 10499588,
+      "sha256": "cef5cb9e625d718e0ca57b5bbca78ac4912911956d7966c79669541ec45ce5e8"
+    }
+  },
+  "environment": {
+    "coremltools": "9.0",
+    "machine": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.4",
+    "sentence-transformers": "6.2.0",
+    "torch": "2.13.0"
+  },
+  "error": "SystemExit: Not installed: the adapter is not better than the base model (see above).",
+  "git": {
+    "commit": "30d8b5c9664212f4e923797ea343419adc2f2d8b",
+    "dirty": true
+  },
+  "metrics": {
+    "adapter_generic": 0.0,
+    "adapter_grounded": 0.98,
+    "adapter_preferred": 0.458,
+    "adapter_usable": 1.0,
+    "adapter_words": 2.8,
+    "base_generic": 0.0,
+    "base_grounded": 1.0,
+    "base_usable": 0.917,
+    "base_words": 2.91
+  },
+  "name": "evaluate-title-adapter",
+  "notes": [
+    "better than the base model: False"
+  ],
+  "params": {
+    "install": true,
+    "seed": 11
+  },
+  "seconds": 286.2,
+  "started": "2026-12-03T11:25:24+00:00"
+}

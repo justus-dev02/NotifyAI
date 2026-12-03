@@ -1,0 +1,60 @@
+{
+  "data": {
+    "NotifyAITests/OutlineTitlePrompt.json": {
+      "bytes": 2818,
+      "sha256": "2c47607ceaf8f0c8aa841837733ebe18ee93785b82e6951ea5c3adfc2bea47fc"
+    },
+    "ml/artifacts/title-dataset/train.jsonl": {
+      "bytes": 366857,
+      "sha256": "32b66cc0f3f4e4d3cda8301e9e185ce2d975821c14ed696ff428190c079fa797"
+    },
+    "ml/artifacts/title-dataset/valid.jsonl": {
+      "bytes": 98768,
+      "sha256": "d28c368e034e5c0deb465200707349aa02204f27ebfcf8702324374f19c479e5"
+    }
+  },
+  "environment": {
+    "coremltools": "9.0",
+    "machine": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.4",
+    "sentence-transformers": "6.2.0",
+    "torch": "2.13.0"
+  },
+  "git": {
+    "commit": "30d8b5c9664212f4e923797ea343419adc2f2d8b",
+    "dirty": true
+  },
+  "metrics": {
+    "adapter_megabytes": 10.5,
+    "minutes": 16.6,
+    "train_loss_last": 0.542,
+    "validation_loss_first": 2.691,
+    "validation_loss_last": 0.558
+  },
+  "name": "train-title-adapter",
+  "notes": [],
+  "params": {
+    "base": "mlx-community/Qwen3-4B-4bit",
+    "base_revision": "4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25",
+    "batch_size": 4,
+    "epochs": 1.0,
+    "examples": 233,
+    "iters": 58,
+    "learning_rate": 0.0001,
+    "lora": {
+      "dropout": 0.05,
+      "keys": [
+        "self_attn.q_proj",
+        "self_attn.k_proj",
+        "self_attn.v_proj",
+        "self_attn.o_proj"
+      ],
+      "rank": 8,
+      "scale": 20.0
+    },
+    "num_layers": 16,
+    "seed": 7
+  },
+  "seconds": 995.7,
+  "started": "2026-12-03T11:08:42+00:00"
+}
