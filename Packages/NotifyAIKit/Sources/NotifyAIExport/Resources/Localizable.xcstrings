@@ -192,6 +192,16 @@
           }
         }
       }
+    },
+    "Nachträglich (%@): %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added afterwards (%1$@): %2$@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

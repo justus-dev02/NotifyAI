@@ -74,6 +74,35 @@ struct UserNoteLinesTests {
 @Suite("User notes: storage")
 @MainActor
 struct UserNotesStorageTests {
+    @Test("A note added afterwards carries the day and time it was added, to the minute")
+    func laterEntries() throws {
+        let added = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 14, minute: 30, second: 41)))
+        let stored = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 14, minute: 30)))
+        let notes = UserNotes.appending(UserNotes.Entry(addedAt: added, text: "Rückruf\nvereinbart"), to: "- [00:05] Budget klären\n")
+        #expect(notes == "- [00:05] Budget klären\n[+2026-12-05 14:30] Rückruf vereinbart")
+        #expect(UserNotes.entries(of: notes) == [
+            UserNotes.Entry(time: 5, text: "Budget klären"),
+            UserNotes.Entry(addedAt: stored, text: "Rückruf vereinbart"),
+        ])
+        #expect(UserNotes.lines(of: notes) == ["Budget klären", "Rückruf vereinbart"])
+        #expect(UserNotes.entries(of: "[+2026-12-05] Ohne Uhrzeit").first?.isAddedLater == true)
+        #expect(UserNotes.entries(of: "[+gestern] bleibt Text").first == UserNotes.Entry(text: "[+gestern] bleibt Text"))
+        #expect(UserNotes.appending(UserNotes.Entry(addedAt: added, text: "  "), to: "Alt") == "Alt")
+    }
+
+    @Test("One note is changed or removed; the other lines stay as the user wrote them")
+    func editOneEntry() throws {
+        let notes = "- Erste\n[01:00] Zweite\n[+2026-12-05 14:30] Dritte"
+        let entries = UserNotes.entries(of: notes)
+        #expect(UserNotes.removing(entries[1], from: notes) == "- Erste\n[+2026-12-05 14:30] Dritte")
+        var changed = entries[2]
+        changed.text = "Dritte, ergänzt"
+        #expect(UserNotes.replacing(entries[2], with: changed, in: notes) == "- Erste\n[01:00] Zweite\n[+2026-12-05 14:30] Dritte, ergänzt")
+        changed.text = " "
+        #expect(UserNotes.replacing(entries[2], with: changed, in: notes) == "- Erste\n[01:00] Zweite")
+        #expect(UserNotes.removing(UserNotes.Entry(text: "Fehlt"), from: notes) == notes)
+    }
+
     @Test("Notes are stored without surrounding blank space; a change counts as a content change")
     func setUserNotes() throws {
         let store = try NoteStore(locations: try StorageLocations.temporary(), inMemory: true)
@@ -128,6 +157,19 @@ struct UserNotesStorageTests {
 
         #expect(!library.setUserNotes("Zu früh", for: running))
         #expect(!running.hasUserNotes)
+
+        // Notes added afterwards, one at a time.
+        #expect(library.setUserNotes("[00:10] Während der Aufnahme", for: finished))
+        #expect(library.addUserNote("Später eingefallen", to: finished))
+        #expect(!library.addUserNote("   ", to: finished))
+        #expect(!library.addUserNote("Zu früh", to: running))
+        let entries = UserNotes.entries(of: finished.userNotes)
+        #expect(entries.map(\.text) == ["Während der Aufnahme", "Später eingefallen"])
+        #expect(entries.map(\.isAddedLater) == [false, true])
+        #expect(library.updateUserNote(entries[1], text: "Später, korrigiert", in: finished))
+        #expect(UserNotes.lines(of: finished.userNotes) == ["Während der Aufnahme", "Später, korrigiert"])
+        #expect(library.removeUserNote(UserNotes.entries(of: finished.userNotes)[0], from: finished))
+        #expect(UserNotes.entries(of: finished.userNotes).map(\.isAddedLater) == [true])
     }
 
     @Test("V7 → V8 keeps every note and gives it empty notes")
@@ -204,6 +246,23 @@ struct UserNotesSummaryTests {
         #expect(text.upperBound <= notes.lowerBound)
         let instructions = FoundationModelSummarizer.instructions(for: request(notes: "x"), task: .summary)
         #expect(instructions.contains("notes of their own"))
+    }
+
+    @Test("Notes added afterwards reach the model marked as additions, not as something said")
+    func promptMarksLaterNotes() async throws {
+        let responder = ScriptedResponder { _, _ in Scripted.summary }
+        let summarizer = FoundationModelSummarizer(responder: responder, measure: TextChunker.estimatedTokens)
+        _ = try await summarizer.summarize(request(notes: "[01:00] Budget ist knapp\n[+2026-12-05 14:30] Rückruf am Montag vereinbart")) { _ in }
+        let prompt = try #require(responder.recorded.last?.prompt)
+        #expect(prompt.contains("- Budget ist knapp"))
+        #expect(prompt.contains("- (added afterwards) Rückruf am Montag vereinbart"))
+        #expect(prompt.contains("were written after the conversation"))
+        #expect(!prompt.contains("2026-12-05"))
+
+        let plain = ScriptedResponder { _, _ in Scripted.summary }
+        _ = try await FoundationModelSummarizer(responder: plain, measure: TextChunker.estimatedTokens)
+            .summarize(request(notes: "Budget ist knapp")) { _ in }
+        #expect(try #require(plain.recorded.last?.prompt).contains("after the conversation") == false)
     }
 
     @Test("Without notes the request stays as it was")
@@ -319,6 +378,14 @@ struct UserNotesExportTests {
     func timedSection() {
         let markdown = MarkdownExporter().markdown(for: snapshot(notes: "[02:05] Release am Montag\nMail an Ben"))
         #expect(markdown.contains("## Eigene Notizen\n\n- 02:05 – Release am Montag\n- Mail an Ben"))
+    }
+
+    @Test("Notes added afterwards are marked in the export")
+    func laterSection() throws {
+        let markdown = MarkdownExporter().markdown(for: snapshot(notes: "[02:05] Release am Montag\n[+2026-12-05 14:30] Mail an Ben"))
+        let day = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 5)))
+            .formatted(date: .abbreviated, time: .omitted)
+        #expect(markdown.contains("- 02:05 – Release am Montag\n- Nachträglich (\(day)): Mail an Ben"))
     }
 
     @Test("Without notes the export is unchanged; redaction covers the notes")

@@ -69,6 +69,32 @@ public final class NoteLibrary {
         return store.saveReportingErrors()
     }
 
+    /// Adds a note to a finished note, marked with the day and time it was added, so it stays
+    /// apart from what was said and from the notes written while recording. The lines before
+    /// stay as the user wrote them.
+    /// - Returns: `false` for an empty text, a note that is being recorded or when saving failed.
+    @discardableResult
+    public func addUserNote(_ text: String, to note: Note, at date: Date = .now) -> Bool {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        let entry = UserNotes.Entry(addedAt: date, text: text)
+        return setUserNotes(UserNotes.appending(entry, to: note.userNotes), for: note)
+    }
+
+    /// Changes the text of one of the notes; it keeps its time and its day. An empty text
+    /// removes it.
+    @discardableResult
+    public func updateUserNote(_ entry: UserNotes.Entry, text: String, in note: Note) -> Bool {
+        var changed = entry
+        changed.text = text
+        return setUserNotes(UserNotes.replacing(entry, with: changed, in: note.userNotes), for: note)
+    }
+
+    /// Removes one of the notes.
+    @discardableResult
+    public func removeUserNote(_ entry: UserNotes.Entry, from note: Note) -> Bool {
+        setUserNotes(UserNotes.removing(entry, from: note.userNotes), for: note)
+    }
+
     // MARK: Deleting
 
     /// Whether the note's audio can be deleted now: it has an audio file and is neither being

@@ -29,9 +29,8 @@ struct SummaryView: View {
                 }
                 overview(summary)
 
-                if note.hasUserNotes {
-                    UserNotesSection(note: note, onOpenTime: onOpenTime)
-                }
+                // Always there: notes can be added to a finished note at any time.
+                UserNotesSection(note: note, onOpenTime: onOpenTime)
 
                 let course = courseEntries(of: summary)
                 if !course.isEmpty {

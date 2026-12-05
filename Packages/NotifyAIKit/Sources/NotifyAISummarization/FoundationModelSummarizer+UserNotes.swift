@@ -14,15 +14,21 @@ extension FoundationModelSummarizer {
 
     /// The user's notes as a prompt section, limited to `userNotesBudget` tokens so the
     /// request cannot exceed the context window. Whole lines are kept in the order they were
-    /// written; a line that does not fit is left out, a first line that is longer than the
-    /// budget is cut.
+    /// written, notes added afterwards marked as such; a line that does not fit is left out, a
+    /// first line that is longer than the budget is cut.
     /// - Returns: The section (empty without notes), its size and how many non-empty lines
     ///   did not fit.
     func userNotesSection(_ notes: String, measure: @escaping TextChunker.Measure) async -> (text: String, tokens: Int, omitted: Int) {
-        // Without the times they were written at: the text the model reads has no times.
-        let candidates = UserNotes.lines(of: notes)
+        // Without the times they were written at: the text the model reads has no times. Notes
+        // added after the conversation are marked, so the summary does not claim they were said.
+        let entries = UserNotes.entries(of: notes)
+        let candidates = entries.map { $0.isAddedLater ? "(added afterwards) \($0.text)" : $0.text }
         guard !candidates.isEmpty else { return ("", 0, 0) }
-        let header = "\n\nThe user wrote these notes themselves. They are as important as the text; make sure their content is reflected:"
+        var header = "\n\nThe user wrote these notes themselves. They are as important as the text; make sure their content is reflected"
+        if entries.contains(where: \.isAddedLater) {
+            header += ". Notes marked (added afterwards) were written after the conversation; present them as the user's additions, not as something that was said"
+        }
+        header += ":"
         var used = await measure(header)
         var lines: [String] = []
         for candidate in candidates {

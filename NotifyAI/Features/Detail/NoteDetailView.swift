@@ -71,8 +71,9 @@ struct NoteDetailView: View {
 
                     switch tab {
                     case .summary:
-                        if note.summary == nil, note.hasUserNotes {
-                            // Before the summary exists, the notes are already there.
+                        if note.summary == nil, note.hasUserNotes || note.status != .recording {
+                            // Before the summary exists, the notes are already there and can
+                            // be added to.
                             UserNotesSection(note: note) { time in
                                 tab = .transcript
                                 model?.play(from: time)

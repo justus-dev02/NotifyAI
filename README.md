@@ -20,6 +20,11 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
   zur Seite; „Wichtig“ bleibt über der Tastatur erreichbar. Notizen werden beim Tippen gesichert, fließen in die
   Zusammenfassung ein (Überblick, Verlauf, eigene Überschriften), stehen in der Notiz als eigener Abschnitt „Eigene
   Notizen“ (ein Tipp auf die Zeit spielt ab dieser Stelle ab), sind durchsuchbar und Teil jedes Exports (mit Zeit).
+- **Notizen nachträglich ergänzen:** Im Abschnitt „Eigene Notizen“ einer fertigen Notiz steht dieselbe Eingabezeile.
+  Später ergänzte Notizen erscheinen auf einer farbig umrandeten Karte mit Datum („Nachträglich · 5. Dez. 2026,
+  14:30“), getrennt von den Notizen aus der Aufnahme, und lassen sich bearbeiten oder löschen. „In die
+  Zusammenfassung übernehmen“ fasst neu zusammen; das Sprachmodell erfährt, dass sie nicht im Gespräch gesagt
+  wurden. Im Export stehen sie als „Nachträglich (Datum): …“.
 - **Drei Spracherkennungen:** Apple Speech (`SpeechAnalyzer`, ohne Download), Whisper (WhisperKit) oder Parakeet TDT 0.6B
   (FluidAudio, 25 europäische Sprachen, um ein Vielfaches schneller als Whisper). Modelle werden einmalig geladen und laufen
   danach ohne Internet auf der Neural Engine.

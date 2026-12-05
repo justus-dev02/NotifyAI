@@ -198,6 +198,9 @@ Profil des Namens (gewichtetes Mittel), überschreibt aber nie ein anderes Profi
   den Anfang seiner Kernpunkte. Export und Suche lesen sie
   über `ExportDocument` und `KnowledgeIndex`. Das macOS-Fenster „Im Vordergrund“
   (`FloatingRecorderView`, `windowLevel(.floating)`) zeigt dieselben Notizen wie die Aufnahme-Ansicht.
+  Nachträglich ergänzte Notizen stehen in derselben Spalte mit Tag und Uhrzeit (`[+2026-12-05 14:30] Rückruf`,
+  `UserNotes.Entry.addedAt`); `NoteLibrary.addUserNote`/`updateUserNote`/`removeUserNote` ändern nur ihre eigene
+  Zeile. Die Anfrage der Zusammenfassung kennzeichnet sie als „(added afterwards)“, der Export als „Nachträglich“.
 
 - **Schema V5:** gemerkte Stimmen (`VoiceProfile`), eigene Vorlagen (`SummaryTemplate`), Sprecher einer
   Notiz mit Stimmabdrücken (`Note.speakersData`), Vorlage einer Notiz und Bearbeitungsstand des

@@ -2259,6 +2259,7 @@
       }
     },
     "Eigene Notizen bearbeiten" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6407,6 +6408,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time %@"
+          }
+        }
+      }
+    },
+    "Alle bearbeiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit All"
+          }
+        }
+      }
+    },
+    "Alle eigenen Notizen als Text bearbeiten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit all your notes as text"
+          }
+        }
+      }
+    },
+    "Die Notiz wird mit Datum gespeichert und als nachträglich markiert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note is saved with the date and marked as added afterwards."
+          }
+        }
+      }
+    },
+    "Halte fest, was dir später noch einfällt. Nachträgliche Notizen bleiben vom Gesagten getrennt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write down what comes to mind later. Notes added afterwards stay apart from what was said."
+          }
+        }
+      }
+    },
+    "In die Zusammenfassung übernehmen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Summary"
+          }
+        }
+      }
+    },
+    "Nachträglich ergänzt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added Afterwards"
+          }
+        }
+      }
+    },
+    "Nachträglich · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added afterwards · %@"
+          }
+        }
+      }
+    },
+    "Nachträgliche Notiz vom %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note added on %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Notiz ergänzen …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a note …"
           }
         }
       }

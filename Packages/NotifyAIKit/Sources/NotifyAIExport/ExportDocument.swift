@@ -62,9 +62,7 @@ public struct ExportDocument: Equatable, Sendable {
             blocks += [.heading(String(localized: "Zusammengefasste Notizen", bundle: .module), level: 1), .bullets(note.sources)]
         }
         // Notes written during the recording keep their moment: "12:34 – Budget prüfen".
-        let userNotes = UserNotes.entries(of: note.userNotes).map { entry in
-            entry.time.map { "\(TimeFormatting.timestamp($0)) – \(entry.text)" } ?? entry.text
-        }
+        let userNotes = UserNotes.entries(of: note.userNotes).map(Self.userNoteLine)
         if !userNotes.isEmpty {
             blocks += [.heading(String(localized: "Eigene Notizen", bundle: .module), level: 1), .bullets(userNotes)]
         }
@@ -77,6 +75,17 @@ public struct ExportDocument: Equatable, Sendable {
     }
 
     // MARK: - Sections
+
+    /// One of the user's notes: with its moment in the recording, and marked when it was
+    /// added afterwards, so readers can tell it from what was said.
+    static func userNoteLine(_ entry: UserNotes.Entry) -> String {
+        var line = entry.time.map { "\(TimeFormatting.timestamp($0)) – \(entry.text)" } ?? entry.text
+        if let addedAt = entry.addedAt {
+            let day = addedAt.formatted(date: .abbreviated, time: .omitted)
+            line = String(localized: "Nachträglich (\(day)): \(line)", bundle: .module)
+        }
+        return line
+    }
 
     private static func metadata(of note: MarkdownExporter.NoteSnapshot) -> [String] {
         var metadata = [note.createdAt.formatted(date: .long, time: .shortened)]
