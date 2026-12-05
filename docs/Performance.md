@@ -40,7 +40,7 @@ auf einer eigenen Queue, bei unsichtbarem Pegelmesser alle 500 ms.
 | Ringpuffer + Verarbeitungs-Queue (`SampleRingBuffer`, `AudioCaptureContext`) | Audio-Thread nahezu unbelastet; Verarbeitung gebündelt alle 100 ms statt pro Callback (~100×/s). |
 | Pegel nur bei sichtbarem Messgerät (`onScreenVisibilityChange`, `RecordingController.setMeterVisible`) | Ohne sichtbaren Pegel 1 statt 10 Main-Thread-Weckungen pro Sekunde; Timer mit 500 ms und großzügiger Toleranz. |
 | Zeit als `elapsedSeconds` | Menüleiste, Timer und Statusleiste rendern 1× statt 10× pro Sekunde. |
-| Live-Transkript als `LazyVStack` aus unveränderlichen Zeilen | Nur sichtbare Zeilen werden gelayoutet; nur die volatile Zeile rendert neu. Unsichtbar wird gar nichts beobachtet. |
+| Live-Transkript als `LazyVStack` aus unveränderlichen Absätzen (`LiveTranscriptLayout`) | Nur sichtbare Absätze werden gelayoutet; nur der offene Absatz mit dem vorläufigen Text rendert neu, neue Wörter blenden über einen `TextRenderer` ein. Unsichtbar wird gar nichts beobachtet. |
 | Events statt Polling | App-Liste (NSWorkspace + Core-Audio-Listener), Lautsprecher-Hinweis (Ausgabegerät + Datenquelle), Thermalzustand (`thermalStateDidChangeNotification`). Vorher: alle 2 s bzw. 10 s. |
 | Wiedergabeposition nur bei sichtbarer Detailansicht | Ticker (10 Hz) pausiert, Wiedergabe läuft weiter. |
 | Whisper-Modell entladen | 2 min nach letzter Nutzung und sofort bei Speicherdruck (`DispatchSource.makeMemoryPressureSource`), nie während einer Transkription. Spart mehrere hundert MB. |

@@ -73,7 +73,10 @@ struct NoteDetailView: View {
                     case .summary:
                         if note.summary == nil, note.hasUserNotes {
                             // Before the summary exists, the notes are already there.
-                            UserNotesSection(note: note)
+                            UserNotesSection(note: note) { time in
+                                tab = .transcript
+                                model?.play(from: time)
+                            }
                         }
                         SummaryView(note: note, segments: model?.segments ?? []) { time in
                             tab = .transcript

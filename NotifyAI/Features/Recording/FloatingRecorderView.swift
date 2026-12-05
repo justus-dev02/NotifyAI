@@ -30,12 +30,14 @@ enum FloatingRecorderWindow {
     }
 }
 
-/// The running recording in a small window above all other windows: time, notes, the latest
-/// words of the transcript and the controls. The notes are those of the recording screen.
+/// The running recording in a small window above all other windows: time, the live
+/// transcript with the user's notes, the note field and the controls. The notes are those of
+/// the recording screen; a note begun there can be finished here.
 struct FloatingRecorderView: View {
     @Environment(RecordingController.self) private var recording
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.dismissWindow) private var dismissWindow
+    @FocusState private var isWritingNote: Bool
 
     var body: some View {
         Group {
@@ -80,11 +82,10 @@ struct FloatingRecorderView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            LiveNotesPanel()
+            LiveTranscriptPanel(isCompact: true)
                 .frame(maxHeight: .infinity)
 
-            LiveTranscriptPanel(recentSegmentLimit: 4)
-                .frame(height: 90)
+            LiveNoteComposer(isCompact: true, focus: $isWritingNote)
 
             if recording.phase == .finishing {
                 ProgressView("Transkript wird abgeschlossen …")
@@ -96,6 +97,8 @@ struct FloatingRecorderView: View {
             }
         }
         .padding(Theme.Spacing.medium)
+        // The window is for writing along: the field is ready when it opens.
+        .onAppear { isWritingNote = true }
     }
 
     private func stop() {

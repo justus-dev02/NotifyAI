@@ -19,10 +19,8 @@ extension FoundationModelSummarizer {
     /// - Returns: The section (empty without notes), its size and how many non-empty lines
     ///   did not fit.
     func userNotesSection(_ notes: String, measure: @escaping TextChunker.Measure) async -> (text: String, tokens: Int, omitted: Int) {
-        let candidates = notes
-            .split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+        // Without the times they were written at: the text the model reads has no times.
+        let candidates = UserNotes.lines(of: notes)
         guard !candidates.isEmpty else { return ("", 0, 0) }
         let header = "\n\nThe user wrote these notes themselves. They are as important as the text; make sure their content is reflected:"
         var used = await measure(header)

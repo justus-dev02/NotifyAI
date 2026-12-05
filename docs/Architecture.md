@@ -187,9 +187,11 @@ Profil des Namens (gewichtetes Mittel), überschreibt aber nie ein anderes Profi
 ## Daten
 
 - **Schema V8:** eigene Notizen des Nutzers (`Note.userNotes`), meist während der Aufnahme geschrieben.
-  Ein Attribut mit Standardwert: leichtgewichtige Migration. `RecordingController.liveNotes` hält den
-  Text, sichert ihn eine Sekunde nach der letzten Eingabe in die Notiz (ohne die Suche neu zu indizieren)
-  und übergibt ihn beim Beenden an `RecordingNoteWriter`. Die Zusammenfassung bekommt die Notizen als
+  Ein Attribut mit Standardwert: leichtgewichtige Migration. `RecordingController.liveNoteEntries` hält
+  die Notizen mit ihrem Zeitpunkt (`LiveNote`), `noteDraft` die gerade getippte. Gespeichert wird Text, eine
+  Zeile je Notiz mit Zeitstempel (`[12:34] Budget prüfen`, `UserNotes.entries`); Zeilen ohne Zeit bleiben gültig.
+  Der Controller sichert die Notizen eine Sekunde nach der letzten Eingabe in die Notiz (ohne die Suche neu zu
+  indizieren) und übergibt sie beim Beenden an `RecordingNoteWriter`. Die Zusammenfassung bekommt die Notizen als
   eigenen, begrenzten Abschnitt der Anfrage (`FoundationModelSummarizer+UserNotes`, 500 Token); die
   Faktenprüfung (`SummaryGrounding`) lässt sie als Beleg gelten, der Extraktiv-Fallback setzt sie an
   den Anfang seiner Kernpunkte. Export und Suche lesen sie

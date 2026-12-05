@@ -364,7 +364,7 @@ struct KnowledgeIndexBuilder: Sendable {
         }
         if !note.userNotes.isEmpty {
             // One line, so the passage's units are the user's own lines.
-            parts.append("Eigene Notizen: " + note.userNotes.split(whereSeparator: \.isNewline).joined(separator: "; "))
+            parts.append("Eigene Notizen: " + UserNotes.lines(of: note.userNotes).joined(separator: "; "))
         }
         let text = parts.joined(separator: "\n")
         // Very long summaries are split so each passage stays precise.

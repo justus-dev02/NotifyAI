@@ -30,7 +30,7 @@ struct SummaryView: View {
                 overview(summary)
 
                 if note.hasUserNotes {
-                    UserNotesSection(note: note)
+                    UserNotesSection(note: note, onOpenTime: onOpenTime)
                 }
 
                 let course = courseEntries(of: summary)

@@ -7,10 +7,19 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
 
 - **Aufnahme** mit Live-Transkript, Pause und Markierung wichtiger Stellen („Wichtig“ / ⇧⌘M).
   Im Transkript werden markierte Stellen 5 Sekunden davor und danach hervorgehoben.
-- **Eigene Notizen während der Aufnahme:** Zu jeder laufenden Aufnahme lassen sich Notizen schreiben (Aufnahme-Ansicht,
-  Menüleiste, unter macOS auch im Fenster „Im Vordergrund“, das über allen anderen Fenstern bleibt). Sie werden beim
-  Tippen gesichert, fließen in die Zusammenfassung ein (Überblick, Verlauf, eigene Überschriften), stehen in der
-  Notiz als eigener Abschnitt „Eigene Notizen“, sind durchsuchbar und Teil jedes Exports.
+- **Live-Transkript wie in Sprachmemos:** Wörter erscheinen, während sie gesprochen werden, und blenden weich ein;
+  Sätze fließen zu Absätzen zusammen, ein neuer beginnt nach einer Sprechpause. Apple Speech meldet dafür vorläufige
+  Ergebnisse im schnellen Modus (`volatileResults` + `fastResults`). Whisper und Parakeet schreiben in Abschnitten von
+  6–25 s; bis ein Abschnitt fertig ist, zeigt Apple Speech als Vorschau, was gerade gesagt wird, und der Text der
+  gewählten Erkennung ersetzt die Vorschau Wort für Wort (nach Zeit, nie doppelt). Die Vorschau wird nie Teil des
+  Transkripts und läuft nur, wenn das Sprachpaket schon installiert ist.
+- **Eigene Notizen während der Aufnahme:** Eine Eingabezeile unter dem Live-Transkript (Aufnahme-Ansicht, Menüleiste,
+  unter macOS auch im Fenster „Im Vordergrund“, das über allen anderen Fenstern bleibt; ⇧⌘N springt hinein). Jede
+  Notiz bekommt den Zeitpunkt, an dem du zu tippen beginnst, und erscheint mit ↩ an ihrer Stelle im Live-Transkript;
+  dort lässt sie sich bearbeiten oder löschen. Auf dem iPhone weichen Zeitanzeige, Pegel und Steuerung beim Schreiben
+  zur Seite; „Wichtig“ bleibt über der Tastatur erreichbar. Notizen werden beim Tippen gesichert, fließen in die
+  Zusammenfassung ein (Überblick, Verlauf, eigene Überschriften), stehen in der Notiz als eigener Abschnitt „Eigene
+  Notizen“ (ein Tipp auf die Zeit spielt ab dieser Stelle ab), sind durchsuchbar und Teil jedes Exports (mit Zeit).
 - **Drei Spracherkennungen:** Apple Speech (`SpeechAnalyzer`, ohne Download), Whisper (WhisperKit) oder Parakeet TDT 0.6B
   (FluidAudio, 25 europäische Sprachen, um ein Vielfaches schneller als Whisper). Modelle werden einmalig geladen und laufen
   danach ohne Internet auf der Neural Engine.

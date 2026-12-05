@@ -40,6 +40,33 @@ struct UserNoteLinesTests {
         // A dash inside a line or a number without a marker stays.
         #expect(UserNotes.lines(of: "2026 – ein gutes Jahr") == ["2026 – ein gutes Jahr"])
     }
+
+    @Test("A note from the recording carries its moment; the statement is the text after it")
+    func timedEntries() {
+        let notes = "[00:05] Budget klären\n[1:02:03] Angebot schicken\n- [12:30] Mit Marker\nOhne Zeit\n[kein Zeitstempel] bleibt"
+        #expect(UserNotes.entries(of: notes) == [
+            UserNotes.Entry(time: 5, text: "Budget klären"),
+            UserNotes.Entry(time: 3723, text: "Angebot schicken"),
+            UserNotes.Entry(time: 750, text: "Mit Marker"),
+            UserNotes.Entry(time: nil, text: "Ohne Zeit"),
+            UserNotes.Entry(time: nil, text: "[kein Zeitstempel] bleibt"),
+        ])
+        #expect(UserNotes.lines(of: notes) == ["Budget klären", "Angebot schicken", "Mit Marker", "Ohne Zeit", "[kein Zeitstempel] bleibt"])
+        // A time alone is no note.
+        #expect(UserNotes.entries(of: "[00:05]   ").isEmpty)
+    }
+
+    @Test("Entries are stored one per line and read back unchanged")
+    func roundTrip() {
+        let entries = [
+            UserNotes.Entry(time: 65, text: "Erste\nZeile"),
+            UserNotes.Entry(time: nil, text: "Ohne Zeit"),
+            UserNotes.Entry(time: 4000, text: "  "),
+        ]
+        let text = UserNotes.text(of: entries)
+        #expect(text == "[01:05] Erste Zeile\nOhne Zeit")
+        #expect(UserNotes.entries(of: text) == [UserNotes.Entry(time: 65, text: "Erste Zeile"), UserNotes.Entry(time: nil, text: "Ohne Zeit")])
+    }
 }
 
 // MARK: - Storage
@@ -164,6 +191,13 @@ struct UserNotesSummaryTests {
         #expect(prompt.contains("The user wrote these notes themselves"))
         #expect(prompt.contains("- Angebot an Frau Berger schicken"))
         #expect(prompt.contains("- Budget ist knapp"))
+        // The moments notes were written at mean nothing to the model; only their text goes.
+        let timed = ScriptedResponder { _, _ in Scripted.summary }
+        _ = try await FoundationModelSummarizer(responder: timed, measure: TextChunker.estimatedTokens)
+            .summarize(request(notes: "[03:10] Angebot an Frau Berger schicken")) { _ in }
+        let timedPrompt = try #require(timed.recorded.last?.prompt)
+        #expect(timedPrompt.contains("- Angebot an Frau Berger schicken"))
+        #expect(!timedPrompt.contains("[03:10]"))
         // The notes follow the text.
         let text = try #require(prompt.range(of: transcript))
         let notes = try #require(prompt.range(of: "Angebot an Frau Berger"))
@@ -279,6 +313,12 @@ struct UserNotesExportTests {
         let overview = markdown.range(of: "## Überblick")
         let notes = markdown.range(of: "## Eigene Notizen")
         #expect(overview != nil && notes != nil && overview!.lowerBound < notes!.lowerBound)
+    }
+
+    @Test("Notes from the recording keep their moment in the export")
+    func timedSection() {
+        let markdown = MarkdownExporter().markdown(for: snapshot(notes: "[02:05] Release am Montag\nMail an Ben"))
+        #expect(markdown.contains("## Eigene Notizen\n\n- 02:05 – Release am Montag\n- Mail an Ben"))
     }
 
     @Test("Without notes the export is unchanged; redaction covers the notes")

@@ -180,6 +180,7 @@
       }
     },
     "%@ schreibt abschnittsweise mit – der erste Text erscheint nach einer Sprechpause." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2247,6 +2248,7 @@
       }
     },
     "Eigene Notizen … Sie fließen in die Zusammenfassung ein und erscheinen als eigener Abschnitt." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5132,6 +5134,7 @@
       }
     },
     "Sprich los – der Text erscheint hier." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6301,6 +6304,109 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The newest %lld notes are summarized."
+          }
+        }
+      }
+    },
+    "%@%@%@" : {
+      "shouldTranslate" : false
+    },
+    "Ab dieser Stelle abspielen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play from here"
+          }
+        }
+      }
+    },
+    "Die Notiz bekommt den Zeitpunkt, an dem du zu schreiben beginnst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note gets the moment you start writing it."
+          }
+        }
+      }
+    },
+    "Eigene Notiz bei %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your note at %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Notiz hinzufügen (↩)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Note (↩)"
+          }
+        }
+      }
+    },
+    "Notiz hinzufügen …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a note …"
+          }
+        }
+      }
+    },
+    "Notiz hinzufügen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Note"
+          }
+        }
+      }
+    },
+    "Notiz schreiben" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write Note"
+          }
+        }
+      }
+    },
+    "Sprich los – %@ schreibt nach jeder Sprechpause mit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start talking – %@ writes along after every pause."
+          }
+        }
+      }
+    },
+    "Sprich los – der Text erscheint hier, während du sprichst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start talking – the text appears here as you speak."
+          }
+        }
+      }
+    },
+    "Zeitpunkt %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time %@"
           }
         }
       }

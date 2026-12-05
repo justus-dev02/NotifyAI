@@ -152,7 +152,7 @@ struct SummaryInput: Sendable {
     /// The text the summary's statements are checked against: the transcript, then the
     /// user's notes.
     var groundingText: String {
-        userNotes.isEmpty ? request.text : request.text + "\n\n" + userNotes
+        userNotes.isEmpty ? request.text : request.text + "\n\n" + UserNotes.lines(of: userNotes).joined(separator: "\n")
     }
 
     /// Transcript passages the user marked inside `from..<to`.

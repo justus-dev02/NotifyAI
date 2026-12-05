@@ -8,25 +8,45 @@ import NotifyAICore
 import NotifyAIServices
 import SwiftUI
 
-/// The running recording: time, levels, live transcript and controls.
+/// The running recording: time, levels, live transcript with the user's notes, the note
+/// field and the controls.
+///
+/// While the user writes a note on the iPhone, the keyboard takes half the screen: the time
+/// moves into a small line at the top, and the levels and controls step aside until the
+/// keyboard is gone, so the transcript stays readable next to the note being written.
 struct LiveRecordingView: View {
     @Environment(RecordingController.self) private var recording
     let onFinish: (UUID) -> Void
     @State private var isConfirmingDiscard = false
+    @FocusState private var isWritingNote: Bool
 
     var body: some View {
-        VStack(spacing: Theme.Spacing.large) {
-            VStack(spacing: Theme.Spacing.small) {
-                RecordingStatusPill()
-                RecordingElapsedTime()
-                    .font(.system(size: 56, weight: .light, design: .rounded))
-                    .animation(.default, value: recording.meter.elapsedSeconds)
-            }
-            .padding(.top, Theme.Spacing.large)
-
-            RecordingLevelMeter(source: .main)
-                .frame(height: 72)
+        VStack(spacing: isCondensed ? Theme.Spacing.medium : Theme.Spacing.large) {
+            if isCondensed {
+                HStack {
+                    RecordingStatusPill()
+                    Spacer()
+                    RecordingElapsedTime()
+                        .font(.system(.title3, design: .rounded, weight: .medium))
+                }
                 .padding(.horizontal, Theme.Spacing.large)
+                .padding(.top, Theme.Spacing.small)
+                .transition(.opacity)
+            } else {
+                VStack(spacing: Theme.Spacing.small) {
+                    RecordingStatusPill()
+                    RecordingElapsedTime()
+                        .font(.system(size: 56, weight: .light, design: .rounded))
+                        .animation(.default, value: recording.meter.elapsedSeconds)
+                }
+                .padding(.top, Theme.Spacing.large)
+                .transition(.opacity)
+
+                RecordingLevelMeter(source: .main)
+                    .frame(height: 72)
+                    .padding(.horizontal, Theme.Spacing.large)
+                    .transition(.opacity)
+            }
 
             #if os(macOS)
             SystemAudioStatus()
@@ -44,18 +64,20 @@ struct LiveRecordingView: View {
                 .frame(maxHeight: .infinity)
                 .padding(.horizontal, Theme.Spacing.large)
 
-            LiveNotesPanel()
-                .frame(height: 120)
+            LiveNoteComposer(focus: $isWritingNote)
                 .padding(.horizontal, Theme.Spacing.large)
 
             if recording.phase == .finishing {
                 ProgressView("Transkript wird abgeschlossen …")
                     .padding(.bottom, Theme.Spacing.xLarge)
-            } else {
+            } else if !isCondensed {
                 RecordingControls(onStop: stop)
                     .padding(.bottom, Theme.Spacing.large)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
         }
+        .padding(.bottom, isCondensed ? Theme.Spacing.small : 0)
+        .animation(.smooth(duration: 0.3), value: isCondensed)
         .frame(maxWidth: Theme.readableWidth)
         .frame(maxWidth: .infinity)
         .navigationTitle(recording.draft.title.isEmpty ? String(localized: "Aufnahme") : recording.draft.title)
@@ -66,6 +88,21 @@ struct LiveRecordingView: View {
             #if os(macOS)
             ToolbarItem(placement: .primaryAction) {
                 FloatingRecorderButton()
+            }
+            #endif
+            #if os(iOS)
+            if isWritingNote {
+                ToolbarItem(placement: .keyboard) {
+                    HStack {
+                        Button("Wichtig", systemImage: recording.lastMarker == nil ? "star" : "star.fill") {
+                            recording.addMarker()
+                        }
+                        .tint(Theme.marker)
+                        Spacer()
+                        Button("Fertig") { isWritingNote = false }
+                            .fontWeight(.semibold)
+                    }
+                }
             }
             #endif
             ToolbarItem(placement: .destructiveAction) {
@@ -83,6 +120,17 @@ struct LiveRecordingView: View {
             Text("Die Aufnahme wird gelöscht und nicht gespeichert.")
         }
         .sensoryFeedback(.impact, trigger: recording.markers.count)
+        .sensoryFeedback(.success, trigger: recording.liveNoteEntries.count) { old, new in new > old }
+    }
+
+    /// The header and controls step aside while a note is written on the iPhone. The Mac has
+    /// room for everything.
+    private var isCondensed: Bool {
+        #if os(iOS)
+        isWritingNote
+        #else
+        false
+        #endif
     }
 
     private func stop() {
@@ -90,116 +138,6 @@ struct LiveRecordingView: View {
             if let noteID = await recording.stop() {
                 onFinish(noteID)
             }
-        }
-    }
-}
-
-/// Finalized text plus the current hypothesis, scrolled to the newest words.
-///
-/// Built for recordings of several hours: every finalized segment is its own row in a lazy
-/// stack, so only the visible rows are laid out, and a finalized row never changes again.
-/// Only the last row (the volatile hypothesis, several updates per second) re-renders. While
-/// the panel is not visible it observes nothing at all.
-struct LiveTranscriptPanel: View {
-    @Environment(RecordingController.self) private var recording
-    /// Shows only the most recent segments, for the compact menu bar panel.
-    var recentSegmentLimit: Int?
-    @State private var isVisible = false
-
-    var body: some View {
-        ZStack {
-            if isVisible {
-                content
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
-        .onScreenVisibilityChange { isVisible = $0 }
-    }
-
-    private var content: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.Spacing.small) {
-                    switch recording.transcript.state {
-                    case .off:
-                        placeholder("Das Transkript wird nach der Aufnahme erstellt.")
-                    case .preparing:
-                        placeholder("Spracherkennung wird vorbereitet …")
-                    case .unavailable(let reason):
-                        placeholder("Live-Transkript nicht verfügbar: \(reason) Das Transkript wird nach der Aufnahme erstellt.")
-                    case .fellBehind:
-                        Label(
-                            "Die Spracherkennung kommt auf diesem Gerät nicht hinterher. Das Transkript wird nach der Aufnahme aus der Audiodatei erstellt.",
-                            systemImage: "hourglass"
-                        )
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                    case .running:
-                        if recording.transcript.segments.isEmpty, recording.transcript.volatileText.isEmpty {
-                            placeholder(recording.transcript.engineKind.transcribesInPhrases
-                                ? "\(recording.transcript.engineKind.displayName) schreibt abschnittsweise mit – der erste Text erscheint nach einer Sprechpause."
-                                : "Sprich los – der Text erscheint hier.")
-                        }
-                        ForEach(displayedSegments) { segment in
-                            FinalizedLine(text: segment.text)
-                        }
-                        VolatileLine(proxy: proxy, bottomID: bottomID)
-                    }
-                    Color.clear.frame(height: 1).id(bottomID)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Theme.Spacing.large)
-            }
-            .onChange(of: recording.transcript.segments.count, initial: true) {
-                withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) }
-            }
-        }
-    }
-
-    private let bottomID = "bottom"
-
-    private var displayedSegments: ArraySlice<TranscriptSegment> {
-        let segments = recording.transcript.segments
-        guard let recentSegmentLimit else { return segments[...] }
-        return segments.suffix(recentSegmentLimit)
-    }
-
-    private func placeholder(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .foregroundStyle(.secondary)
-            .font(.callout)
-    }
-}
-
-/// One finalized segment. Equatable, so SwiftUI skips it when its text did not change.
-private struct FinalizedLine: View, Equatable {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .lineSpacing(3)
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The current hypothesis. A separate view, so its frequent changes re-render only this line.
-private struct VolatileLine: View {
-    @Environment(RecordingController.self) private var recording
-    let proxy: ScrollViewProxy
-    let bottomID: String
-
-    var body: some View {
-        let text = recording.transcript.volatileText
-        if !text.isEmpty {
-            Text(text)
-                .foregroundStyle(.secondary)
-                .lineSpacing(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .onChange(of: text) {
-                    proxy.scrollTo(bottomID, anchor: .bottom)
-                }
         }
     }
 }

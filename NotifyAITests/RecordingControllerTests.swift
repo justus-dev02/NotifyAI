@@ -362,18 +362,78 @@ struct RecordingControllerTests {
         #expect(!harness.controller.canEditNotes)
     }
 
-    @Test("Typed notes are saved into the note a moment later, without counting as a content change")
+    @Test("A note carries the moment the user began writing it")
+    func notesCarryTheirMoment() async throws {
+        let harness = try Harness()
+        _ = try await harness.startRecording()
+
+        harness.recorder.recordedTime = 75
+        harness.controller.noteDraft = "B"
+        #expect(harness.controller.noteDraftTime == 75)
+        // Typing on does not move the moment.
+        harness.recorder.recordedTime = 82
+        harness.controller.noteDraft = "Budget klären"
+        harness.controller.addLiveNote()
+
+        let note = try #require(harness.controller.liveNoteEntries.first)
+        #expect(note.time == 75)
+        #expect(note.text == "Budget klären")
+        #expect(harness.controller.noteDraft.isEmpty)
+        #expect(harness.controller.noteDraftTime == nil)
+        #expect(harness.controller.liveNotes == "[01:15] Budget klären")
+    }
+
+    @Test("Empty notes are not added, and a line break inside a note becomes a space")
+    func noteTextIsCleaned() async throws {
+        let harness = try Harness()
+        _ = try await harness.startRecording()
+
+        harness.controller.noteDraft = "   "
+        #expect(harness.controller.noteDraftTime == nil)
+        harness.controller.addLiveNote()
+        #expect(harness.controller.liveNoteEntries.isEmpty)
+
+        harness.controller.noteDraft = "Angebot\nan Frau Berger"
+        harness.controller.addLiveNote()
+        #expect(harness.controller.liveNoteEntries.map(\.text) == ["Angebot an Frau Berger"])
+    }
+
+    @Test("Notes can be changed and removed while recording")
+    func notesAreEditable() async throws {
+        let harness = try Harness()
+        _ = try await harness.startRecording()
+        harness.controller.noteDraft = "Erste"
+        harness.controller.addLiveNote()
+        harness.controller.noteDraft = "Zweite"
+        harness.controller.addLiveNote()
+        let first = harness.controller.liveNoteEntries[0]
+        let second = harness.controller.liveNoteEntries[1]
+
+        harness.controller.updateLiveNote(id: first.id, text: "Erste, korrigiert")
+        #expect(harness.controller.liveNoteEntries.map(\.text) == ["Erste, korrigiert", "Zweite"])
+        // Clearing a note's text removes it.
+        harness.controller.updateLiveNote(id: second.id, text: " ")
+        #expect(harness.controller.liveNoteEntries.map(\.id) == [first.id])
+        harness.controller.removeLiveNote(id: first.id)
+        #expect(harness.controller.liveNoteEntries.isEmpty)
+    }
+
+    @Test("Notes are saved into the note a moment later, without counting as a content change")
     func notesAreSavedWhileTyping() async throws {
         let harness = try Harness()
         let note = try await harness.startRecording()
         let revision = note.contentRevision
         #expect(note.userNotes.isEmpty)
 
-        harness.controller.liveNotes = "Budget klären"
-        harness.controller.liveNotes = "Budget klären\n- Angebot an Frau Berger schicken\n"
+        harness.recorder.recordedTime = 5
+        harness.controller.noteDraft = "Budget klären"
+        harness.controller.addLiveNote()
+        harness.recorder.recordedTime = 64
+        // The note being typed is saved too, so a crash keeps it.
+        harness.controller.noteDraft = "Angebot schicken"
         // Not at once: typing does not write on every key.
         #expect(note.userNotes.isEmpty)
-        await waitUntil { note.userNotes == "Budget klären\n- Angebot an Frau Berger schicken" }
+        await waitUntil { note.userNotes == "[00:05] Budget klären\n[01:04] Angebot schicken" }
         #expect(note.contentRevision == revision)
     }
 
@@ -383,37 +443,46 @@ struct RecordingControllerTests {
         let note = try await harness.startRecording()
         let revision = note.contentRevision
 
-        // Typed just before stopping: the save a moment later never ran.
-        harness.controller.liveNotes = "Rückruf bis Freitag"
+        // Typed just before stopping, without adding it: the save a moment later never ran.
+        harness.recorder.recordedTime = 30
+        harness.controller.noteDraft = "Rückruf bis Freitag"
         #expect(note.userNotes.isEmpty)
         let stoppedID = await harness.controller.stop()
 
         #expect(stoppedID == note.id)
-        #expect(note.userNotes == "Rückruf bis Freitag")
+        #expect(note.userNotes == "[00:30] Rückruf bis Freitag")
         #expect(note.contentRevision > revision)
         // The next recording starts with empty notes.
         #expect(harness.controller.liveNotes.isEmpty)
+        #expect(harness.controller.noteDraft.isEmpty)
     }
 
     @Test("Notes written before pausing are in the note when the recording ends")
     func notesAcrossPause() async throws {
         let harness = try Harness()
         let note = try await harness.startRecording()
-        harness.controller.liveNotes = "Vor der Pause"
+        harness.recorder.recordedTime = 10
+        harness.controller.noteDraft = "Vor der Pause"
+        harness.controller.addLiveNote()
         await harness.controller.togglePause()
-        harness.controller.liveNotes += "\nIn der Pause"
+        harness.recorder.recordedTime = 20
+        harness.controller.noteDraft = "In der Pause"
+        harness.controller.addLiveNote()
         await harness.controller.togglePause()
         _ = await harness.controller.stop()
-        #expect(note.userNotes == "Vor der Pause\nIn der Pause")
+        #expect(note.userNotes == "[00:10] Vor der Pause\n[00:20] In der Pause")
+        #expect(UserNotes.lines(of: note.userNotes) == ["Vor der Pause", "In der Pause"])
     }
 
     @Test("Discarding the recording discards its notes")
     func notesAreDiscarded() async throws {
         let harness = try Harness()
         _ = try await harness.startRecording()
-        harness.controller.liveNotes = "Nicht aufheben"
+        harness.controller.noteDraft = "Nicht aufheben"
+        harness.controller.addLiveNote()
         await harness.controller.discard()
         #expect(harness.controller.liveNotes.isEmpty)
+        #expect(harness.controller.liveNoteEntries.isEmpty)
         #expect(harness.store.fetch(FetchDescriptor<Note>()).isEmpty)
     }
 }

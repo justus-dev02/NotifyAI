@@ -61,7 +61,10 @@ public struct ExportDocument: Equatable, Sendable {
         if !note.sources.isEmpty {
             blocks += [.heading(String(localized: "Zusammengefasste Notizen", bundle: .module), level: 1), .bullets(note.sources)]
         }
-        let userNotes = UserNotes.lines(of: note.userNotes)
+        // Notes written during the recording keep their moment: "12:34 – Budget prüfen".
+        let userNotes = UserNotes.entries(of: note.userNotes).map { entry in
+            entry.time.map { "\(TimeFormatting.timestamp($0)) – \(entry.text)" } ?? entry.text
+        }
         if !userNotes.isEmpty {
             blocks += [.heading(String(localized: "Eigene Notizen", bundle: .module), level: 1), .bullets(userNotes)]
         }

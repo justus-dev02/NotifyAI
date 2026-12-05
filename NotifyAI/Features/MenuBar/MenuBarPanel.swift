@@ -44,6 +44,7 @@ struct MenuBarPanel: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @Environment(AppLifecycle.self) private var lifecycle
+    @FocusState private var isWritingNote: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
@@ -105,11 +106,10 @@ struct MenuBarPanel: View {
 
             SystemAudioStatus(isCompact: true)
 
-            LiveTranscriptPanel(recentSegmentLimit: 12)
-                .frame(height: 120)
+            LiveTranscriptPanel(recentSegmentLimit: 12, isCompact: true)
+                .frame(height: 170)
 
-            LiveNotesPanel()
-                .frame(height: 80)
+            LiveNoteComposer(isCompact: true, focus: $isWritingNote)
 
             if recording.phase == .finishing {
                 ProgressView("Transkript wird abgeschlossen …")
