@@ -104,6 +104,7 @@ public final class ProcessingCoordinator {
 
     @ObservationIgnored private let store: NoteStore
     @ObservationIgnored private let pipeline: NoteProcessingPipeline
+    @ObservationIgnored private let memory: ModelMemory
     @ObservationIgnored private var queue: [Job] = []
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var current: (job: Job, task: Task<Void, Never>)? {
@@ -119,15 +120,18 @@ public final class ProcessingCoordinator {
         summarization: SummarizationService,
         diarizer: any SpeakerDiarizing,
         embedder: any SentenceEmbedding = SentenceEmbedder(),
-        digestStore: ChapterDigestStore = ChapterDigestStore(directory: nil)
+        digestStore: ChapterDigestStore = ChapterDigestStore(directory: nil),
+        memory: ModelMemory = .untouched
     ) {
+        self.memory = memory
         self.store = store
         self.digestStore = digestStore
         pipeline = NoteProcessingPipeline(
             transcription: TranscriptionStep(transcription: transcription, settings: settings.transcription),
             cleanup: CleanupStep(settings: settings.transcription),
             speakers: SpeakerStep(settings: settings.analysis, diarizer: diarizer, profiles: VoiceProfiles(store: store)),
-            summary: SummaryStep(summarization: summarization, digestStore: digestStore, embedder: embedder, templates: TemplateLookup(store: store))
+            summary: SummaryStep(summarization: summarization, digestStore: digestStore, embedder: embedder, templates: TemplateLookup(store: store)),
+            memory: memory
         )
         store.events.subscribe { [weak self] event in
             guard case .deleted(let ids) = event else { return }
@@ -183,6 +187,9 @@ public final class ProcessingCoordinator {
             logger.info("A recording started; the running job continues after it")
             requeueCurrentJob()
         }
+        // A downloaded language model may still hold its weights from the last summary or
+        // question; the recording and its live transcript need that memory now.
+        Task { [memory] in await memory.releaseLanguageModel() }
     }
 
     /// Called when the recording ended or was discarded.

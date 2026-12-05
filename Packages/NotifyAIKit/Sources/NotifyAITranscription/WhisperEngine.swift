@@ -82,6 +82,11 @@ package final class WhisperEngine: TranscriptionEngine, WhisperModelUsage {
         await runtime.unload()
     }
 
+    /// Releases the model now instead of after the idle delay, unless a recording uses it.
+    package func releaseIfIdle(reason: String) async {
+        await runtime.unloadIfIdle(reason: reason)
+    }
+
     /// Whether a transcription is using the model right now; deleting it must wait.
     package var isInUse: Bool {
         get async { await runtime.isInUse }

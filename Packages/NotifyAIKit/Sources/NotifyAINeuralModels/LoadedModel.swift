@@ -61,7 +61,7 @@ package actor LoadedModel<Value: Sendable> {
     }
 
     /// Releases the model unless it is in use.
-    func unloadIfIdle(reason: String) async {
+    package func unloadIfIdle(reason: String) async {
         guard activeUses == 0, value != nil else { return }
         Logger.transcription.info("Unloading the \(self.name, privacy: .public) model (\(reason, privacy: .public))")
         await unload()

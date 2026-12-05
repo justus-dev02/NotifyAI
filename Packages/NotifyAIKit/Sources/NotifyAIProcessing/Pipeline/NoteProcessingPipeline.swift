@@ -19,6 +19,7 @@ struct NoteProcessingPipeline {
     let cleanup: CleanupStep
     let speakers: SpeakerStep
     let summary: SummaryStep
+    var memory = ModelMemory.untouched
 
     func run(_ note: Note, options: ProcessingOptions, context: ProcessingContext) async throws {
         let signposter = Signposts.processing
@@ -43,6 +44,9 @@ struct NoteProcessingPipeline {
         }
 
         if summary.needsToRun(for: note, options: options) {
+            // The recognizer and the speaker models are done with this note; their memory
+            // goes to the language model instead of waiting for their idle delay.
+            await memory.releaseRecognitionModels()
             let interval = signposter.beginInterval("Summarize")
             defer { signposter.endInterval("Summarize", interval) }
             try await summary.run(note, options: options, context: context)

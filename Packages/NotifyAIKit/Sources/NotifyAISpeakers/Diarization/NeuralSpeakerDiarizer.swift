@@ -56,6 +56,11 @@ package struct NeuralSpeakerDiarizer: SpeakerDiarizing, NeuralModelUsage {
         await models.unload()
     }
 
+    /// Releases the models now instead of after the idle delay, unless a job uses them.
+    package func releaseIfIdle(reason: String) async {
+        await models.unloadIfIdle(reason: reason)
+    }
+
     package func diarize(audioAt url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Diarization {
         guard isInstalled else { throw NeuralModelError.notInstalled(model) }
         progress(0)

@@ -129,7 +129,9 @@ ist ins Englische übersetzt; ein Test prüft das.
 Einstellungen ausdrücklich ausgelöst wird (`WhisperModelManager`, `NeuralModelManager`). Zur Laufzeit werden sie
 ausschließlich aus dem geladenen Ordner mit Fertig-Markierung geöffnet (`AsrModels.loadLocal`, eigener
 Loader für die Sprechermodelle), nie implizit nachgeladen. Geladene Modelle gibt `LoadedModel` zwei Minuten
-nach der letzten Nutzung oder bei Speicherdruck frei.
+nach der letzten Nutzung oder bei Speicherdruck frei. Vor jeder Zusammenfassung gibt die Pipeline Erkenner und
+Sprechermodelle sofort frei (`ModelMemory`, auf dem Mac nur bei einem geladenen Sprachmodell), und eine Aufnahme auf
+iPhone/iPad gibt ein geladenes Sprachmodell frei: Beide zusammen passen dort nicht mit Reserve in den Speicher der App.
 Das Sprachmodell der Suche (`NLContextualEmbedding`) ist ein System-Download von Apple wie die Sprachpakete von
 Apple Speech: Es wird nur über Einstellungen → Zusammenfassung → „Suche“ geladen. Bis dahin sucht die App nach Wörtern.
 

@@ -106,8 +106,11 @@ struct MockTranscriptionEngine: TranscriptionEngine {
 struct MockSummarizer: Summarizer {
     var result = NoteSummary(suggestedTitle: "Projekt-Update", overview: "Überblick", source: .appleIntelligence, keywords: ["Projekt-Update"])
     var error: (any Error)?
+    /// Called when a summary is requested, e.g. to check what happened before it.
+    var onSummarize: (@Sendable () -> Void)?
 
     func summarize(_ request: SummaryRequest, progress: @escaping @Sendable (Double) -> Void) async throws -> NoteSummary {
+        onSummarize?()
         if let error { throw error }
         return result
     }

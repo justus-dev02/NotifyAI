@@ -43,6 +43,11 @@ package final class ParakeetEngine: TranscriptionEngine, NeuralModelUsage {
         await recognizer.unload()
     }
 
+    /// Releases the model now instead of after the idle delay, unless a recording uses it.
+    package func releaseIfIdle(reason: String) async {
+        await recognizer.unloadIfIdle(reason: reason)
+    }
+
     package func startLiveSession(options: TranscriptionOptions) async throws -> any LiveTranscriptionSession {
         // A missing model is reported before recording instead of silently producing no text.
         guard store.isInstalled(model) else { throw NeuralModelError.notInstalled(model) }

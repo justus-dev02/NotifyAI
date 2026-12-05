@@ -81,14 +81,16 @@ struct ProcessingCoordinatorTests {
 
     private func makeCoordinator(
         transcription: MockTranscriptionEngine = MockTranscriptionEngine(kind: .appleSpeech),
-        summarizer: MockSummarizer = MockSummarizer()
+        summarizer: MockSummarizer = MockSummarizer(),
+        memory: ModelMemory = .untouched
     ) -> ProcessingCoordinator {
         ProcessingCoordinator(
             store: store,
             settings: settings,
             transcription: TranscriptionService(appleSpeech: transcription, whisper: transcription, parakeet: transcription),
             summarization: SummarizationService(languageModel: summarizer, fallback: summarizer, availability: { _ in .available }),
-            diarizer: SpeakerDiarizer()
+            diarizer: SpeakerDiarizer(),
+            memory: memory
         )
     }
 
@@ -209,5 +211,42 @@ struct ProcessingCoordinatorTests {
         coordinator.resumeAfterRecording()
         try await waitUntilIdle(coordinator, noteID: note.id)
         #expect(note.status == .ready)
+    }
+
+    @Test("The recognizer makes room before the summary, the language model before a recording")
+    func releasesModelMemory() async throws {
+        let log = EventLog()
+        var summarizer = MockSummarizer()
+        summarizer.onSummarize = { log.append("summary") }
+        let memory = ModelMemory(
+            releaseRecognitionModels: { log.append("release recognition") },
+            releaseLanguageModel: { log.append("release language model") }
+        )
+        let coordinator = makeCoordinator(summarizer: summarizer, memory: memory)
+        let note = try makeAudioNote()
+
+        var entries = log.entries.makeAsyncIterator()
+        coordinator.enqueue(.process(note.id))
+        #expect(await entries.next() == "release recognition")
+        #expect(await entries.next() == "summary")
+        try await waitUntilIdle(coordinator, noteID: note.id)
+
+        coordinator.pauseForRecording(interruptingRunningJob: true)
+        #expect(await entries.next() == "release language model")
+        coordinator.resumeAfterRecording()
+    }
+}
+
+/// What happened, in order, from any thread.
+private final class EventLog: Sendable {
+    let entries: AsyncStream<String>
+    private let continuation: AsyncStream<String>.Continuation
+
+    init() {
+        (entries, continuation) = AsyncStream.makeStream(of: String.self)
+    }
+
+    func append(_ entry: String) {
+        continuation.yield(entry)
     }
 }

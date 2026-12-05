@@ -5,6 +5,7 @@
 
 import Foundation
 import FoundationModels
+internal import MLX
 internal import MLXFoundationModels
 internal import MLXLLM
 internal import MLXLMCommon
@@ -187,7 +188,37 @@ public final class LanguageModelProvider: Sendable {
         if #available(iOS 27.0, macOS 27.0, *) {
             await MLXLanguageModel.evictAll()
         }
+        // Evicting drops the weights; the buffers MLX keeps for reuse are freed here.
+        Memory.clearCache()
     }
+
+    /// Releases the chosen downloaded model's memory, if one is chosen. Apple Intelligence
+    /// runs outside the app and holds nothing here.
+    public func releaseLocalModelMemory() async {
+        guard case .local = engine else { return }
+        await Self.releaseMemory()
+    }
+
+    /// Whether requests go to a model that runs inside the app's memory.
+    public var usesLocalModel: Bool {
+        if case .local = engine { true } else { false }
+    }
+
+    /// Bytes of freed GPU buffers MLX keeps for reuse. Without a limit the pool grows to the
+    /// largest context a request used and stays there; on the iPhone that memory belongs to
+    /// the rest of the app. The weights are not part of the pool.
+    static var bufferCacheLimit: Int {
+        #if os(iOS)
+        256 * 1_024 * 1_024
+        #else
+        2 * 1_024 * 1_024 * 1_024
+        #endif
+    }
+
+    /// Applies `bufferCacheLimit` once, before the first model runs.
+    private static let limitBufferCache: Void = {
+        Memory.cacheLimit = bufferCacheLimit
+    }()
 
     // MARK: - Private
 
@@ -199,6 +230,7 @@ public final class LanguageModelProvider: Sendable {
     ) async throws -> Result {
         guard LocalLanguageModel.isSupportedOnThisSystem else { throw LocalModelError.unsupportedSystem }
         guard let folder = store.modelDirectory(for: model) else { throw LocalModelError.notInstalled(model.name) }
+        Self.limitBufferCache
 
         let id = UUID()
         let result = Mutex<Swift.Result<Result, any Error>?>(nil)

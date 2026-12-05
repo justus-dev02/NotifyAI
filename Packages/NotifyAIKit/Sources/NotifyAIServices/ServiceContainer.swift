@@ -82,14 +82,15 @@ public final class ServiceContainer {
         let languageModelProvider = languageModels.provider
         let summarization = SummarizationService(provider: languageModelProvider)
         let digestStore = ChapterDigestStore(directory: inMemory ? nil : locations.processingDirectory)
+        let memory = ModelMemory.forThisPlatform(
+            whisper: whisperEngine,
+            parakeet: parakeetEngine,
+            speakers: speakerDetection.neural,
+            languageModels: languageModelProvider
+        )
         processing = ProcessingCoordinator(
-            store: store,
-            settings: settings,
-            transcription: transcription,
-            summarization: summarization,
-            diarizer: speakerDetection,
-            embedder: SentenceEmbedder(),
-            digestStore: digestStore
+            store: store, settings: settings, transcription: transcription, summarization: summarization,
+            diarizer: speakerDetection, embedder: SentenceEmbedder(), digestStore: digestStore, memory: memory
         )
         knowledge = Self.makeKnowledge(store: store, settings: settings, locations: locations, inMemory: inMemory)
         chat = NoteChatModel(
