@@ -48,7 +48,12 @@ public final class LiveTranscriptFeed {
     public private(set) var segments: [TranscriptSegment] = []
     /// The current hypothesis, replaced until it is finalized.
     public private(set) var volatileText = ""
+    /// When the first word of `volatileText` was spoken, where the engine reports it.
+    public private(set) var volatileStart: TimeInterval?
     public private(set) var engineKind: TranscriptionEngineKind = .appleSpeech
+    /// Whether words appear while they are spoken, or only after each phrase (Whisper or
+    /// Parakeet without a preview).
+    public private(set) var reportsWordsWhileSpoken = true
 
     @ObservationIgnored let events = EventChannel<Event>()
 
@@ -139,6 +144,7 @@ public final class LiveTranscriptFeed {
         sessionBacklog = 0
         segments = []
         volatileText = ""
+        volatileStart = nil
         state = .off
     }
 
@@ -159,6 +165,7 @@ public final class LiveTranscriptFeed {
             return
         }
         self.session = session
+        reportsWordsWhileSpoken = session.reportsWordsWhileSpoken
         state = .running
         eventTask = Task { [weak self] in
             for await event in session.events {
@@ -172,8 +179,9 @@ public final class LiveTranscriptFeed {
         case .finalized(let newSegments):
             segments.append(contentsOf: newSegments)
             events.send(.segmentsChanged(segments))
-        case .volatile(let text):
+        case .volatile(let text, let start):
             volatileText = text
+            volatileStart = text.isEmpty ? nil : start
         case .backlog(let seconds):
             sessionBacklog = seconds
             checkBacklog()
@@ -192,6 +200,7 @@ public final class LiveTranscriptFeed {
         pendingDuration = 0
         sessionBacklog = 0
         volatileText = ""
+        volatileStart = nil
         state = .fellBehind
         if let abandoned {
             Task { await abandoned.cancel() }

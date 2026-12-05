@@ -49,7 +49,7 @@ private actor BackloggedSession: LiveTranscriptionSession {
 
     func append(_ chunk: AudioChunk) {
         continuation.yield(.backlog(reportedBacklog))
-        continuation.yield(.volatile("chunk \(chunk.startFrame)"))
+        continuation.yield(.volatile("chunk \(chunk.startFrame)", start: nil))
     }
 
     func finish() async throws -> [TranscriptSegment] {

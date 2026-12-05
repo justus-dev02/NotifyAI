@@ -29,8 +29,9 @@ package struct TranscriptionOptions: Sendable {
 package enum LiveTranscriptionEvent: Sendable {
     /// Text that will not change any more.
     case finalized([TranscriptSegment])
-    /// The current, still changing hypothesis for the audio after the last finalized segment.
-    case volatile(String)
+    /// The current, still changing hypothesis for the audio after the last finalized segment,
+    /// and when its first word was spoken, where the engine knows it.
+    case volatile(String, start: TimeInterval?)
     /// Seconds of appended audio that still wait for transcription. Sessions that keep up
     /// with real time by design (Apple Speech) never report it.
     case backlog(TimeInterval)
@@ -46,6 +47,12 @@ package protocol LiveTranscriptionSession: Sendable {
     /// Transcribes any remaining audio and returns the complete, final transcript.
     func finish() async throws -> [TranscriptSegment]
     func cancel() async
+    /// Whether words appear while they are spoken, or only after each phrase.
+    var reportsWordsWhileSpoken: Bool { get }
+}
+
+extension LiveTranscriptionSession {
+    package var reportsWordsWhileSpoken: Bool { false }
 }
 
 package protocol TranscriptionEngine: Sendable {

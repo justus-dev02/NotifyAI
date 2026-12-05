@@ -42,12 +42,21 @@ package final class WhisperEngine: TranscriptionEngine, WhisperModelUsage {
     }
 
     package func startLiveSession(options: TranscriptionOptions) async throws -> any LiveTranscriptionSession {
+        // The preview starts while the model loads.
+        async let startedPreview = AppleSpeechEngine.startPreview(language: options.language, vocabulary: options.vocabulary)
         // Load the model up front so that a missing model is reported before recording
         // instead of silently producing no text.
-        try await runtime.prepare(options.whisperModel)
+        do {
+            try await runtime.prepare(options.whisperModel)
+        } catch {
+            await startedPreview?.cancel()
+            throw error
+        }
+        let preview = await startedPreview
         let runtime = runtime
         return ChunkedLiveSession(
             speechDetector: speechDetector,
+            preview: preview,
             keepingModelLoaded: { work in
                 await runtime.beginUse()
                 defer { Task { await runtime.endUse() } }

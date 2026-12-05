@@ -48,32 +48,53 @@ enum ChunkedTranscription {
 /// If transcription falls behind, chunks queue up; the session reports how much audio is
 /// waiting (`.backlog`), so the feed can give up on live transcription before the queue
 /// grows without bound. Whatever is queued is completed in `finish()`.
+///
+/// With a `LivePreviewSession` the words appear while they are spoken: the preview's text
+/// for the audio the engine has not transcribed yet is the session's volatile text, and each
+/// transcribed chunk replaces the preview words it covers (`LivePreviewText`).
 actor ChunkedLiveSession: LiveTranscriptionSession {
     /// Runs the session's whole work while the engine keeps its model loaded.
     typealias KeepModelLoaded = @Sendable (_ work: @Sendable () async throws -> [TranscriptSegment]) async throws -> [TranscriptSegment]
 
     nonisolated let events: AsyncStream<LiveTranscriptionEvent>
+    /// With a preview, words appear while they are spoken.
+    nonisolated let reportsWordsWhileSpoken: Bool
 
     private let eventContinuation: AsyncStream<LiveTranscriptionEvent>.Continuation
     private let chunkContinuation: AsyncStream<AudioChunk>.Continuation
     private let worker: Task<[TranscriptSegment], any Error>
     /// Seconds of audio handed to the worker and not transcribed yet.
     private let queue: QueuedAudio
+    private let preview: (any LivePreviewSession)?
+    private let previewText: SharedPreviewText
+    private let previewTask: Task<Void, Never>?
     private var chunker = SpeechChunker()
     private var isFinished = false
 
     package init(
         speechDetector: SpeechDetector,
+        preview: (any LivePreviewSession)? = nil,
         keepingModelLoaded keepLoaded: @escaping KeepModelLoaded,
         transcribe: @escaping ChunkedTranscription.Transcribe
     ) {
         let (events, eventContinuation) = AsyncStream.makeStream(of: LiveTranscriptionEvent.self)
         let (chunks, chunkContinuation) = AsyncStream.makeStream(of: AudioChunk.self)
         let queue = QueuedAudio()
+        let previewText = SharedPreviewText(events: eventContinuation)
         self.events = events
         self.eventContinuation = eventContinuation
         self.chunkContinuation = chunkContinuation
         self.queue = queue
+        self.preview = preview
+        self.reportsWordsWhileSpoken = preview != nil
+        self.previewText = previewText
+        self.previewTask = preview.map { preview in
+            Task {
+                for await event in preview.events {
+                    previewText.update { $0.apply(event) }
+                }
+            }
+        }
         self.worker = Task {
             try await keepLoaded {
                 var transcript: [TranscriptSegment] = []
@@ -84,6 +105,8 @@ actor ChunkedLiveSession: LiveTranscriptionSession {
                     if !segments.isEmpty {
                         eventContinuation.yield(.finalized(segments))
                     }
+                    // The engine's text for this stretch replaces the preview's words.
+                    previewText.update { $0.confirm(through: chunk.startTime + chunk.duration) }
                     let remaining = queue.remove(chunk.duration)
                     eventContinuation.yield(.backlog(remaining))
                 }
@@ -92,18 +115,21 @@ actor ChunkedLiveSession: LiveTranscriptionSession {
         }
     }
 
-    func append(_ chunk: AudioChunk) {
+    func append(_ chunk: AudioChunk) async {
         guard !isFinished else { return }
         for completed in chunker.append(chunk) {
             chunkContinuation.yield(completed)
             let queued = queue.add(completed.duration)
             eventContinuation.yield(.backlog(queued))
         }
+        await preview?.append(chunk)
     }
 
     func finish() async throws -> [TranscriptSegment] {
         guard !isFinished else { return try await worker.value }
         isFinished = true
+        // From here on the engine's text is complete; the preview has nothing left to show.
+        await stopPreview()
         if let tail = chunker.flush() {
             chunkContinuation.yield(tail)
         }
@@ -112,12 +138,41 @@ actor ChunkedLiveSession: LiveTranscriptionSession {
         return Transcript.normalized(try await worker.value)
     }
 
-    func cancel() {
+    func cancel() async {
         guard !isFinished else { return }
         isFinished = true
+        await stopPreview()
         chunkContinuation.finish()
         worker.cancel()
         eventContinuation.finish()
+    }
+
+    private func stopPreview() async {
+        await preview?.cancel()
+        previewTask?.cancel()
+        previewText.update { $0 = LivePreviewText() }
+    }
+}
+
+/// The preview text, changed by the preview's events and the worker's progress. Each change
+/// publishes the new volatile text under the lock, so the text arrives in the order it changed.
+private final class SharedPreviewText: Sendable {
+    private let state = Mutex(LivePreviewText())
+    private let events: AsyncStream<LiveTranscriptionEvent>.Continuation
+
+    init(events: AsyncStream<LiveTranscriptionEvent>.Continuation) {
+        self.events = events
+    }
+
+    func update(_ change: (inout LivePreviewText) -> Void) {
+        state.withLock { preview in
+            let before = preview.text
+            change(&preview)
+            let after = preview.text
+            if after != before {
+                events.yield(.volatile(after, start: preview.start))
+            }
+        }
     }
 }
 

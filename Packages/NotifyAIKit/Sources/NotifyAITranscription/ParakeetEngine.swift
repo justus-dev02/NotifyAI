@@ -51,12 +51,21 @@ package final class ParakeetEngine: TranscriptionEngine, NeuralModelUsage {
     package func startLiveSession(options: TranscriptionOptions) async throws -> any LiveTranscriptionSession {
         // A missing model is reported before recording instead of silently producing no text.
         guard store.isInstalled(model) else { throw NeuralModelError.notInstalled(model) }
-        _ = try await recognizer.use { _ in true }
+        // The preview starts while the model loads.
+        async let startedPreview = AppleSpeechEngine.startPreview(language: options.language, vocabulary: options.vocabulary)
+        do {
+            _ = try await recognizer.use { _ in true }
+        } catch {
+            await startedPreview?.cancel()
+            throw error
+        }
+        let preview = await startedPreview
         let recognizer = recognizer
         let language = Self.language(for: options.language)
         let vocabulary = options.vocabulary
         return ChunkedLiveSession(
             speechDetector: speechDetector,
+            preview: preview,
             keepingModelLoaded: { work in try await recognizer.use { _ in try await work() } },
             transcribe: { chunks in vocabulary.corrected(try await Self.transcribe(chunks, with: recognizer, language: language)) }
         )

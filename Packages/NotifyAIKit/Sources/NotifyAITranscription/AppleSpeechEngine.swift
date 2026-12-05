@@ -185,11 +185,19 @@ public final class AppleSpeechEngine: TranscriptionEngine {
 
 // MARK: - Live session
 
-/// Streams microphone audio into a `SpeechAnalyzer` and publishes volatile and final text.
-private actor AppleSpeechLiveSession: LiveTranscriptionSession {
-    nonisolated let events: AsyncStream<LiveTranscriptionEvent>
+/// How a live analyzer reports: words a fraction of a second after they are spoken.
+///
+/// `volatileResults` streams the running hypothesis; `fastResults` makes the recognizer commit
+/// to it sooner instead of waiting for more context, the way Apple's own apps show live
+/// transcripts. The finalized results that replace the hypothesis stay just as accurate:
+/// they are decided with the whole phrase. `audioTimeRange` gives every word its time.
+private enum LiveReporting {
+    static let options: Set<SpeechTranscriber.ReportingOption> = [.volatileResults, .fastResults]
+}
 
-    private let eventContinuation: AsyncStream<LiveTranscriptionEvent>.Continuation
+/// Streams audio into a `SpeechAnalyzer` and hands every result to `onResult`.
+/// Shared by the live transcript and the preview.
+private actor AppleSpeechStream {
     private let inputStream: AsyncStream<AnalyzerInput>
     private let inputContinuation: AsyncStream<AnalyzerInput>.Continuation
     private let analyzer: SpeechAnalyzer
@@ -197,11 +205,17 @@ private actor AppleSpeechLiveSession: LiveTranscriptionSession {
     private let resultsTask: Task<[TranscriptSegment], any Error>
     private var isFinished = false
 
-    static func start(locale: Locale, vocabulary: CustomVocabulary) async throws -> AppleSpeechLiveSession {
+    /// - Parameter onResult: Called for every result, volatile and final, in order.
+    /// - Returns: The running stream; its `finish()` returns the finalized segments.
+    static func start(
+        locale: Locale,
+        vocabulary: CustomVocabulary,
+        onResult: @escaping @Sendable (SpeechTranscriber.Result) -> Void
+    ) async throws -> AppleSpeechStream {
         let transcriber = SpeechTranscriber(
             locale: locale,
             transcriptionOptions: [],
-            reportingOptions: [.volatileResults],
+            reportingOptions: LiveReporting.options,
             attributeOptions: [.audioTimeRange]
         )
         let analyzer = SpeechAnalyzer(modules: [transcriber])
@@ -210,40 +224,29 @@ private actor AppleSpeechLiveSession: LiveTranscriptionSession {
             ?? AudioFormat.makeProcessingFormat()
         try await analyzer.prepareToAnalyze(in: analyzerFormat)
 
-        let session = try AppleSpeechLiveSession(
-            analyzer: analyzer,
-            results: transcriber.results,
-            analyzerFormat: analyzerFormat
-        )
-        try await session.startAnalyzing()
-        return session
+        let stream = try AppleSpeechStream(analyzer: analyzer, results: transcriber.results, analyzerFormat: analyzerFormat, onResult: onResult)
+        try await stream.startAnalyzing()
+        return stream
     }
 
     private init(
         analyzer: SpeechAnalyzer,
         results: some AsyncSequence<SpeechTranscriber.Result, any Error> & Sendable,
-        analyzerFormat: AVAudioFormat
+        analyzerFormat: AVAudioFormat,
+        onResult: @escaping @Sendable (SpeechTranscriber.Result) -> Void
     ) throws {
-        let (events, eventContinuation) = AsyncStream.makeStream(of: LiveTranscriptionEvent.self)
         let (inputStream, inputContinuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
         self.analyzer = analyzer
         self.converter = try PCMConverter(to: analyzerFormat)
-        self.events = events
-        self.eventContinuation = eventContinuation
         self.inputStream = inputStream
         self.inputContinuation = inputContinuation
         self.resultsTask = Task {
             var segments: [TranscriptSegment] = []
             for try await result in results {
-                if result.isFinal {
-                    if let segment = AppleSpeechEngine.segment(from: result) {
-                        segments.append(segment)
-                        eventContinuation.yield(.finalized([segment]))
-                    }
-                    eventContinuation.yield(.volatile(""))
-                } else {
-                    eventContinuation.yield(.volatile(String(result.text.characters)))
+                if result.isFinal, let segment = AppleSpeechEngine.segment(from: result) {
+                    segments.append(segment)
                 }
+                onResult(result)
             }
             return segments
         }
@@ -264,11 +267,11 @@ private actor AppleSpeechLiveSession: LiveTranscriptionSession {
         }
     }
 
+    /// Transcribes the remaining audio and returns every finalized segment.
     func finish() async throws -> [TranscriptSegment] {
         guard !isFinished else { return try await resultsTask.value }
         isFinished = true
         inputContinuation.finish()
-        defer { eventContinuation.finish() }
         try await analyzer.finalizeAndFinishThroughEndOfInput()
         return Transcript.normalized(try await resultsTask.value)
     }
@@ -279,7 +282,109 @@ private actor AppleSpeechLiveSession: LiveTranscriptionSession {
         inputContinuation.finish()
         await analyzer.cancelAndFinishNow()
         resultsTask.cancel()
+    }
+}
+
+/// The live transcript with Apple Speech: finalized segments plus the running hypothesis.
+private final class AppleSpeechLiveSession: LiveTranscriptionSession {
+    let events: AsyncStream<LiveTranscriptionEvent>
+    let reportsWordsWhileSpoken = true
+    private let eventContinuation: AsyncStream<LiveTranscriptionEvent>.Continuation
+    private let stream: AppleSpeechStream
+
+    static func start(locale: Locale, vocabulary: CustomVocabulary) async throws -> AppleSpeechLiveSession {
+        let (events, continuation) = AsyncStream.makeStream(of: LiveTranscriptionEvent.self)
+        let stream = try await AppleSpeechStream.start(locale: locale, vocabulary: vocabulary) { result in
+            if result.isFinal {
+                if let segment = AppleSpeechEngine.segment(from: result) {
+                    continuation.yield(.finalized([segment]))
+                }
+                continuation.yield(.volatile("", start: nil))
+            } else {
+                let start = result.range.start.seconds
+                continuation.yield(.volatile(String(result.text.characters), start: start.isFinite ? start : nil))
+            }
+        }
+        return AppleSpeechLiveSession(events: events, continuation: continuation, stream: stream)
+    }
+
+    private init(events: AsyncStream<LiveTranscriptionEvent>, continuation: AsyncStream<LiveTranscriptionEvent>.Continuation, stream: AppleSpeechStream) {
+        self.events = events
+        self.eventContinuation = continuation
+        self.stream = stream
+    }
+
+    func append(_ chunk: AudioChunk) async {
+        await stream.append(chunk)
+    }
+
+    func finish() async throws -> [TranscriptSegment] {
+        defer { eventContinuation.finish() }
+        return try await stream.finish()
+    }
+
+    func cancel() async {
+        await stream.cancel()
         eventContinuation.finish()
+    }
+}
+
+/// Apple Speech as the preview of a phrase-wise engine (`LivePreviewSession`).
+private final class AppleSpeechPreviewSession: LivePreviewSession {
+    let events: AsyncStream<LivePreviewEvent>
+    private let eventContinuation: AsyncStream<LivePreviewEvent>.Continuation
+    private let stream: AppleSpeechStream
+
+    static func start(locale: Locale, vocabulary: CustomVocabulary) async throws -> AppleSpeechPreviewSession {
+        let (events, continuation) = AsyncStream.makeStream(of: LivePreviewEvent.self)
+        let stream = try await AppleSpeechStream.start(locale: locale, vocabulary: vocabulary) { result in
+            let segment = AppleSpeechEngine.segment(from: result)
+            if result.isFinal {
+                if let segment {
+                    continuation.yield(.finalized(segment))
+                } else {
+                    continuation.yield(.volatile(nil))
+                }
+            } else {
+                continuation.yield(.volatile(segment))
+            }
+        }
+        return AppleSpeechPreviewSession(events: events, continuation: continuation, stream: stream)
+    }
+
+    private init(events: AsyncStream<LivePreviewEvent>, continuation: AsyncStream<LivePreviewEvent>.Continuation, stream: AppleSpeechStream) {
+        self.events = events
+        self.eventContinuation = continuation
+        self.stream = stream
+    }
+
+    func append(_ chunk: AudioChunk) async {
+        await stream.append(chunk)
+    }
+
+    func cancel() async {
+        await stream.cancel()
+        eventContinuation.finish()
+    }
+}
+
+extension AppleSpeechEngine {
+    /// A preview for Whisper and Parakeet, or `nil` when Apple Speech cannot provide one
+    /// without a download: the language is not supported or its speech pack is not
+    /// installed, or speech recognition was denied. A preview never asks for permission or
+    /// downloads anything on its own.
+    package static func startPreview(language: TranscriptionLanguage, vocabulary: CustomVocabulary) async -> (any LivePreviewSession)? {
+        guard SpeechRecognitionPermission.state != .denied,
+              let locale = await SpeechTranscriber.supportedLocale(equivalentTo: language.locale)
+        else { return nil }
+        let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
+        guard await AssetInventory.status(forModules: [transcriber]) == .installed else { return nil }
+        do {
+            return try await AppleSpeechPreviewSession.start(locale: locale, vocabulary: vocabulary)
+        } catch {
+            Logger.transcription.info("No live preview: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 }
 
