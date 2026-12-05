@@ -394,4 +394,19 @@ struct EnergyTests {
         #expect(await !runtime.isInUse)
         #expect(await !runtime.isLoaded)
     }
+
+    @Test("Recognition models leave memory 20 seconds after their last use")
+    func modelsLeaveSoon() async throws {
+        #expect(LoadedModel<Int>.defaultIdleDelay == .seconds(20))
+        #expect(WhisperRuntime.idleUnloadDelay == .seconds(20))
+
+        let (released, continuation) = AsyncStream.makeStream(of: Int.self)
+        let model = LoadedModel(name: "test", idleDelay: .milliseconds(10), load: { 7 }, release: { value in
+            continuation.yield(value)
+        })
+        #expect(try await model.use { $0 * 2 } == 14)
+        var iterator = released.makeAsyncIterator()
+        #expect(await iterator.next() == 7)
+        #expect(await !model.isLoaded)
+    }
 }

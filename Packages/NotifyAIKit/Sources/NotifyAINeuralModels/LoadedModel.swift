@@ -12,8 +12,12 @@ import OSLog
 ///
 /// Users bracket their work with `use(_:)`. When the last use ends, the model is released after
 /// `idleDelay`; memory pressure releases it at once. A model in use is never released.
+///
+/// The delay is 20 seconds: when a recording ends, its processing starts within a few seconds
+/// and uses the model again; after that, nothing waits for it, and its hundreds of megabytes go
+/// back to the summary and the rest of the device.
 package actor LoadedModel<Value: Sendable> {
-    static var defaultIdleDelay: Duration { .seconds(120) }
+    static var defaultIdleDelay: Duration { .seconds(20) }
 
     private let name: String
     private let load: @Sendable () async throws -> Value

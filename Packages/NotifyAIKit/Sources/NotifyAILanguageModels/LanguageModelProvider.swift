@@ -199,11 +199,6 @@ public final class LanguageModelProvider: Sendable {
         await Self.releaseMemory()
     }
 
-    /// Whether requests go to a model that runs inside the app's memory.
-    public var usesLocalModel: Bool {
-        if case .local = engine { true } else { false }
-    }
-
     /// Bytes of freed GPU buffers MLX keeps for reuse. Without a limit the pool grows to the
     /// largest context a request used and stays there; on the iPhone that memory belongs to
     /// the rest of the app. The weights are not part of the pool.

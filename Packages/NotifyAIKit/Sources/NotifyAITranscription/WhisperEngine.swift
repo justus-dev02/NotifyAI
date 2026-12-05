@@ -18,8 +18,10 @@ import OSLog
 /// `SpeechDetector` lets only chunks with speech through. Whisper invents text for silence
 /// and noise, so audio without speech never reaches it.
 ///
-/// A loaded model takes several hundred megabytes. It is released two minutes after the last
-/// transcription and immediately when the system reports memory pressure, unless it is in use.
+/// A loaded model takes several hundred megabytes. It is released 20 seconds after the last
+/// transcription (long enough for the processing that follows a recording to use it again),
+/// before every summary, and immediately when the system reports memory pressure, unless it is
+/// in use.
 package final class WhisperEngine: TranscriptionEngine, WhisperModelUsage {
     package let kind = TranscriptionEngineKind.whisper
     private let runtime: WhisperRuntime
@@ -111,7 +113,7 @@ package final class WhisperEngine: TranscriptionEngine, WhisperModelUsage {
 /// ends, the model is unloaded after `idleUnloadDelay`; memory pressure unloads it at once.
 /// A model in use is never unloaded, because WhisperKit would crash mid-transcription.
 actor WhisperRuntime {
-    static let idleUnloadDelay: Duration = .seconds(120)
+    static let idleUnloadDelay: Duration = .seconds(20)
 
     private let modelStore: WhisperModelStore
     private let idleDelay: Duration

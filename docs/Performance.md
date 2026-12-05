@@ -44,7 +44,7 @@ auf einer eigenen Queue, bei unsichtbarem Pegelmesser alle 500 ms.
 | Events statt Polling | App-Liste (NSWorkspace + Core-Audio-Listener), Lautsprecher-Hinweis (Ausgabegerät + Datenquelle), Thermalzustand (`thermalStateDidChangeNotification`). Vorher: alle 2 s bzw. 10 s. |
 | Wiedergabeposition nur bei sichtbarer Detailansicht | Ticker (10 Hz) pausiert, Wiedergabe läuft weiter. |
 | Whisper-Modell entladen | 2 min nach letzter Nutzung und sofort bei Speicherdruck (`DispatchSource.makeMemoryPressureSource`), nie während einer Transkription. Spart mehrere hundert MB. |
-| Speicher vor der Zusammenfassung (`ModelMemory`) | Erkenner und Sprechermodelle verlassen den Speicher, bevor ein geladenes Sprachmodell (1–4 GB) zusammenfasst; eine Aufnahme auf iPhone/iPad gibt das Sprachmodell frei. MLX hält höchstens 256 MB (iOS) bzw. 2 GB (Mac) freigegebener Puffer zur Wiederverwendung (`Memory.cacheLimit`). |
+| Speicher vor der Zusammenfassung (`ModelMemory`) | Erkenner und Sprechermodelle verlassen den Speicher 20 s nach ihrer letzten Nutzung und spätestens, bevor die Zusammenfassung beginnt (vorher 2 Minuten); eine Aufnahme auf iPhone/iPad gibt das Sprachmodell frei. MLX hält höchstens 256 MB (iOS) bzw. 2 GB (Mac) freigegebener Puffer zur Wiederverwendung (`Memory.cacheLimit`). |
 | Live-Transkript mit Obergrenze (60 s Rückstand) | Bei zu langsamer Spracherkennung wird die Datei nach der Aufnahme transkribiert; der Speicher wächst nicht unbegrenzt. |
 | `NoteContent` (Schema V3) | Die Bibliothek lädt keine Volltexte mehr; die Suche läuft über die Relation in der Datenbank. |
 | Float16-Vektoren im Suchindex | Halbe Indexgröße auf der Platte, halbe Lesezeit beim Start. |

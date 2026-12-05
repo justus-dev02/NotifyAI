@@ -12,10 +12,10 @@ import NotifyAITranscription
 extension ModelMemory {
     /// When the processing frees which model's memory.
     ///
-    /// iPhone and iPad: the recognizer and the speaker models leave before every summary, and
-    /// a downloaded language model leaves before every recording; the two never fit next to
-    /// each other with room to spare. Mac: only a downloaded language model, which needs
-    /// gigabytes, makes the recognizer leave early; Apple Intelligence runs outside the app.
+    /// The recognizer and the speaker models leave before every summary, on every device: the
+    /// note no longer needs them, and nothing should wait for their idle delay. On iPhone and
+    /// iPad a downloaded language model also leaves before every recording; the two never fit
+    /// next to each other with room to spare.
     static func forThisPlatform(
         whisper: WhisperEngine,
         parakeet: ParakeetEngine,
@@ -24,9 +24,6 @@ extension ModelMemory {
     ) -> ModelMemory {
         Self(
             releaseRecognitionModels: {
-                #if os(macOS)
-                guard languageModels.usesLocalModel else { return }
-                #endif
                 let reason = "the summary needs the memory"
                 await whisper.releaseIfIdle(reason: reason)
                 await parakeet.releaseIfIdle(reason: reason)

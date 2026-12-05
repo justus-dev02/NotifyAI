@@ -7,10 +7,10 @@ import Foundation
 
 /// Frees the memory of models that the next piece of work does not need.
 ///
-/// The recognizer (Whisper, Parakeet) and the speaker models stay loaded for two minutes after
-/// their last use, so the next note does not load them again. Right after them, though, the
-/// summary runs, and with a downloaded language model it keeps 1–4 GB of weights plus the
-/// context of every request in memory. On an iPhone both together come close to the app's
+/// The recognizer (Whisper, Parakeet) and the speaker models stay loaded for 20 seconds after
+/// their last use, so the processing after a recording does not load them again. Right after
+/// them, though, the summary runs, and with a downloaded language model it keeps 1–4 GB of
+/// weights plus the context of every request in memory. On an iPhone both together come close to the app's
 /// memory limit: iOS ends the app, or the memory-pressure handlers unload models in the middle
 /// of the work. So the pipeline releases the recognition models before it summarizes, and a
 /// recording releases the language model before it starts.

@@ -19,7 +19,8 @@ import OSLog
 /// hint, so the decoder prefers tokens of its script.
 ///
 /// The model is loaded only from the downloaded folder (`AsrModels.loadLocal`), never fetched
-/// implicitly, and released two minutes after the last use or on memory pressure.
+/// implicitly, and released 20 seconds after the last use, before every summary or on memory
+/// pressure.
 package final class ParakeetEngine: TranscriptionEngine, NeuralModelUsage {
     package let kind = TranscriptionEngineKind.parakeet
     package let model = NeuralSpeechModel.parakeet
