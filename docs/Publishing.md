@@ -127,48 +127,54 @@ Werbetext sogar ohne neue Prüfung.
 
 > Record, transcribe, summarize
 
-**Promotional Text** (148 Zeichen)
+**Promotional Text** (153 Zeichen)
 
-> Record meetings, lectures and interviews, read along live and get summaries with Apple Intelligence – entirely on your device. No account, no cloud.
+> Record meetings, lectures and interviews, read along live and get a summary of how the conversation went – entirely on your device. No account, no cloud.
 
 **Short description** (für Portfolio, Website, Social Media; kein Feld in App Store Connect)
 
-> NotifyAI records conversations and meetings, transcribes them live and turns them into summaries with key points, decisions and tasks – privately, on your iPhone, iPad and Mac.
+> NotifyAI records conversations and meetings, transcribes them live and turns them into an overview and the course of the conversation – privately, on your iPhone, iPad and Mac.
 
-**Description**
+**Description** (knapp 2000 von 4000 Zeichen)
 
 > NotifyAI turns conversations, meetings, lectures and interviews into searchable notes. Record,
-> read along as the transcript appears, and get a summary with key points, decisions and tasks.
-> Everything happens on your iPhone or iPad – your recordings never leave the device.
+> read along as the transcript appears, jot down your own notes, and get a summary that shows
+> how the conversation went. Everything happens on your iPhone or iPad – your recordings never
+> leave the device.
 >
 > RECORD AND READ ALONG
-> • Live transcript while you record
+> • Live transcript that appears word by word while you speak
+> • Add your own notes during the recording – each one keeps the moment it was written
 > • Mark important moments with a single tap
 > • Keeps recording in the background, with Live Activity and Dynamic Island
 > • Three speech engines: Apple Speech, Whisper and Parakeet
 >
 > SUMMARIES THAT POINT TO THE SOURCE
-> • Overview, key points, tasks, decisions and open questions with Apple Intelligence
-> • Tap any point to jump to the moment it was said
+> • An overview and the course of the conversation: its parts in order, each with a title and one sentence
+> • Tap any part to jump to the moment it was said
+> • Your own notes flow into the summary
 > • Custom templates with your own sections and instructions
 > • Long recordings of several hours, split into chapters
+> • Summaries with Apple Intelligence, or with an open language model such as Qwen, Llama or Gemma that you download once and run on your device
 >
 > ORGANIZE AND FIND
 > • Detects and names speakers, and recognizes voices in later recordings
 > • Ask questions across all your notes – answers cite their sources
-> • All open tasks in one list, sorted by due date
-> • Labels and related notes
+> • Labels, collections and related notes
+> • Correct the transcript and remove filler words
 >
 > SHARE
 > • Export as Markdown, PDF, Word and subtitles, optionally anonymized
 > • Obsidian, Notion and webhooks for Zapier, Make or n8n
 >
 > PRIVATE BY DESIGN
-> No account, no cloud, no ads, no tracking. An optional app lock with Face ID keeps your notes
-> private.
+> No account, no cloud, no ads, no tracking. NotifyAI only goes online when you download a speech
+> or language model, or set up an integration yourself. An optional app lock with Face ID keeps
+> your notes private.
 >
 > Summaries with Apple Intelligence require a device that supports Apple Intelligence. Without
-> it, NotifyAI creates a simpler, clearly labelled summary.
+> it, NotifyAI creates a simpler, clearly labelled summary, or uses a downloaded language model
+> (iOS 27 or later, on devices with enough memory).
 
 **Keywords** (97 Zeichen; keine fremden Marken wie „Whisper“ oder „Zoom“, das lehnt Apple ab;
 Wörter aus Name und Untertitel nicht wiederholen)
@@ -216,6 +222,7 @@ steht in `NotifyAIUITests/ScreenshotTests.swift`, die Notizen in
 > - Summaries use Apple Intelligence (Foundation Models). On devices without Apple Intelligence the app creates a simpler, clearly labelled summary.
 > - Optional speech models (Whisper, Parakeet) are downloaded from Hugging Face only when the user starts the download in Settings → Recording. Apple Speech works without any download.
 > - "processing" background mode: long recordings are summarized with BGContinuedProcessingTask / BGProcessingTask.
+> - Optional language models (Settings → Summary → Language Model, iOS 27 or later) are downloaded from Hugging Face only when the user starts the download. They run on device with MLX; while one of them writes a summary it keeps 1–4 GB of weights in memory, which is why the app uses the "increased memory limit" entitlement. Without a downloaded model, Apple Intelligence or the simpler summary is used.
 
 ---
 
