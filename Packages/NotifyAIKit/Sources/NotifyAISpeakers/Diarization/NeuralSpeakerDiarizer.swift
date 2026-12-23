@@ -24,7 +24,8 @@ import OSLog
 /// The models are loaded only from the downloaded folder, never fetched implicitly; without
 /// them diarization throws `NeuralModelError.notInstalled`. The file is converted to 16 kHz
 /// into a memory-mapped temporary file (4 bytes per sample) instead of being loaded, so a long
-/// recording needs disk space, not memory.
+/// recording needs disk space, not memory. Recordings of more than an hour are diarized in
+/// sections (`DiarizationSections`), because FluidAudio's own results grow with the length.
 package struct NeuralSpeakerDiarizer: SpeakerDiarizing, NeuralModelUsage {
     package let model = NeuralSpeechModel.speakers
     private let store: NeuralModelStore
@@ -64,21 +65,65 @@ package struct NeuralSpeakerDiarizer: SpeakerDiarizing, NeuralModelUsage {
     package func diarize(audioAt url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> Diarization {
         guard isInstalled else { throw NeuralModelError.notInstalled(model) }
         progress(0)
-        let result = try await models.use { loaded in
+        let segments = try await models.use { loaded in
             try await BackgroundWork.run(priority: .utility) {
-                let manager = OfflineDiarizerManager(config: Self.configuration)
-                manager.initialize(models: loaded)
-                return try await manager.process(url) { processed, total in
-                    progress(0.95 * Double(processed) / Double(max(total, 1)))
-                }
+                try await Self.segments(of: url, models: loaded) { progress(0.95 * $0) }
             }
         }
         try Task.checkCancellation()
-        let diarization = Self.diarization(from: result.segments.map {
-            DiarizedSegment(speakerID: $0.speakerId, start: TimeInterval($0.startTimeSeconds), end: TimeInterval($0.endTimeSeconds), embedding: $0.embedding)
-        })
+        let diarization = Self.diarization(from: segments)
         progress(1)
         return diarization
+    }
+
+    /// Diarizes the file section by section (`DiarizationSections`), so the memory does not grow
+    /// with the length of the recording. A recording of up to one section stays in one piece.
+    static func segments(
+        of url: URL,
+        models: OfflineDiarizerModels,
+        maximumSectionDuration: TimeInterval = DiarizationSections.maximumDuration,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [DiarizedSegment] {
+        let configuration = configuration
+        let sampleRate = configuration.segmentation.sampleRate
+        let (source, loadSeconds) = try AudioSourceFactory().makeDiskBackedSource(from: url, targetSampleRate: sampleRate)
+        defer { source.cleanup() }
+
+        let sections = DiarizationSections.ranges(
+            sampleCount: source.sampleCount,
+            maximumSamples: Int(maximumSectionDuration * Double(sampleRate))
+        )
+        var voices = SectionVoices()
+        var segments: [DiarizedSegment] = []
+        var hasSpeech = false
+        for (index, range) in sections.enumerated() {
+            try Task.checkCancellation()
+            let manager = OfflineDiarizerManager(config: configuration)
+            manager.initialize(models: models)
+            do {
+                let result = try await manager.process(
+                    audioSource: SectionAudioSource(base: source, range: range),
+                    audioLoadingSeconds: loadSeconds
+                ) { processed, total in
+                    progress((Double(index) + Double(processed) / Double(max(total, 1))) / Double(sections.count))
+                }
+                hasSpeech = true
+                let found = result.segments.map {
+                    DiarizedSegment(
+                        speakerID: $0.speakerId,
+                        start: TimeInterval($0.startTimeSeconds),
+                        end: TimeInterval($0.endTimeSeconds),
+                        embedding: $0.embedding
+                    )
+                }
+                segments += voices.add(found, offset: Double(range.lowerBound) / Double(sampleRate))
+            } catch OfflineDiarizationError.noSpeechDetected {
+                // A silent section, e.g. a long break, is no reason to give up on the others.
+                continue
+            }
+        }
+        guard hasSpeech else { throw OfflineDiarizationError.noSpeechDetected }
+        return segments
     }
 
     /// One segment of FluidAudio's result, without its types.

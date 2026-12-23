@@ -7,6 +7,7 @@
 //  no model is needed (the real models are covered by NeuralModelIntegrationTests).
 //
 
+import FluidAudio
 import Foundation
 @testable import NotifyAI
 @testable import NotifyAIAudio
@@ -59,6 +60,76 @@ struct NeuralDiarizerConfigurationTests {
     @Test("Segments of 0.5 s get a voice embedding; measured on AMI, see NeuralSpeakerDiarizer.configuration")
     func shortestSegment() {
         #expect(NeuralSpeakerDiarizer.configuration.embedding.minSegmentDurationSeconds == 0.5)
+    }
+}
+
+@Suite("Diarization in sections")
+struct DiarizationSectionsTests {
+    private func spoken(_ speaker: String, _ start: TimeInterval, _ end: TimeInterval, _ print: [Float]) -> NeuralSpeakerDiarizer.DiarizedSegment {
+        .init(speakerID: speaker, start: start, end: end, embedding: print)
+    }
+
+    @Test("Up to the maximum a recording stays in one piece; longer ones are split evenly without gaps")
+    func ranges() {
+        #expect(DiarizationSections.ranges(sampleCount: 0, maximumSamples: 100).isEmpty)
+        #expect(DiarizationSections.ranges(sampleCount: 100, maximumSamples: 100) == [0..<100])
+        #expect(DiarizationSections.ranges(sampleCount: 101, maximumSamples: 100) == [0..<50, 50..<101])
+
+        let ranges = DiarizationSections.ranges(sampleCount: 1_003, maximumSamples: 100)
+        #expect(ranges.first?.lowerBound == 0)
+        #expect(ranges.last?.upperBound == 1_003)
+        #expect(zip(ranges, ranges.dropFirst()).allSatisfy { $0.upperBound == $1.lowerBound })
+        #expect(ranges.allSatisfy { $0.count <= 100 })
+    }
+
+    @Test("A section reads only its own samples")
+    func sectionSource() throws {
+        let source = SectionAudioSource(base: ArrayAudioSampleSource(samples: (0..<10).map(Float.init)), range: 4..<7)
+        var samples = [Float](repeating: -1, count: 5)
+        try samples.withUnsafeMutableBufferPointer { buffer in
+            try source.copySamples(into: #require(buffer.baseAddress), offset: 1, count: 4)
+        }
+        #expect(source.sampleCount == 3)
+        #expect(samples == [5, 6, -1, -1, -1])
+    }
+
+    @Test("The same voice keeps its ID in the next section, whatever the section calls it")
+    func joinsVoices() {
+        var voices = SectionVoices()
+        let first = voices.add([spoken("S1", 0, 5, voicePrint(0)), spoken("S2", 5, 9, voicePrint(1))], offset: 0)
+        // The second section numbers the voices the other way round and hears a new one.
+        let second = voices.add([
+            spoken("S1", 0, 4, voicePrint(1, blend: 2)),
+            spoken("S2", 4, 8, voicePrint(0, blend: 3)),
+            spoken("S3", 8, 12, voicePrint(5)),
+        ], offset: 100)
+
+        #expect(second[0].speakerID == first[1].speakerID)
+        #expect(second[1].speakerID == first[0].speakerID)
+        #expect(Set((first + second).map(\.speakerID)).count == 3)
+        #expect(second.map(\.start) == [100, 104, 108])
+        #expect(second.map(\.end) == [104, 108, 112])
+    }
+
+    @Test("Two voices told apart within a section stay apart, even if both resemble an earlier one")
+    func keepsVoicesApart() {
+        var voices = SectionVoices()
+        let first = voices.add([spoken("S1", 0, 5, voicePrint(0))], offset: 0)
+        let second = voices.add([
+            spoken("S1", 0, 5, voicePrint(0, blend: 1, amount: 0.6)),
+            spoken("S2", 5, 10, voicePrint(0, blend: 2, amount: 0.1)),
+        ], offset: 10)
+        #expect(second[1].speakerID == first[0].speakerID)
+        #expect(second[0].speakerID != first[0].speakerID)
+    }
+
+    @Test("Someone who speaks across the cut has one turn")
+    func turnAcrossTheCut() {
+        var voices = SectionVoices()
+        let segments = voices.add([spoken("S1", 2, 10, voicePrint(0))], offset: 0)
+            + voices.add([spoken("S1", 0, 6, voicePrint(0))], offset: 10)
+        let diarization = NeuralSpeakerDiarizer.diarization(from: segments)
+        #expect(diarization.turns == [SpeakerTurn(start: 2, end: 16, speaker: 0)])
     }
 }
 
