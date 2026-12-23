@@ -69,7 +69,7 @@ struct LocalLanguageModelCatalogTests {
         #expect(provider.engine == .appleIntelligence)
         provider.select(.local("qwen3-4b"))
         #expect(provider.engine.displayName == "Qwen3 4B")
-        #expect(provider.engine.inputTokenBudget > LanguageModelEngine.appleIntelligence.inputTokenBudget)
+        #expect(provider.engine.inputTokenBudget > LanguageModelEngine.minimumInputTokenBudget)
     }
 
     @Test("A model counts as installed only for the revision of the catalog")

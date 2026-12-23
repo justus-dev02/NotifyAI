@@ -59,12 +59,21 @@ struct CrossNoteAnswering {
     static let maximumNotes = 6
     /// Passages to search for, so every note read has its own (at most three per note).
     static let passageLimit = maximumNotes * 3
-    /// One note's context, about 1 500 tokens: a request also holds instructions and findings.
-    var noteContextCharacters = 4_500
-    /// All sources of the combining request, about as many tokens as a single answer gets.
-    var sourceCharacters = NoteQuestionAnswering.sourceTokenBudget * 3
+    /// One note's context, three quarters of `sourceCharacters` (1 500 tokens with the smallest
+    /// context): a request also holds instructions and findings.
+    var noteContextCharacters: Int
+    /// All sources of the combining request, about as many tokens as a single answer gets
+    /// (`NoteAssistant.sourceTokenBudget`, three characters per token).
+    var sourceCharacters: Int
     /// The summary leaves at least half of a note's context to its passages.
     private var summaryCharacters: Int { noteContextCharacters / 2 }
+
+    init(assistant: any NoteAssistant, language: TranscriptionLanguage) {
+        self.assistant = assistant
+        self.language = language
+        sourceCharacters = assistant.sourceTokenBudget * 3
+        noteContextCharacters = sourceCharacters * 3 / 4
+    }
 
     /// The notes worth reading: everything but summaries across notes, whose notes are found
     /// themselves and would otherwise count twice.

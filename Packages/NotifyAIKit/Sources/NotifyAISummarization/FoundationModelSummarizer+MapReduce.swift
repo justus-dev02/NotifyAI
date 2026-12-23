@@ -65,8 +65,9 @@ extension FoundationModelSummarizer {
     /// stays as it is and is tried again in the next round. If the notes still do not fit
     /// after several rounds, they are cut, and the result says so.
     func reduce(_ notes: [String], request: SummaryRequest, fitting target: TextChunker) async throws -> ReducedNotes {
-        // Merge requests carry no marked passages, so a group may use the whole budget.
-        let groupChunker = TextChunker(budget: inputTokenBudget, measure: target.measure)
+        // As large as an excerpt: a merge yields a fixed number of notes at most, so larger
+        // groups would lose details.
+        let groupChunker = TextChunker(budget: excerptTokenBudget, measure: target.measure)
         var texts = notes
         for _ in 0..<4 {
             let joined = texts.joined(separator: "\n\n")

@@ -133,6 +133,22 @@ Wochentag und einen Empfänger und übernimmt alle übrigen Wörter. Die Prüfun
 Sie findet erfundene Zahlen, Namen und fremde Behauptungen, aber keinen umgedrehten Sinn. Die Prüfmenge ist klein und
 vom selben Autor wie die Prüfung; sie zeigt, dass die Prüfung funktioniert, nicht wie oft das Modell erfindet.
 
+### Kontextgröße der Zusammenfassung (Dezember 2026)
+
+Apples Modell hat je nach Gerät und System 4096 oder 8192 Token Kontext. Das Textbudget folgt ihm (1800 oder 5376 Token,
+`LanguageModelEngine.inputTokenBudget`). Gemessen auf einem Mac mit 8192 Token, Texte aus dem synthetischen Korpus:
+
+| | 1800 | 5376 |
+|---|---|---|
+| 12 Kapitel zusammenführen, 6 Läufe: Kapitel, die vorkommen | 29 von 72 | **61 von 72** |
+| Richtige Zahlen darin / Anfragen je Lauf | 55 / 3 | **98 / 1** |
+| Kapitel aus 3000 Token Text, 3 Texte: richtige Zahlen | 22 | **25** |
+| Zusammenfassung direkt aus 3000 Token Text, 3 Texte: richtige Zahlen | **33** | 16 |
+
+Kapitel und Notizen nutzen deshalb das ganze Budget. Langer Rohtext einer einzelnen Notiz wird weiter zuerst in
+Abschnitten von 1800 Token verdichtet (`excerptTokenBudget`). Die Stichprobe ist klein und die Texte sind
+zusammengesetzt; die Kapitelnotizen der ersten Zeile stammen aus Sätzen des Korpus, nicht vom Modell.
+
 ## Messdaten
 
 - Die Sprechererkennung verwendet echte, synthetisierte Sprache mit bekannter Zeitleiste, gesprochen von

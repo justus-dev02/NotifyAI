@@ -53,6 +53,8 @@ package struct NoteFindings: Sendable, Equatable {
 
 /// Understands questions and writes answers grounded in the user's notes.
 package protocol NoteAssistant: Sendable {
+    /// Tokens for the sources of one answer; depends on the context of the model that answers.
+    var sourceTokenBudget: Int { get }
     func plan(question: String, history: [ChatTurn], now: Date) async throws -> AssistantPlan
     func answer(
         question: String,
@@ -73,6 +75,11 @@ package protocol NoteAssistant: Sendable {
     ) async throws -> AssistantAnswer
 }
 
+extension NoteAssistant {
+    /// What a context of 4096 tokens leaves next to instructions, question, history and answer.
+    package var sourceTokenBudget: Int { NoteQuestionAnswering.minimumSourceTokenBudget }
+}
+
 /// Uses the language model the user chose: Apple's on-device foundation model or a
 /// downloaded model (`LanguageModelProvider`).
 ///
@@ -87,6 +94,10 @@ package struct FoundationModelNoteAssistant: NoteAssistant {
 
     package init(provider: LanguageModelProvider? = nil) {
         self.provider = provider
+    }
+
+    package var sourceTokenBudget: Int {
+        max(NoteQuestionAnswering.minimumSourceTokenBudget, (provider?.engine ?? .appleIntelligence).inputTokenBudget)
     }
 
     /// One request in a fresh session of the chosen model.

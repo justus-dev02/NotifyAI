@@ -146,7 +146,8 @@ enum Scripted {
 @Suite("Summaries with limitations")
 struct SummaryLimitationTests {
     private let measure = TextChunker.estimatedTokens
-    private let budget = LanguageModelEngine.appleIntelligence.inputTokenBudget
+    /// What test responders report: the smallest context.
+    private let budget = LanguageModelEngine.minimumInputTokenBudget
 
     @Test("An excerpt the model refuses is condensed without it; the rest keeps the model's notes")
     func failingExcerptStaysLocal() async throws {

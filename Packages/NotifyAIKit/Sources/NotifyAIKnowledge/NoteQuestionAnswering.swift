@@ -24,9 +24,10 @@ struct NoteQuestionAnswering {
     let translator: any TextTranslating
     private let logger = Logger.summarization
 
-    /// Tokens for the sources of one answer. The on-device model has a context of 4096
-    /// tokens; instructions, question, history and the answer need the rest.
-    static let sourceTokenBudget = 2_000
+    /// Tokens for the sources of one answer with the smallest context a model has (4096
+    /// tokens); instructions, question, history and the answer need the rest. Models with a
+    /// larger context get more (`NoteAssistant.sourceTokenBudget`).
+    nonisolated static let minimumSourceTokenBudget = 2_000
     static let maximumSourceCharacters = 900
     static let maximumSources = 8
     /// At most this many notes are offered for a summary across several notes.
@@ -339,12 +340,13 @@ struct NoteQuestionAnswering {
     private func selectSources(from hits: [PassageHit]) -> [ChatSource] {
         var sources: [ChatSource] = []
         var tokens = 0
+        let budget = assistant.sourceTokenBudget
         for hit in hits {
             let excerpt = hit.passage.text.count > Self.maximumSourceCharacters
                 ? String(hit.passage.text.prefix(Self.maximumSourceCharacters)) + " …"
                 : hit.passage.text
             let cost = excerpt.count / 3 + 30
-            if !sources.isEmpty, tokens + cost > Self.sourceTokenBudget { break }
+            if !sources.isEmpty, tokens + cost > budget { break }
             tokens += cost
             sources.append(ChatSource(
                 number: sources.count + 1,

@@ -13,8 +13,9 @@ import OSLog
 /// Summarizes with a language model: Apple's on-device foundation model (Apple
 /// Intelligence) or a model the user downloaded (`LanguageModelProvider`).
 ///
-/// The model has a small context window, so long texts are processed map-reduce style:
-/// every chunk is condensed into structured notes, the notes are merged until they fit
+/// The model has a small context window (its size depends on the device and is read at run
+/// time), so texts that do not fit into one request are processed map-reduce style: every
+/// chunk is condensed into structured notes, the notes are merged until they fit
 /// into one request, and a final request turns them into the summary. Structured output
 /// (`@Generable`) replaces fragile parsing of free text.
 ///
@@ -37,7 +38,11 @@ struct FoundationModelSummarizer: Summarizer {
 
     /// Tokens available for the input of one request (`LanguageModelEngine.inputTokenBudget`).
     /// Marked passages are part of this budget.
-    var inputTokenBudget: Int { engine.inputTokenBudget }
+    var inputTokenBudget: Int { responder.inputTokenBudget }
+    /// Tokens of raw text one request condenses, except for a chapter, and of one group of notes
+    /// that is merged
+    /// (`LanguageModelEngine.excerptTokenBudget`).
+    var excerptTokenBudget: Int { responder.excerptTokenBudget }
     /// The model the requests go to.
     var engine: LanguageModelEngine { responder.engine }
     /// At most this much of the input budget goes to the passages the user marked.
@@ -66,7 +71,8 @@ struct FoundationModelSummarizer: Summarizer {
         // The quotes of the excerpts' statements when the final request sees only notes;
         // `nil` when it sees the text and quotes it itself.
         var notedEvidence: EvidencePool?
-        if await measure(text) <= finalChunker.budget {
+        // Longer raw text is condensed first even where the context would hold it.
+        if await measure(text) <= min(finalChunker.budget, excerptTokenBudget) {
             progress(0.1)
             sectionSource = "Text:\n\n\(text)"
             generated = try await respond(
@@ -76,7 +82,7 @@ struct FoundationModelSummarizer: Summarizer {
             )
         } else {
             // Map: condense every chunk.
-            let chunks = await TextChunker(budget: inputTokenBudget, measure: measure).chunks(of: text)
+            let chunks = await TextChunker(budget: excerptTokenBudget, measure: measure).chunks(of: text)
             let extracted = try await extractNotes(from: chunks, request: request) { fraction in
                 progress(0.8 * fraction)
             }
@@ -127,7 +133,7 @@ struct FoundationModelSummarizer: Summarizer {
         if await measure(text) <= finalChunker.budget {
             source = "Transcript of chapter \(chapter.number) of \(chapter.count):\n\n\(text)"
         } else {
-            let chunks = await TextChunker(budget: inputTokenBudget, measure: measure).chunks(of: text)
+            let chunks = await TextChunker(budget: excerptTokenBudget, measure: measure).chunks(of: text)
             let extracted = try await extractNotes(from: chunks, request: chapter.context) { _ in }
             failedExcerpts = extracted.failed
             notedEvidence = extracted.evidence

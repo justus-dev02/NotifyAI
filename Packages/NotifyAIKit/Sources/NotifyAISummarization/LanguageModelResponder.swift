@@ -12,6 +12,10 @@ import NotifyAISupport
 protocol LanguageModelResponder: Sendable {
     /// The model the requests go to: its input budget, how summaries are labelled.
     var engine: LanguageModelEngine { get }
+    /// Tokens of text one request may carry (`LanguageModelEngine.inputTokenBudget`).
+    var inputTokenBudget: Int { get }
+    /// Tokens of raw text one request condenses, except for a chapter (`LanguageModelEngine.excerptTokenBudget`).
+    var excerptTokenBudget: Int { get }
     /// Exact token counts where the model offers them; `nil` means estimate.
     var tokenCounter: (@Sendable (String) async -> Int?)? { get }
 
@@ -30,6 +34,9 @@ protocol LanguageModelResponder: Sendable {
 extension LanguageModelResponder {
     /// Test doubles stand in for Apple's model and estimate tokens.
     var engine: LanguageModelEngine { .appleIntelligence }
+    /// The smallest budget, so tests do not depend on the model of the Mac they run on.
+    var inputTokenBudget: Int { LanguageModelEngine.minimumInputTokenBudget }
+    var excerptTokenBudget: Int { min(inputTokenBudget, LanguageModelEngine.minimumInputTokenBudget) }
     var tokenCounter: (@Sendable (String) async -> Int?)? { nil }
 
     /// Responders that only answer typed requests (test doubles) have no sections.
@@ -53,6 +60,8 @@ struct SystemLanguageModelResponder: LanguageModelResponder {
     }
 
     var engine: LanguageModelEngine { provider?.engine ?? .appleIntelligence }
+    var inputTokenBudget: Int { engine.inputTokenBudget }
+    var excerptTokenBudget: Int { engine.excerptTokenBudget }
 
     var tokenCounter: (@Sendable (String) async -> Int?)? {
         if let provider { return provider.tokenCounter }
@@ -63,9 +72,10 @@ struct SystemLanguageModelResponder: LanguageModelResponder {
     }
 
     func respond<Content: Generable & Sendable>(generating type: Content.Type, instructions: String, prompt: String) async throws -> Content {
-        try await withSession(instructions: instructions) { session in
+        let maximumResponseTokens = engine.maximumResponseTokens
+        return try await withSession(instructions: instructions) { session in
             // Low temperature: summaries should reproduce the content, not vary it.
-            let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 1_000)
+            let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: maximumResponseTokens)
             return try await session.respond(to: prompt, generating: type, options: options).content
         }
     }

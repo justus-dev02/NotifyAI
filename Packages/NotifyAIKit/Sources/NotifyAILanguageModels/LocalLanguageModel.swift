@@ -46,8 +46,8 @@ public struct LocalLanguageModel: Identifiable, Hashable, Sendable {
     /// patterns `MLXLLM` downloads with.
     static let downloadPatterns = ["*.safetensors", "*.json", "*.jinja"]
 
-    /// Tokens of text one request may carry. Larger than Apple Intelligence's 1800, so long
-    /// recordings need fewer condensing rounds; smaller on iOS, where the context's memory
+    /// Tokens of text one request may carry. Larger than the 1800 of Apple's 4096-token
+    /// context, so long recordings need fewer condensing rounds; smaller on iOS, where the context's memory
     /// (about 150 KB per token for a 4B model) competes with the weights.
     public var inputTokenBudget: Int {
         #if os(iOS)

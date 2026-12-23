@@ -42,13 +42,50 @@ public enum LanguageModelEngine: Hashable, Sendable {
         }
     }
 
-    /// Tokens of text one request may carry. Apple's model has a 4096-token context on iOS
-    /// 26; instructions, the output schema and the response need the rest of it.
+    /// Tokens of text one request may carry. Apple's model is asked for its context size every
+    /// time: it depends on the device and the system version (4096 or 8192 tokens), and
+    /// reading it costs microseconds.
     package var inputTokenBudget: Int {
         switch self {
-        case .appleIntelligence: 1_800
+        case .appleIntelligence: Self.inputTokenBudget(contextSize: SystemLanguageModel.default.contextSize)
         case .local(let model): model.inputTokenBudget
         }
+    }
+
+    /// Tokens of raw text one request condenses, except for a chapter. It does not grow with
+    /// Apple's context: an excerpt yields a fixed number of notes at most, and a summary
+    /// written from a long raw text names fewer parts and numbers than one written from
+    /// notes about it (measured, docs/Quality.md).
+    package var excerptTokenBudget: Int {
+        switch self {
+        case .appleIntelligence: min(inputTokenBudget, Self.minimumInputTokenBudget)
+        case .local(let model): model.inputTokenBudget
+        }
+    }
+
+    /// Tokens a summary may have. A summary cut off at the limit is invalid and lost, so a
+    /// larger context, whose requests carry more content, also leaves more room to answer.
+    package var maximumResponseTokens: Int {
+        switch self {
+        case .appleIntelligence: Self.maximumResponseTokens(contextSize: SystemLanguageModel.default.contextSize)
+        case .local: 1_000
+        }
+    }
+
+    package static func maximumResponseTokens(contextSize: Int) -> Int {
+        contextSize >= 8_192 ? 1_500 : 1_000
+    }
+
+    /// The budget of the smallest context Apple's model has had (4096 tokens).
+    package static let minimumInputTokenBudget = 1_800
+    /// Tokens for instructions, the output schema and the response.
+    private static let reservedTokens = 2_048
+
+    /// The text budget of a context of `contextSize` tokens: what the fixed parts leave, minus
+    /// an eighth, because sizes of sentences are added up and estimated where the tokenizer
+    /// is not available. 4096 tokens give 1800, 8192 give 5376.
+    package static func inputTokenBudget(contextSize: Int) -> Int {
+        max(minimumInputTokenBudget, (contextSize - reservedTokens) * 7 / 8)
     }
 }
 
