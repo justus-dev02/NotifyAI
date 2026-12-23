@@ -222,6 +222,37 @@ struct SearchQualityTests {
     }
 }
 
+@Suite("Quality: the search as the app ships it")
+struct ShippedSearchQualityTests {
+    @Test("The app's own model finds notes asked about in other words and languages")
+    func search() throws {
+        let corpus = SearchCorpus.shared
+        let embedder = CachingEmbedder(try #require(CoreMLSentenceEmbedder.bundled()))
+        let (index, ids) = corpus.index(embedder: embedder)
+        let retriever = HybridRetriever(index: index, embedder: embedder)
+        let lexical = SearchCorpus.evaluate(corpus.queries(.lexical), retriever: retriever, ids: ids)
+        let paraphrases = SearchCorpus.evaluate(corpus.queries(.paraphrase), retriever: retriever, ids: ids)
+        let crosslingual = SearchCorpus.evaluate(corpus.queries(.crosslingual), retriever: retriever, ids: ids)
+        let falseHits = SearchCorpus.falseHitRate(corpus.queries(.negative), retriever: retriever)
+        #expect(lexical.recallAt1 >= QualityLevels.shippedLexicalRecallAt1, "own words: Recall@1 \(lexical.recallAt1)")
+        #expect(paraphrases.recallAt1 >= QualityLevels.shippedParaphraseRecallAt1, "other words: Recall@1 \(paraphrases.recallAt1)")
+        #expect(paraphrases.recallAt3 >= QualityLevels.shippedParaphraseRecallAt3, "other words: Recall@3 \(paraphrases.recallAt3)")
+        #expect(paraphrases.mrr >= QualityLevels.shippedParaphraseMRR, "other words: MRR \(paraphrases.mrr)")
+        #expect(crosslingual.recallAt1 >= QualityLevels.shippedCrosslingualRecallAt1, "other language: Recall@1 \(crosslingual.recallAt1)")
+        #expect(falseHits <= QualityLevels.shippedFalseHits, "false hits \(falseHits)")
+    }
+
+    @Test("Notes that belong together are listed as related")
+    func relatedNotes() throws {
+        let corpus = SearchCorpus.shared
+        let (index, ids) = corpus.index(embedder: try #require(CoreMLSentenceEmbedder.bundled()))
+        let result = RelatedNotesQualityTests.evaluate(index, ids: ids, corpus: corpus, finder: RelatedNotesFinder(index: index))
+        #expect(result.recallAt3 >= QualityLevels.shippedRelatedRecallAt3, "found \(result.recallAt3)")
+        #expect(result.precision >= QualityLevels.relatedPrecision, "precision \(result.precision), \(result.listed) listed")
+    }
+}
+
+/// With Apple's vectors, which only scripts the app's own model does not cover use today.
 @Suite("Quality: related notes")
 struct RelatedNotesQualityTests {
     /// For every labeled pair, whether each note lists the other among its first three

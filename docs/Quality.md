@@ -6,9 +6,14 @@ misst, *wie gut* es funktioniert, auf gelabelten Daten. Jede Messung hat eine Un
 
 | Bereich | Daten | Kennzahl | Gemessen | Untergrenze |
 |---|---|---|---|---|
+| **Suche, wie die App sie ausliefert** (eigenes Modell), Fragen mit den Wörtern der Notiz | 25 Fragen | Recall@1 | 1,00 | 0,95 |
+| | 48 umformulierte Fragen | Recall@1 / Recall@3 / MRR | 0,67 / 0,77 / 0,72 | 0,62 / 0,72 / 0,67 |
+| | 5 Fragen in anderer Sprache | Recall@1 | 0,80 | 0,60 |
+| | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,00 | ≤ 0,125 |
+| **Verwandte Notizen, wie die App sie ausliefert** | 9 zusammengehörige Paare | gefunden unter den ersten 3 / Präzision | 0,94 / 0,23 | 0,83 / 0,22 |
 | Suche ohne Bedeutungsvektoren, Fragen mit den Wörtern der Notiz | 25 Notizen, 25 Fragen | Recall@1 | 0,96 | 0,90 |
 | | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,25 | ≤ 0,25 |
-| Suche mit Bedeutungsvektoren, Fragen mit den Wörtern der Notiz | 25 Fragen | Recall@1 | 0,96 | 0,90 |
+| Suche mit Apples Bedeutungsvektoren (nur noch für andere Schriften), Fragen mit den Wörtern der Notiz | 25 Fragen | Recall@1 | 0,96 | 0,90 |
 | Suche mit Bedeutungsvektoren, umformulierte Fragen | 48 Fragen | Recall@1 / Recall@3 / MRR | 0,44 / 0,58 / 0,52 | 0,40 / 0,50 / 0,45 |
 | | | MRR gegenüber Volltext allein | 0,52 gegenüber 0,25 | + 0,15 |
 | | 8 Fragen ohne Antwort | Anteil mit (falschem) Treffer | 0,125 | ≤ 0,25 |
@@ -113,7 +118,7 @@ Niedrigere Schwellen finden mehr Paare (0,3: 0,61), nennen aber zu fast jeder No
 bleibt ein mittelstarkes Signal („Umzug“ ↔ „Wohnungsbesichtigung“ erkennt das Modell kaum); in echten Notizen kommen
 Personen, Organisationen, Labels und die Stichworte der Zusammenfassung hinzu.
 
-**Stand seit 90ca088 (November 2026).** Das Modell für verwandte Notizen ist seither ein logistisches Modell, das die
+**Stand seit 90ca088 (November 2026), mit Apples Vektoren.** Das Modell für verwandte Notizen ist seither ein logistisches Modell, das die
 früheren Handgewichte nachbildet („bootstrap“ in `RelevanceModels.json`); ein Training darauf hat nie stattgefunden,
 weil der synthetische Trainingskorpus nicht im Repository liegt. Gemessen: 73 genannte Verbindungen (vorher etwa 41),
 davon 13 vorgegebene. Das sind 13 von 18 gesuchten Richtungen (0,72 statt 0,56), aber eine Präzision von 0,178 statt
@@ -132,6 +137,29 @@ geschrieben habe: 11 von 12 erfundenen gefunden, 0 von 12 treuen markiert. Die e
 Wochentag und einen Empfänger und übernimmt alle übrigen Wörter. Die Prüfung vergleicht Wörter, nicht Bedeutung:
 Sie findet erfundene Zahlen, Namen und fremde Behauptungen, aber keinen umgedrehten Sinn. Die Prüfmenge ist klein und
 vom selben Autor wie die Prüfung; sie zeigt, dass die Prüfung funktioniert, nicht wie oft das Modell erfindet.
+
+### Eigenes Suchmodell (Dezember 2026)
+
+Die App liefert ein eigenes Embedding-Modell mit (`SearchModel`, 65 MB): multilingual-e5-small, auf lateinische Schrift
+verkleinert, mit den Fragen des synthetischen Korpus nachtrainiert, 8 Bit. Ein Reranker war dafür nicht nötig.
+
+| | Wortgleich R@1 | Umformuliert R@1 / R@3 / MRR | Andere Sprache R@1 | Fehltreffer |
+|---|---|---|---|---|
+| Vorher: Apples `NLContextualEmbedding` | 0,96 | 0,44 / 0,58 / 0,52 | 0,40 | 0,125 |
+| e5-small ohne Nachtraining, 8 Bit | 1,00 | 0,48 / 0,50 / 0,49 | 0,20 | 0,00 |
+| **e5-small nachtrainiert, 8 Bit** | **1,00** | **0,67 / 0,77 / 0,72** | **0,80** | **0,00** |
+| e5-small nachtrainiert, 4 Bit (33 MB) | 1,00 | 0,69 / 0,77 / 0,73 | 1,00 | 0,125 |
+
+- **Auswahl:** auf den synthetischen Validierungsprojekten (F1 0,633 / 0,751 / 0,743 für die drei Fassungen). 4 Bit ist
+  dort fast gleich gut und halb so groß; die Alternative, falls die App kleiner werden muss.
+- **Gewichte der Suche:** gelernt mit `scripts/train-relevance.sh`, nur für dieses Modell. Die übrigen Familien behalten
+  ihre Bootstrap-Gewichte: Gelernte Gewichte senkten umformulierte Fragen mit Apples Vektoren auf R@1 0,19.
+- **Verwandte Notizen:** Hier gelten die Gewichte der Familie „contextual“ weiter. Gelernte Gewichte (Validierungs-F1
+  0,89 statt 0,64) stützen sich auf Labels und Namen und nannten am Prüfkorpus, dessen Notizen keine haben, keine
+  einzige Verbindung; auch Training mit weggelassenen Labels und Namen fand nur 2 von 18. Mit den bisherigen Gewichten
+  findet das neue Modell 17 von 18 bei 75 genannten (vorher 13 bei 73).
+- **Grenzen:** Der Prüfkorpus ist klein (eine umformulierte Frage sind 2 Prozentpunkte, eine sprachübergreifende 20).
+  Auf einem iPhone ist die Geschwindigkeit nicht gemessen; auf dem Mac dauert ein Fenster etwa 15 ms.
 
 ### Kontextgröße der Zusammenfassung (Dezember 2026)
 

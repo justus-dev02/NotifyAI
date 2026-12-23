@@ -21,7 +21,10 @@ import Synchronization
 /// One model covers every language in Latin script in one space: an English question and a
 /// German note are compared directly. Other scripts go to `fallback`. The model is loaded on
 /// first use and released two minutes after the last.
-package final class CoreMLSentenceEmbedder: SentenceEmbedding {
+///
+/// The app ships one model (`bundled`), so the search understands other words than the note's
+/// without a download.
+package final class CoreMLSentenceEmbedder: SentenceEmbedding, EmbeddingModelAssets {
     package struct Manifest: Codable, Sendable {
         let model: String
         let dimensions: Int
@@ -51,6 +54,20 @@ package final class CoreMLSentenceEmbedder: SentenceEmbedding {
     private let state = Mutex(State())
     private let logger = Logger.processing
 
+    /// iOS lets apps in the background use no GPU, and notes are indexed there too.
+    package static var defaultComputeUnits: MLComputeUnits {
+        #if os(iOS)
+        .cpuAndNeuralEngine
+        #else
+        .all
+        #endif
+    }
+
+    /// The folder of the model the app ships.
+    package static var bundledDirectory: URL? {
+        Bundle.module.url(forResource: "SearchModel", withExtension: nil)
+    }
+
     static let idleTimeout = Duration.seconds(120)
     static let spacePrefix = "coreml-"
 
@@ -64,7 +81,7 @@ package final class CoreMLSentenceEmbedder: SentenceEmbedding {
     package init(
         directory: URL,
         fallback: any SentenceEmbedding = ContextualSentenceEmbedder(),
-        computeUnits: MLComputeUnits = .all
+        computeUnits: MLComputeUnits = defaultComputeUnits
     ) throws {
         let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: directory.appending(path: "manifest.json")))
         let special = SentencePieceTokenizer.SpecialTokens(
@@ -83,6 +100,20 @@ package final class CoreMLSentenceEmbedder: SentenceEmbedding {
         self.computeUnits = computeUnits
     }
 
+    /// The model the app ships; `nil`, with a message in the log, if it cannot be read.
+    package static func bundled(fallback: any SentenceEmbedding = ContextualSentenceEmbedder()) -> CoreMLSentenceEmbedder? {
+        guard let directory = bundledDirectory else {
+            Logger.processing.fault("The app contains no search model")
+            return nil
+        }
+        do {
+            return try CoreMLSentenceEmbedder(directory: directory, fallback: fallback)
+        } catch {
+            Logger.processing.fault("The search model is unreadable: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
     /// The model family of a space this embedder produced, `nil` for other spaces.
     package static func family(of space: String) -> String? {
         space.hasPrefix(spacePrefix) ? space : nil
@@ -91,11 +122,15 @@ package final class CoreMLSentenceEmbedder: SentenceEmbedding {
     // MARK: - SentenceEmbedding
 
     package func vector(for text: String, languageCode: String) -> EmbeddingVector? {
-        embed(text, prefix: manifest.passagePrefix, languageCode: languageCode) ?? fallbackVector(text, languageCode: languageCode)
+        supports(languageCode)
+            ? embed(text, prefix: manifest.passagePrefix, languageCode: languageCode)
+            : fallback.vector(for: text, languageCode: languageCode)
     }
 
     package func queryVector(for text: String, languageCode: String) -> EmbeddingVector? {
-        embed(text, prefix: manifest.queryPrefix, languageCode: languageCode) ?? fallback.queryVector(for: text, languageCode: languageCode)
+        supports(languageCode)
+            ? embed(text, prefix: manifest.queryPrefix, languageCode: languageCode)
+            : fallback.queryVector(for: text, languageCode: languageCode)
     }
 
     package func space(for languageCode: String) -> String? {
@@ -106,9 +141,20 @@ package final class CoreMLSentenceEmbedder: SentenceEmbedding {
         Self.latinScriptLanguages.contains(languageCode) || Self.latinScriptLanguages.contains(String(languageCode.prefix(2)))
     }
 
-    private func fallbackVector(_ text: String, languageCode: String) -> EmbeddingVector? {
-        supports(languageCode) ? nil : fallback.vector(for: text, languageCode: languageCode)
+    // MARK: - EmbeddingModelAssets
+
+    /// This model is always there; for other scripts the fallback's may be a download.
+    package func modelStatus(for languageCode: String) -> EmbeddingModelStatus {
+        if supports(languageCode) { return .installed }
+        return (fallback as? any EmbeddingModelAssets)?.modelStatus(for: languageCode) ?? .unsupported
     }
+
+    package func installModel(for languageCode: String) async throws -> Bool {
+        if supports(languageCode) { return true }
+        return try await (fallback as? any EmbeddingModelAssets)?.installModel(for: languageCode) ?? false
+    }
+
+    // MARK: - Model
 
     /// The vector of `prefix + text`; `nil` for other scripts and if the model fails.
     private func embed(_ text: String, prefix: String, languageCode: String) -> EmbeddingVector? {

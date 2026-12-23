@@ -1,7 +1,7 @@
 # Hinweise zu Drittanbieter-Software
 
-NotifyAI selbst steht unter der [MIT-Lizenz](LICENSE). Die App enthält die folgenden Bibliotheken und lädt auf
-Wunsch die folgenden Modelle. Dieselben Angaben stehen in der App unter **Einstellungen → Allgemein → Lizenzen**,
+NotifyAI selbst steht unter der [MIT-Lizenz](LICENSE). Die App enthält die folgenden Bibliotheken und das Modell der
+Suche und lädt auf Wunsch weitere Modelle. Dieselben Angaben stehen in der App unter **Einstellungen → Allgemein → Lizenzen**,
 mit den vollständigen Lizenztexten aus `NotifyAI/Licenses/` (unverändert aus den Paketen kopiert).
 
 Stand: Versionen aus `Package.resolved` (FluidAudio 0.17.7, Jinja 1.3.0, swift-collections 1.7.1,
@@ -23,7 +23,15 @@ Lizenztexte prüfen.
 
 `swift-argument-parser` wird nur für Kommandozeilenwerkzeuge der Pakete gebraucht und ist nicht in der App enthalten.
 
-## Modelle (nicht in der App, Download auf Wunsch von Hugging Face)
+## In der App enthaltenes Modell
+
+| Modell | Lizenz | Copyright | Änderungen |
+|---|---|---|---|
+| [Multilingual-E5-small](https://huggingface.co/intfloat/multilingual-e5-small) | MIT | © Microsoft Corporation | Vokabular auf lateinische Schrift verkleinert, mit synthetischen Fragen nachtrainiert, in Core ML umgewandelt, 8 Bit ([ml/README.md](ml/README.md)) |
+
+Lizenztext aus [microsoft/unilm](https://github.com/microsoft/unilm/blob/master/LICENSE), dem Repository des Modells.
+
+## Weitere Modelle (nicht in der App, Download auf Wunsch von Hugging Face)
 
 | Modell | Lizenz | Namensnennung | Änderungen |
 |---|---|---|---|

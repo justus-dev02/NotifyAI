@@ -9,8 +9,8 @@ import SwiftUI
 ///
 /// The license texts are bundled from `NotifyAI/Licenses` (`License-<name>.txt`), copied
 /// verbatim from the packages' checkouts; `THIRD_PARTY_NOTICES.md` lists the same entries.
-/// Models are not part of the app: it downloads them from Hugging Face only when asked to in
-/// the settings, so they are named with their attribution (CC BY 4.0 requires it).
+/// Only the search's model is part of the app. The others are downloaded from Hugging Face when
+/// asked to in the settings and named with their attribution (CC BY 4.0 requires it).
 struct Acknowledgement: Identifiable {
     enum Kind {
         case library
@@ -122,6 +122,15 @@ struct Acknowledgement: Identifiable {
         #endif
         entries += [
             Self(
+                name: "Multilingual-E5-small",
+                kind: .model,
+                license: "MIT",
+                copyright: "Copyright (c) Microsoft Corporation",
+                source: "https://huggingface.co/intfloat/multilingual-e5-small",
+                licenseFile: "multilingual-e5-small",
+                note: String(localized: "Suche nach Bedeutung, in der App enthalten. Geändert: auf lateinische Schrift verkleinert, mit künstlichen Fragen nachtrainiert, in Core ML umgewandelt und auf 8 Bit quantisiert.")
+            ),
+            Self(
                 name: "Whisper",
                 kind: .model,
                 license: "MIT",
@@ -176,7 +185,7 @@ struct LicensesView: View {
             } header: {
                 Text("Modelle")
             } footer: {
-                Text("Die Modelle sind nicht in der App enthalten. NotifyAI lädt sie erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face.")
+                Text("Nur das Modell der Suche ist in der App enthalten. Die anderen lädt NotifyAI erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face.")
             }
         }
         .formStyle(.grouped)

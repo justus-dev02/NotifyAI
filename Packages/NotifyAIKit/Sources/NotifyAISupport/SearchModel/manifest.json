@@ -1,0 +1,37 @@
+{
+  "model": "e5-small-latin-notifyai",
+  "dimensions": 384,
+  "lengths": [
+    16,
+    32,
+    64,
+    128,
+    256
+  ],
+  "queryPrefix": "query: ",
+  "passagePrefix": "passage: ",
+  "unknownID": 3,
+  "beginID": 0,
+  "endID": 2,
+  "paddingID": 1,
+  "variants": {
+    "float16": {
+      "megabytes": 131.3,
+      "lowestCosine": 0.99991,
+      "meanCosine": 0.99999,
+      "medianMilliseconds": 16.03
+    },
+    "int8": {
+      "megabytes": 66.1,
+      "lowestCosine": 0.99888,
+      "meanCosine": 0.99926,
+      "medianMilliseconds": 15.14
+    },
+    "palettized4": {
+      "megabytes": 33.4,
+      "lowestCosine": 0.85458,
+      "meanCosine": 0.89225,
+      "medianMilliseconds": 21.96
+    }
+  }
+}

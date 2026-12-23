@@ -8,8 +8,8 @@ auswertung ruft FluidAudio auf.
 
 | Teil | Stand |
 |---|---|
-| Suchmodell (e5-small, feinjustiert, Core ML) | `train_embedder.py` → `convert_coreml.py` → `install_model.sh`. Daten: synthetischer Korpus. |
-| Relevanzmodelle (`RelevanceModels.json`) | Ausgeliefert ist der **Bootstrap** (die früheren Handregeln als logistisches Modell). Gelernt wird mit `scripts/train-relevance.sh`; installiert wird nur nach Vergleich mit den Qualitätsgrenzen. |
+| Suchmodell (e5-small, feinjustiert, Core ML) | `train_embedder.py` → `convert_coreml.py` → `install_model.sh … --bundle`. Daten: synthetischer Korpus. **Ausgeliefert** (int8, Lauf 20261222T143536). |
+| Relevanzmodelle (`RelevanceModels.json`) | Gelernt ist die Suche mit dem eigenen Modell; alles andere ist der **Bootstrap** (die früheren Handregeln als logistisches Modell, siehe docs/Quality.md). Gelernt wird mit `scripts/train-relevance.sh`; installiert wird nur nach Vergleich mit den Qualitätsgrenzen. |
 | Sprecher (FluidAudio: pyannote, WeSpeaker) | Fertiges Modell. Nur die Konfiguration ist gemessen (`evaluate_diarization.py`). |
 | Spracherkennung (Whisper, Parakeet, Apple Speech) | Fertige Modelle, nicht trainiert. |
 | Verlauf-Titel (LoRA-Adapter für Qwen3 4B) | `build_title_dataset.py` → `train_title_adapter.py` → `evaluate_title_adapter.py --install`. Daten: synthetischer Korpus, Lehrermodell Qwen3 8B. |

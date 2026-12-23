@@ -3,29 +3,23 @@
 //  NotifyAITests
 //
 //  The search's own embedding model in Core ML (ml/README.md): its tokenizer against Hugging
-//  Face's, its vectors, its speed. The model is not part of the repository; the tests run
-//  where ml/install_model.sh compiled one (ml/artifacts/search-models) or
-//  NOTIFYAI_SEARCH_MODELS names folders, and are skipped elsewhere.
+//  Face's, its vectors, and that the app ships it with weights learned for it.
+//  NOTIFYAI_SEARCH_MODELS names folders to test other models (ml/install_model.sh).
 //
 
 import Foundation
+@testable import NotifyAIKnowledge
 @testable import NotifyAISupport
 import Testing
 
 enum SearchModelFixtures {
-    /// Folders with a compiled model. The test host is sandboxed but may read any path.
+    /// Folders with a compiled model: the one the app ships unless others are named.
     static var directories: [URL] {
         if let paths = ProcessInfo.processInfo.environment["NOTIFYAI_SEARCH_MODELS"] {
             return paths.split(separator: ":").map { URL(filePath: String($0), directoryHint: .isDirectory) }
         }
-        let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "ml/artifacts/search-models", directoryHint: .isDirectory)
-        let contents = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return contents.filter { FileManager.default.fileExists(atPath: $0.appending(path: "model.mlmodelc").path(percentEncoded: false)) }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return CoreMLSentenceEmbedder.bundledDirectory.map { [$0] } ?? []
     }
-
-    static var isAvailable: Bool { !directories.isEmpty }
 }
 
 private struct TokenizerParity: Decodable {
@@ -40,8 +34,21 @@ private struct TokenizerParity: Decodable {
 
 private final class SearchModelBundleMarker {}
 
-@Suite("Search model (Core ML)", .enabled(if: SearchModelFixtures.isAvailable))
+@Suite("Search model (Core ML)")
 struct SearchModelTests {
+    @Test("The app ships a model, installed for Latin script, with weights learned for it")
+    func bundledModel() throws {
+        let embedder = try #require(CoreMLSentenceEmbedder.bundled(fallback: NoEmbedding()))
+        #expect(embedder.modelStatus(for: "de") == .installed)
+        #expect(embedder.modelStatus(for: "ja") == .unsupported)
+        #expect(embedder.vector(for: "Guten Morgen", languageCode: "de") != nil)
+        #expect(embedder.vector(for: "おはようございます", languageCode: "ja") == nil)
+
+        let space = try #require(embedder.space(for: "de"))
+        #expect(RelevanceModels.shipped.searchDecision(for: space) != nil, "\(space)")
+        #expect(RelevanceModels.shipped.relatedFamily(for: space) == space)
+    }
+
     @Test("The tokenizer produces Hugging Face's ids")
     func tokenizerParity() throws {
         let url = try #require(Bundle(for: SearchModelBundleMarker.self).url(forResource: "TokenizerParity", withExtension: "json"))

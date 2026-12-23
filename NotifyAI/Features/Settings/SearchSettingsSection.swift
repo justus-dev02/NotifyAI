@@ -7,7 +7,8 @@ import NotifyAIServices
 import SwiftUI
 
 /// The model behind "Notizen fragen" and related notes: whether it is installed, with a
-/// download button. Like Apple Speech's language packs, it is never loaded without the user.
+/// download button where it is not. The app ships the model for languages in Latin script;
+/// other scripts use a system download, never loaded without the user.
 struct SearchSettingsSection: View {
     @Environment(AppSettings.self) private var settings
     @Environment(KnowledgeIndexService.self) private var knowledge
@@ -44,7 +45,11 @@ struct SearchSettingsSection: View {
         } header: {
             Text("Suche")
         } footer: {
-            Text("Findet Notizen auch, wenn die Frage andere Worte benutzt. Wird einmalig von Apple geladen und läuft danach offline auf diesem Gerät.")
+            if model.status == .downloadable {
+                Text("Findet Notizen auch, wenn die Frage andere Worte benutzt. Wird einmalig von Apple geladen und läuft danach offline auf diesem Gerät.")
+            } else if model.status == .installed {
+                Text("Findet Notizen auch, wenn die Frage andere Worte benutzt. Läuft offline auf diesem Gerät.")
+            }
         }
         .task(id: languageCode) {
             model.refresh(for: languageCode, using: knowledge)

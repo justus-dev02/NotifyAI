@@ -133,21 +133,24 @@ nach der letzten Nutzung oder bei Speicherdruck frei; das reicht, damit die Vera
 weiterverwendet. Vor jeder Zusammenfassung gibt die Pipeline Erkenner und Sprechermodelle sofort frei
 (`ModelMemory`), und eine Aufnahme auf
 iPhone/iPad gibt ein geladenes Sprachmodell frei: Beide zusammen passen dort nicht mit Reserve in den Speicher der App.
-Das Sprachmodell der Suche (`NLContextualEmbedding`) ist ein System-Download von Apple wie die Sprachpakete von
-Apple Speech: Es wird nur über Einstellungen → Zusammenfassung → „Suche“ geladen. Bis dahin sucht die App nach Wörtern.
+Das Modell der Suche liegt in der App (`NotifyAISupport/SearchModel`) und braucht keinen Download. Für andere als
+lateinische Schriften nutzt sie `NLContextualEmbedding`, einen System-Download von Apple, der nur über Einstellungen →
+Zusammenfassung → „Suche“ geladen wird. Bis dahin sucht die App in diesen Sprachen nach Wörtern.
 
 ## Suche
 
-`HybridRetriever` gibt jedem Abschnitt einen Wert aus zwei Signalen: `0,7 · Ähnlichkeit + 0,3 · Abdeckung`.
+`HybridRetriever` gibt jedem Abschnitt eine Wahrscheinlichkeit aus zwei Signalen. Die Gewichte und die Schwelle stehen
+je Modell in `RelevanceModels.json`.
 
-- **Ähnlichkeit:** `ContextualSentenceEmbedder` (Apples `NLContextualEmbedding`, Mittel aller Token, minus einer
-  festen Hintergrundrichtung aus Alltagssätzen). Vektoren gibt es für Fenster von etwa 25 Wörtern, mehrere pro
+- **Ähnlichkeit:** `CoreMLSentenceEmbedder` (eigenes Modell auf Basis von multilingual-e5-small, ml/README.md); für
+  andere als lateinische Schriften `ContextualSentenceEmbedder` (Apples `NLContextualEmbedding`, Mittel aller Token,
+  minus einer festen Hintergrundrichtung aus Alltagssätzen). Vektoren gibt es für Fenster von etwa 25 Wörtern, mehrere pro
   Abschnitt; ein Abschnitt zählt mit seinem besten Fenster. Gespeichert als 8-Bit-Matrix pro Notiz.
 - **Abdeckung:** Anteil der Fragebegriffe im Abschnitt, gewichtet nach Seltenheit in der ganzen Bibliothek
   (geglättete IDF). BM25 entscheidet nur Gleichstände.
 
-Ab 0,32 beantwortet ein Abschnitt die Frage; darunter erscheint nichts, und „Notizen fragen“ sagt, dass es nichts
-gefunden hat. Ohne kalibrierte Vektoren (Modell nicht geladen, andere Schrift) zählt die Abdeckung allein, ab 0,22.
+Ab der Schwelle beantwortet ein Abschnitt die Frage; darunter erscheint nichts, und „Notizen fragen“ sagt, dass es nichts
+gefunden hat. Ohne kalibrierte Vektoren (Modell nicht geladen, andere Schrift) zählt die Abdeckung allein.
 Vektoren tragen ihren Raum (Modell und Revision); er gehört zum Fingerabdruck einer Notiz, sodass ein neues Modell
 alle Notizen neu indexiert. Wie die Werte gewählt und geprüft wurden, steht in [Quality.md](Quality.md).
 

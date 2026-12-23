@@ -1,5 +1,11 @@
 {
   "search": {
+    "coreml-e5-small-latin-notifyai-int8": {
+      "features": ["similarity", "coverage"],
+      "model": { "weights": [17.139524285760977, 1.2486654350517254], "bias": -10.112969099384557 },
+      "threshold": 0.02,
+      "provenance": "Learned on SyntheticTrainingCorpus.json (train), threshold by F1 on its validation projects: search coreml-e5-small-latin-notifyai-int8: weights [\"17,140\", \"1,249\"], bias -10,113, precision 1.0, threshold 0,02, validation F1 0,751 (1585 training, 400 validation questions)"
+    },
     "contextual": {
       "features": ["similarity", "coverage"],
       "model": {"bias": -3.2, "weights": [7.0, 3.0]},
@@ -14,6 +20,12 @@
     }
   },
   "related": {
+    "coreml-e5-small-latin-notifyai-int8": {
+      "features": ["content", "label", "persons", "placesAndOrganizations", "topics", "sameWeek"],
+      "model": { "weights": [10.0, 2.5, 1.5, 0.6, 1.0, 0.5], "bias": -2.2 },
+      "threshold": 0.5,
+      "provenance": "bootstrap: the weights of the family contextual, measured with these vectors (docs/Quality.md); a model learned on SyntheticTrainingCorpus.json relied on labels and names and listed almost nothing for notes without them"
+    },
     "contextual": {
       "features": ["content", "label", "persons", "placesAndOrganizations", "topics", "sameWeek"],
       "model": {"bias": -2.2, "weights": [10.0, 2.5, 1.5, 0.6, 1.0, 0.5]},

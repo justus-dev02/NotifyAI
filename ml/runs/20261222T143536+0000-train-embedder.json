@@ -1,0 +1,40 @@
+{
+  "data": {
+    "NotifyAITests/SearchEvaluationCorpus.json": {
+      "bytes": 22263,
+      "sha256": "39accb59f00f0442902de0d9c4f90c8005892e2d70e32316cd7a371c59a9397f"
+    },
+    "NotifyAITests/SyntheticTrainingCorpus.json": {
+      "bytes": 699893,
+      "sha256": "6712c6349e3169980b62df6518047814e7c0053c96449ca77e92d07a818db460"
+    }
+  },
+  "environment": {
+    "coremltools": "9.0",
+    "machine": "macOS-27.3-arm64-arm-64bit",
+    "python": "3.12.4",
+    "sentence-transformers": "6.2.0",
+    "torch": "2.13.0"
+  },
+  "git": {
+    "commit": "7068f35564402c3618124e790f24ac41f2654264",
+    "dirty": true
+  },
+  "metrics": {
+    "validation_mrr_after": 0.827338087074929,
+    "validation_mrr_before": 0.7356253254982221
+  },
+  "name": "train-embedder",
+  "notes": [],
+  "params": {
+    "base": "ml/artifacts/e5-small-latin",
+    "batch": "32",
+    "epochs": "3",
+    "learning_rate": "2e-05",
+    "output": "ml/artifacts/e5-small-latin-notifyai",
+    "scale": "20.0",
+    "seed": "2026"
+  },
+  "seconds": 125.2,
+  "started": "2026-12-22T14:35:36+00:00"
+}

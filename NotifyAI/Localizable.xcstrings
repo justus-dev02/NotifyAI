@@ -2037,16 +2037,6 @@
         }
       }
     },
-    "Die Modelle sind nicht in der App enthalten. NotifyAI lädt sie erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The models are not part of the app. NotifyAI downloads them directly from Hugging Face, and only when you download them in the settings."
-          }
-        }
-      }
-    },
     "Die Notiz konnte nicht gelöscht werden: %@" : {
       "localizations" : {
         "en" : {
@@ -6498,6 +6488,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a note …"
+          }
+        }
+      }
+    },
+    "Nur das Modell der Suche ist in der App enthalten. Die anderen lädt NotifyAI erst, wenn du sie in den Einstellungen herunterlädst, direkt von Hugging Face." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the search model is part of the app. NotifyAI downloads the others directly from Hugging Face, and only when you download them in the settings."
+          }
+        }
+      }
+    },
+    "Findet Notizen auch, wenn die Frage andere Worte benutzt. Läuft offline auf diesem Gerät." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finds notes even when the question uses other words. Runs offline on this device."
+          }
+        }
+      }
+    },
+    "Suche nach Bedeutung, in der App enthalten. Geändert: auf lateinische Schrift verkleinert, mit künstlichen Fragen nachtrainiert, in Core ML umgewandelt und auf 8 Bit quantisiert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search by meaning, part of the app. Changed: reduced to Latin script, fine-tuned with synthetic questions, converted to Core ML and quantized to 8 bits."
           }
         }
       }

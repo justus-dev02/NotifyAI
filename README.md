@@ -56,7 +56,7 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
 - **macOS:** wahlweise nur im Dock, im Dock und in der Menüleiste oder nur in der Menüleiste.
 - **Notizen fragen (⌘K):** Fragen in natürlicher Sprache über alle Notizen („Was hat Anna letzte Woche zum Budget gesagt?“).
   Die Suche versteht auch andere Worte als die der Notiz („Wie viel Geld haben wir für die Werbung?“ findet „Das
-  Budget der Herbstkampagne …“): ein Sprachmodell von Apple auf dem Gerät, einmalig über die Einstellungen geladen.
+  Budget der Herbstkampagne …“): ein eigenes Suchmodell in der App, ohne Download und offline.
   Passt nichts, sagt die App das, statt aus unpassenden Stellen zu antworten.
   Zeiträume, Personen und Arten werden als Filter erkannt; Antworten nennen ihre Quellen.
 - **Verwandte Notizen:** gleiche Labels, gleiche Personen, Orte, Organisationen, seltene gemeinsame Themen, ähnlicher Inhalt – mit Begründung.
@@ -304,7 +304,7 @@ Process Tap (Zoom/Teams/…) ┘                                                
 
 - Die Sprechererkennung ist experimentell. Gemessen wird sie an synthetisierten Stimmen (5,9 % DER), nicht an echten
   Aufnahmen; für die Transkription (WER) gibt es noch keinen Datensatz.
-- Ohne Apple Intelligence findet die Suche umformulierte Fragen kaum (Recall@3 = 0,2, siehe docs/Quality.md).
+- Umformulierte Fragen finden ihre Notiz in 77 % der Fälle unter den ersten drei (kleiner Prüfkorpus, siehe docs/Quality.md).
 - Geräte ohne Apple Intelligence erhalten nur die einfache, extraktive Zusammenfassung, außer mit einem geladenen
   Sprachmodell (iOS / macOS 27).
 - Kleine geladene Modelle (Qwen3 1.7B) schreiben gelegentlich Ergebnisse, die im Gespräch noch offen waren; empfohlen

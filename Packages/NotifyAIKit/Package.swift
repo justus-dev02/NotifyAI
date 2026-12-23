@@ -93,7 +93,12 @@ let package = Package(
 
         /// What every service needs: text analysis and sentence embeddings, device load,
         /// platform adapters, display names, speaker labels, the keychain.
-        service("NotifyAISupport", ["NotifyAICore", "NotifyAIPersistence"]),
+        .target(
+            name: "NotifyAISupport",
+            dependencies: ["NotifyAICore", "NotifyAIPersistence"],
+            // The search's embedding model, compiled (ml/install_model.sh --bundle).
+            resources: [.process("Resources"), .copy("SearchModel")]
+        ),
         /// Recorder, player, audio session, devices, permissions, system audio, audio files.
         service("NotifyAIAudio", ["NotifyAICore", "NotifyAIPersistence", "AudioCapture", "NotifyAISupport"]),
         /// Downloading, verifying and deleting the Core ML models of Parakeet and speaker detection.

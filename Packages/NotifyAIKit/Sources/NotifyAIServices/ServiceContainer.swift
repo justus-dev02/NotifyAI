@@ -145,14 +145,16 @@ public final class ServiceContainer {
         }
     }
 
-    /// The search index. Search and related notes use the contextual model, or the search's
-    /// own model where it is installed (ml/README.md). The summary's evidence links keep the
+    /// The search index. Search and related notes use the search's own model, which the
+    /// app ships (ml/README.md), and Apple's contextual model for scripts it does not cover.
+    /// A model in `searchModelDirectory` is used instead (ml/install_model.sh --app). The summary's evidence links keep the
     /// sentence embeddings their thresholds were measured with.
     private static func makeKnowledge(
         store: NoteStore, settings: AppSettings, locations: StorageLocations, inMemory: Bool
     ) -> KnowledgeIndexService {
         let contextual = ContextualSentenceEmbedder(fallback: SentenceEmbedder())
         let embedder: any SentenceEmbedding = (try? CoreMLSentenceEmbedder(directory: locations.searchModelDirectory, fallback: contextual))
+            ?? CoreMLSentenceEmbedder.bundled(fallback: contextual)
             ?? contextual
         return KnowledgeIndexService(
             store: store,

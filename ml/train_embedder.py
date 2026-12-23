@@ -94,7 +94,8 @@ def triples(model: SentenceTransformer, corpus: dict, rng: random.Random) -> lis
 
 def embed(model: SentenceTransformer, texts: list[str]) -> torch.Tensor:
     features = model.tokenize(texts)
-    features = {k: v.to(model.device) for k, v in features.items()}
+    # Newer sentence-transformers versions add entries that are no tensors.
+    features = {k: v.to(model.device) if isinstance(v, torch.Tensor) else v for k, v in features.items()}
     return model(features)["sentence_embedding"]
 
 
