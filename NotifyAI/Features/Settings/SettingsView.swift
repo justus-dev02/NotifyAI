@@ -163,13 +163,18 @@ private struct SettingsCategoryPage: View {
     }
 }
 
-/// Version, licenses and the diagnosis report.
+/// Version, licenses, the legal pages and the diagnosis report.
 private struct AboutSettingsSection: View {
     var body: some View {
         Section {
             LabeledContent("Version", value: Bundle.main.versionDescription)
             NavigationLink("Lizenzen") {
                 LicensesView()
+            }
+            ForEach(AppLink.allCases) { link in
+                if let url = link.url {
+                    Link(link.title, destination: url)
+                }
             }
             DiagnosticsExportButton()
         } footer: {

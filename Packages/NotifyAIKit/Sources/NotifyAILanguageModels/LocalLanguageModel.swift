@@ -35,7 +35,20 @@ public struct LocalLanguageModel: Identifiable, Hashable, Sendable {
     /// Stop tokens the chat template ends a turn with, where the tokenizer does not declare them.
     let extraEOSTokens: Set<String>
 
-    public var licenseURL: URL? { URL(string: "https://huggingface.co/\(repository)") }
+    /// The model's page on Hugging Face.
+    public var sourceURL: URL? { URL(string: "https://huggingface.co/\(repository)") }
+
+    /// The full terms of the license.
+    public var licenseURL: URL? {
+        switch vendor {
+        case "Meta": URL(string: "https://www.llama.com/llama3_2/license/")
+        case "Google": URL(string: "https://ai.google.dev/gemma/docs/gemma_4_license")
+        default: URL(string: "https://www.apache.org/licenses/LICENSE-2.0")
+        }
+    }
+
+    /// Wording the license asks to be shown next to the model (Llama 3.2, section 1.b.i).
+    public var attribution: String? { vendor == "Meta" ? "Built with Llama" : nil }
 
     /// What `MLXLLM` loads: the repository at its pinned commit, with the extra stop tokens.
     var configuration: ModelConfiguration {
@@ -133,7 +146,7 @@ public struct LocalLanguageModel: Identifiable, Hashable, Sendable {
             revision: "238767527555cb75a05732a84dff5d6ba0dd6809",
             downloadSize: 3_583_086_498,
             requiredMemory: 12 * gigabyte,
-            license: "Gemma Terms of Use",
+            license: "Apache 2.0",
             isRecommended: false,
             extraEOSTokens: ["<turn|>"]
         ),
@@ -172,7 +185,7 @@ public struct LocalLanguageModel: Identifiable, Hashable, Sendable {
             revision: "475b9088d29754a3379866cf5aeb6b41acd313c2",
             downloadSize: 5_179_239_349,
             requiredMemory: 16 * gigabyte,
-            license: "Gemma Terms of Use",
+            license: "Apache 2.0",
             isRecommended: false,
             extraEOSTokens: ["<turn|>"]
         ),

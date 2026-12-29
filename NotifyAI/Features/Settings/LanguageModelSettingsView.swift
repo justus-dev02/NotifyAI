@@ -140,6 +140,16 @@ private struct LanguageModelRow: View {
             Text("\(model.vendor) · \(TimeFormatting.byteCount(model.downloadSize)) · \(model.license)")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+            HStack(spacing: Theme.Spacing.small) {
+                if let attribution = model.attribution {
+                    Text(verbatim: attribution).foregroundStyle(.secondary)
+                }
+                if let url = model.licenseURL { Link("Lizenz öffnen", destination: url) }
+                if let url = model.sourceURL { Link("Quelle öffnen", destination: url) }
+            }
+            .font(.caption2)
+            // Each link reacts on its own, not the whole row.
+            .buttonStyle(.borderless)
             stateView
         }
         .padding(.vertical, 2)

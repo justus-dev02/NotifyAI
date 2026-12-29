@@ -49,7 +49,7 @@ struct Acknowledgement: Identifiable {
     )
 
     static var all: [Self] {
-        var entries = [
+        [
             Self(
                 name: "WhisperKit",
                 kind: .library,
@@ -93,12 +93,70 @@ struct Acknowledgement: Identifiable {
                 licenseFile: "Apache-2.0"
             ),
             Self(
-                name: "Jinja",
+                name: "swift-huggingface",
+                kind: .library,
+                license: "Apache-2.0",
+                copyright: "Copyright 2025 Hugging Face SAS.",
+                source: "https://github.com/huggingface/swift-huggingface",
+                licenseFile: "Apache-2.0"
+            ),
+            Self(
+                name: "swift-jinja",
+                kind: .library,
+                license: "Apache-2.0",
+                copyright: "Copyright 2022 Hugging Face SAS.",
+                source: "https://github.com/huggingface/swift-jinja",
+                licenseFile: "Apache-2.0"
+            ),
+            Self(
+                name: "MLX Swift",
                 kind: .library,
                 license: "MIT",
-                copyright: "Copyright (c) 2024 John Mai",
-                source: "https://github.com/johnmai-dev/Jinja",
-                licenseFile: "Jinja"
+                copyright: "Copyright (c) 2023 ml-explore, Apple Inc.",
+                source: "https://github.com/ml-explore/mlx-swift",
+                licenseFile: "mlx-swift",
+                note: String(localized: "Führt geladene Sprachmodelle aus. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext.")
+            ),
+            Self(
+                name: "MLX Swift LM",
+                kind: .library,
+                license: "MIT",
+                copyright: "Copyright (c) 2024 ml-explore",
+                source: "https://github.com/ml-explore/mlx-swift-lm",
+                licenseFile: "mlx-swift-lm"
+            ),
+            Self(
+                name: "XGrammar",
+                kind: .library,
+                license: "Apache-2.0",
+                copyright: "Copyright (c) 2024 by XGrammar Contributors",
+                source: "https://github.com/mlc-ai/xgrammar",
+                licenseFile: "xgrammar",
+                note: String(localized: "Teil von MLX Swift LM. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext.")
+            ),
+            Self(
+                name: "EventSource",
+                kind: .library,
+                license: "MIT",
+                copyright: "Copyright 2025 Mattt",
+                source: "https://github.com/mattt/EventSource",
+                licenseFile: "EventSource"
+            ),
+            Self(
+                name: "yyjson",
+                kind: .library,
+                license: "MIT",
+                copyright: "Copyright (c) 2020 YaoYuan",
+                source: "https://github.com/ibireme/yyjson",
+                licenseFile: "yyjson"
+            ),
+            Self(
+                name: "Swift Crypto",
+                kind: .library,
+                license: "Apache-2.0",
+                copyright: "Copyright 2019 The SwiftCrypto Project",
+                source: "https://github.com/apple/swift-crypto",
+                licenseFile: "Apache-2.0"
             ),
             Self(
                 name: "Swift Collections",
@@ -108,19 +166,14 @@ struct Acknowledgement: Identifiable {
                 source: "https://github.com/apple/swift-collections",
                 licenseFile: "swift-collections"
             ),
-        ]
-        #if os(macOS)
-        entries.append(Self(
-            name: "Sparkle",
-            kind: .library,
-            license: "MIT",
-            copyright: "Copyright (c) 2006-2013 Andy Matuschak and others",
-            source: "https://github.com/sparkle-project/Sparkle",
-            licenseFile: "Sparkle",
-            note: String(localized: "Updates der Mac-App. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext.")
-        ))
-        #endif
-        entries += [
+            Self(
+                name: "Swift Numerics",
+                kind: .library,
+                license: "Apache-2.0 with Runtime Library Exception",
+                copyright: "Copyright Apple Inc. and the Swift project authors",
+                source: "https://github.com/apple/swift-numerics",
+                licenseFile: "swift-collections"
+            ),
             Self(
                 name: "Multilingual-E5-small",
                 kind: .model,
@@ -157,8 +210,43 @@ struct Acknowledgement: Identifiable {
                 licenseLink: "https://creativecommons.org/licenses/by/4.0/",
                 note: String(localized: "Sprechererkennung. Geändert: Fluid Inference hat die Modelle von pyannote/speaker-diarization-community-1 in Core ML umgewandelt.")
             ),
+            Self(
+                name: "Qwen3",
+                kind: .model,
+                license: "Apache-2.0",
+                copyright: "Copyright 2024 Alibaba Cloud",
+                source: "https://huggingface.co/Qwen",
+                licenseLink: "https://www.apache.org/licenses/LICENSE-2.0",
+                note: String(localized: "Sprachmodell für Zusammenfassungen und Fragen. Geändert: ins MLX-Format umgewandelt und quantisiert.")
+            ),
+            Self(
+                name: "Llama 3.2",
+                kind: .model,
+                license: "Llama 3.2 Community License",
+                copyright: "Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.",
+                source: "https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct",
+                licenseLink: "https://www.llama.com/llama3_2/license/",
+                note: String(localized: "Sprachmodell für Zusammenfassungen und Fragen. Geändert: ins MLX-Format umgewandelt und quantisiert.")
+            ),
+            Self(
+                name: "Gemma 4",
+                kind: .model,
+                license: "Apache-2.0",
+                copyright: "Google DeepMind",
+                source: "https://huggingface.co/google/gemma-4-E2B-it",
+                licenseLink: "https://ai.google.dev/gemma/docs/gemma_4_license",
+                note: String(localized: "Sprachmodell für Zusammenfassungen und Fragen. Geändert: ins MLX-Format umgewandelt und quantisiert.")
+            ),
+            Self(
+                name: "Ternary Bonsai 2",
+                kind: .model,
+                license: "Apache-2.0",
+                copyright: "PrismML",
+                source: "https://huggingface.co/prism-ml",
+                licenseLink: "https://www.apache.org/licenses/LICENSE-2.0",
+                note: String(localized: "Sprachmodell für Zusammenfassungen und Fragen. Geändert: ins MLX-Format umgewandelt und quantisiert.")
+            ),
         ]
-        return entries
     }
 }
 

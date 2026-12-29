@@ -5395,16 +5395,6 @@
         }
       }
     },
-    "Updates der Mac-App. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates of the Mac app. Contains code under further open-source licenses; see the license text."
-          }
-        }
-      }
-    },
     "Verantwortlich" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6192,6 +6182,36 @@
         }
       }
     },
+    "Datenschutzerklärung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
+    "Hilfe und Support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help and Support"
+          }
+        }
+      }
+    },
+    "Impressum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legal Notice"
+          }
+        }
+      }
+    },
     "Notizen in Obsidian sichern" : {
       "localizations" : {
         "en" : {
@@ -6208,6 +6228,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Replaces e-mail addresses, phone numbers and IBANs in the saved files."
+          }
+        }
+      }
+    },
+    "Führt geladene Sprachmodelle aus. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runs downloaded language models. Contains code under further free licenses, see the license text."
+          }
+        }
+      }
+    },
+    "Teil von MLX Swift LM. Enthält Code unter weiteren freien Lizenzen, siehe Lizenztext." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part of MLX Swift LM. Contains code under further free licenses, see the license text."
+          }
+        }
+      }
+    },
+    "Sprachmodell für Zusammenfassungen und Fragen. Geändert: ins MLX-Format umgewandelt und quantisiert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language model for summaries and questions. Changed: converted to the MLX format and quantized."
           }
         }
       }
