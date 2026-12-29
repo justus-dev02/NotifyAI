@@ -82,7 +82,12 @@ struct ContextBudgetTests {
     @Test("Apple's model is asked for its context; excerpts stay small")
     func appleIntelligence() {
         let engine = LanguageModelEngine.appleIntelligence
-        #expect(engine.inputTokenBudget == LanguageModelEngine.inputTokenBudget(contextSize: SystemLanguageModel.default.contextSize))
+        // The system may report another size as soon as its model is ready. The budget must match
+        // the size reported right before or right after it was read.
+        let before = LanguageModelEngine.inputTokenBudget(contextSize: SystemLanguageModel.default.contextSize)
+        let budget = engine.inputTokenBudget
+        let after = LanguageModelEngine.inputTokenBudget(contextSize: SystemLanguageModel.default.contextSize)
+        #expect(budget == before || budget == after)
         #expect(engine.excerptTokenBudget == LanguageModelEngine.minimumInputTokenBudget)
     }
 
