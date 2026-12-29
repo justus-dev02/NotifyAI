@@ -313,9 +313,6 @@ private enum SynthesizedConversation {
         "Einverstanden. Ich kläre die Motive bis Freitag mit der Agentur.",
     ]
 
-    private static let directory = URL(filePath: #filePath).deletingLastPathComponent()
-        .appending(components: "Fixtures", "Conversation", directoryHint: .isDirectory)
-
     /// 16 kHz mono samples of the conversation and the speaker of every sentence's interval.
     /// Anna speaks the odd sentences, Eddy the even ones.
     static func make() async throws -> (samples: [Float], truth: [(range: Range<Double>, speaker: Int)]) {
@@ -323,8 +320,11 @@ private enum SynthesizedConversation {
         var samples: [Float] = []
         var truth: [(Range<Double>, Int)] = []
         for index in sentences.indices {
+            // From the test bundle: reading the project folder makes macOS ask for access to
+            // "Documents" after every build, and the test waits for the answer.
+            let url = try #require(Bundle(for: CorpusBundleMarker.self).url(forResource: "sentence-\(index + 1)", withExtension: "wav"))
             var speech: [Float] = []
-            try await MonoAudioFile.forEachBlock(in: directory.appending(component: "sentence-\(index + 1).wav")) { block, _ in
+            try await MonoAudioFile.forEachBlock(in: url) { block, _ in
                 speech += block
             }
             try #require(!speech.isEmpty, "sentence-\(index + 1).wav is empty")

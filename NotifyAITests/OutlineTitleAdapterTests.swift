@@ -37,7 +37,7 @@ private struct PromptSpecification: Decodable {
     let example: Example
 
     static func load() throws -> Self {
-        let url = URL(filePath: #filePath).deletingLastPathComponent().appending(component: "OutlineTitlePrompt.json")
+        let url = try #require(Bundle(for: PromptBundleMarker.self).url(forResource: "OutlineTitlePrompt", withExtension: "json"))
         return try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
     }
 
@@ -45,6 +45,9 @@ private struct PromptSpecification: Decodable {
         example.parts.map { OutlineTitlePrompt.Part(summary: $0.summary, quote: $0.quote) }
     }
 }
+
+/// Locates the test bundle.
+private final class PromptBundleMarker {}
 
 @Suite("Outline titles with the adapter")
 struct OutlineTitleAdapterTests {
