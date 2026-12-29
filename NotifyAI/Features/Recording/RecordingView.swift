@@ -148,6 +148,9 @@ private struct RecordingSetupView: View {
                 .keyboardShortcut(.defaultAction)
             }
             .padding(Theme.Spacing.large)
+            // Without a background the form's text, such as the consent, shows through the hint
+            // and the button.
+            .background(.bar)
         }
     }
 
