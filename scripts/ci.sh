@@ -99,17 +99,24 @@ lint() {
     echo "  ok"
 }
 
-# Was der App Store, die Notarisierung oder die Website sonst erst beim Release bemängeln würden.
+# Was der App Store oder die Website sonst erst beim Release bemängeln würden.
 dist_checks() {
     step "Veröffentlichung: Plists, App-Icons, Export-Optionen, Website"
     local f
-    for f in NotifyAI-Info.plist NotifyAI-macOS-Info.plist NotifyAIWidgets-Info.plist NotifyAI-macOS.entitlements \
+    for f in NotifyAI-Info.plist NotifyAI-macOS-Info.plist NotifyAIWidgets-Info.plist NotifyAI-iOS.entitlements NotifyAI-macOS.entitlements \
              NotifyAI/PrivacyInfo.xcprivacy NotifyAIWidgets/PrivacyInfo.xcprivacy scripts/ExportOptions-*.plist; do
         plutil -lint -s "$f" || fail "$f ist keine gültige Plist."
     done
 
-    [[ "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' NotifyAI-Info.plist 2>/dev/null)" == false ]] \
-        || fail "ITSAppUsesNonExemptEncryption fehlt in NotifyAI-Info.plist – App Store Connect würde jeden Build anhalten."
+    for f in NotifyAI-Info.plist NotifyAI-macOS-Info.plist; do
+        [[ "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$f" 2>/dev/null)" == false ]] \
+            || fail "ITSAppUsesNonExemptEncryption fehlt in $f – App Store Connect würde jeden Build anhalten."
+    done
+
+    # Der Mac App Store lehnt Ausnahmen von der Sandbox ab, wenn sie nicht begründet sind.
+    if grep -q 'temporary-exception' NotifyAI-macOS.entitlements; then
+        fail "NotifyAI-macOS.entitlements enthält eine Sandbox-Ausnahme (temporary-exception)."
+    fi
 
     # Das Team in den Export-Optionen muss das Team der App sein, sonst scheitert der Export erst nach dem Build.
     local team

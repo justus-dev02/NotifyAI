@@ -64,21 +64,11 @@ extension View {
 /// Connects AppKit's application callbacks to the app.
 ///
 /// AppKit creates the delegate itself, before the first scene. So the delegate owns what its
-/// callbacks need, the app's launch state and the updater, and `NotifyAIApp` reads them from
-/// it. No global state is needed to reach the app from these callbacks.
+/// callbacks need, the app's launch state, and `NotifyAIApp` reads it from there. No global
+/// state is needed to reach the app from these callbacks.
 @MainActor
 final class NotifyAIAppDelegate: NSObject, NSApplicationDelegate {
-    let launch: AppLaunch
-    /// Created with the app, independent of the database, so updates keep working even when
-    /// the recovery screen is shown.
-    let updater: AppUpdater
-
-    override init() {
-        let launch = AppLaunch()
-        self.launch = launch
-        updater = AppUpdater(deferral: launch)
-        super.init()
-    }
+    let launch = AppLaunch()
 
     /// Applies the presence before the first window appears, so a menu-bar-only app never
     /// flashes a Dock icon at launch. Without an environment (database recovery) the app

@@ -9,7 +9,7 @@ import SwiftUI
 @main
 struct NotifyAIApp: App {
     #if os(macOS)
-    /// Owns the launch state and the updater, because AppKit's callbacks need them too.
+    /// Owns the launch state, because AppKit's callbacks need it too.
     @NSApplicationDelegateAdaptor(NotifyAIAppDelegate.self) private var appDelegate
     private var launch: AppLaunch { appDelegate.launch }
     #else
@@ -47,7 +47,7 @@ struct NotifyAIApp: App {
         }
         .defaultSize(width: 1_120, height: 740)
         .commands {
-            AppCommands(launch: launch, updater: appDelegate.updater)
+            AppCommands(launch: launch)
         }
     }
 
@@ -72,7 +72,6 @@ struct NotifyAIApp: App {
             if let app = launch.environment {
                 SettingsView()
                     .appEnvironment(app)
-                    .environment(appDelegate.updater)
                     .frame(width: 640, height: 640)
                     .keepsAppMenuWhileOpen()
             } else {

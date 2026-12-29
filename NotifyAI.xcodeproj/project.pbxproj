@@ -13,7 +13,6 @@
 		27BB00012F00000000000013 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = 27BB00012F00000000000023 /* DesignSystem */; };
 		27BB00012F00000000000014 /* NotifyAIPersistence in Frameworks */ = {isa = PBXBuildFile; productRef = 27BB00012F00000000000024 /* NotifyAIPersistence */; };
 		27BB00012F00000000000015 /* NotifyAIServices in Frameworks */ = {isa = PBXBuildFile; productRef = 27BB00012F00000000000025 /* NotifyAIServices */; };
-		27CC00012F00000000000003 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; platformFilters = (macos, ); productRef = 27CC00012F00000000000002 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -100,7 +99,6 @@
 				27BB00012F00000000000013 /* DesignSystem in Frameworks */,
 				27BB00012F00000000000014 /* NotifyAIPersistence in Frameworks */,
 				27BB00012F00000000000015 /* NotifyAIServices in Frameworks */,
-				27CC00012F00000000000003 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -180,7 +178,6 @@
 				27BB00012F00000000000023 /* DesignSystem */,
 				27BB00012F00000000000024 /* NotifyAIPersistence */,
 				27BB00012F00000000000025 /* NotifyAIServices */,
-				27CC00012F00000000000002 /* Sparkle */,
 			);
 			productName = NotifyAI;
 			productReference = 275D60592E6F188200EB7BA5 /* NotifyAI.app */;
@@ -293,7 +290,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				27BB00012F00000000000001 /* XCLocalSwiftPackageReference "Packages/NotifyAIKit" */,
-				27CC00012F00000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				27A3023D30764F60008651B0 /* XCRemoteSwiftPackageReference "WhisperKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -517,6 +513,7 @@
 		275D60802E6F188300EB7BA5 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"ARCHS[sdk=macosx*]" = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "NotifyAI-iOS.entitlements";
@@ -574,6 +571,7 @@
 		275D60812E6F188300EB7BA5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				"ARCHS[sdk=macosx*]" = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "NotifyAI-iOS.entitlements";
@@ -838,14 +836,6 @@
 				minimumVersion = 1.0.0;
 			};
 		};
-		27CC00012F00000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.10.0;
-			};
-		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -873,11 +863,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 27BB00012F00000000000001 /* XCLocalSwiftPackageReference "Packages/NotifyAIKit" */;
 			productName = NotifyAIServices;
-		};
-		27CC00012F00000000000002 /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 27CC00012F00000000000001 /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

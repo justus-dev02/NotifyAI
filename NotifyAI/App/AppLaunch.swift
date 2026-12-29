@@ -67,12 +67,3 @@ final class AppLaunch {
         }
     }
 }
-
-#if os(macOS)
-extension AppLaunch: UpdateDeferring {
-    /// A running recording postpones background update checks.
-    var defersUpdates: Bool {
-        environment?.services.recording.isActive ?? false
-    }
-}
-#endif

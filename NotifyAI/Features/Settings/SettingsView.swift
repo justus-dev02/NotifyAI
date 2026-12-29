@@ -139,7 +139,6 @@ private struct SettingsCategoryPage: View {
         case .general:
             #if os(macOS)
             AppearanceSettingsSection()
-            UpdateSettingsSection()
             #endif
             AboutSettingsSection()
         case .recording:

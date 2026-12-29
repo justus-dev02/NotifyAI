@@ -12,7 +12,7 @@ App (Szenen, Views, View-Models, Plattform-Adapter)
  └─ NotifyAIServices ─ Composition Root: baut und verdrahtet alle Services, re-exportiert die Module
       ├─ NotifyAILibrary ─────── Use Cases der Screens
       ├─ NotifyAIRecording ───── Aufnahme mit Live-Transkript und Live-Kapiteln
-      ├─ NotifyAIIntegrations ── Obsidian, Notion, Webhooks
+      ├─ NotifyAIIntegrations ── Obsidian
       ├─ NotifyAIKnowledge ───── Suchindex, „Notizen fragen“, verwandte Notizen
       ├─ NotifyAIExport ──────── Markdown, PDF, Word, Untertitel
       └─ NotifyAIProcessing ──── Warteschlange: Transkription → Bereinigung → Sprecher → Zusammenfassung
@@ -23,7 +23,7 @@ App (Szenen, Views, View-Models, Plattform-Adapter)
            ├─ NotifyAITranscription ── Apple Speech, Whisper (WhisperKit), Parakeet (FluidAudio)
            │    └─ NotifyAINeuralModels ─ Download und Prüfung der Core-ML-Modelle
            └─ NotifyAIAudio ────────── Rekorder, Wiedergabe, Audio-Session, Geräte, Systemton, Audiodateien
-                └─ NotifyAISupport ─── Textanalyse, Satz-Embeddings, Plattform, Anzeigenamen, Sprecher-Labels, Schlüsselbund
+                └─ NotifyAISupport ─── Textanalyse, Satz-Embeddings, Plattform, Anzeigenamen, Sprecher-Labels
                      ├─ NotifyAIPersistence ─┐
                      ├─ AudioCapture ────────┤
                      └───────────────────────┴─ NotifyAICore
@@ -38,7 +38,7 @@ Zusammenfassung, die Zusammenfassung keine Warteschlange, die Suche keine Aufnah
 | `NotifyAICore` | Werttypen (Transkript, Zusammenfassung mit Verlauf, Marker, Labels, Vorlagenwahl), Logging, `EventChannel`, `BackgroundWork` | UI, Daten, Services kennen |
 | `AudioCapture` | Echtzeit-Aufnahme: lock-freie Ringpuffer, Konvertieren, Mischen, Echo-Unterdrückung, Schreiben | UI, Daten |
 | `NotifyAIPersistence` | SwiftData-Schema V1–V8 mit Migrationen, `NoteStore`, `NoteQueries`, Dateiablage | UI, Services |
-| `NotifyAISupport` | `TextAnalysis`, `ContextualSentenceEmbedder` (Suche) und `SentenceEmbedder` (Belege der Zusammenfassung), `DeviceLoad`, Plattform-Adapter, Anzeigenamen, `SpeakerLabels`, Schlüsselbund | andere Services; UIKit/AppKit nur in `Platform/` |
+| `NotifyAISupport` | `TextAnalysis`, `ContextualSentenceEmbedder` (Suche) und `SentenceEmbedder` (Belege der Zusammenfassung), `DeviceLoad`, Plattform-Adapter, Anzeigenamen, `SpeakerLabels` | andere Services; UIKit/AppKit nur in `Platform/` |
 | `NotifyAIAudio` | `AudioRecorder`, `AudioPlayer`, Audio-Session, Mikrofon, Systemton, `MonoAudioFile` | höhere Services; UIKit/AppKit nur in `SystemAudio/` |
 | `NotifyAINeuralModels` | `NeuralModelManager`, `NeuralModelStore`, `LoadedModel`; kennt Parakeet und Sprechererkennung nur über `NeuralModelUsage` | Transkription, Sprecher |
 | `NotifyAITranscription` | Engines, Live-Sitzungen, Prüfung gegen das Audio, Füllwörter, Vokabular, Whisper-Modelle | Zusammenfassung, Verarbeitung |
@@ -48,7 +48,7 @@ Zusammenfassung, die Zusammenfassung keine Warteschlange, die Suche keine Aufnah
 | `NotifyAIProcessing` | `ProcessingCoordinator` und Pipeline-Schritte | Aufnahme, Suche, Use Cases |
 | `NotifyAIExport` | `ExportDocument` und die Formate | Verarbeitung, Integrationen |
 | `NotifyAIKnowledge` | `KnowledgeIndex`, `PassageVectors`, `HybridRetriever`, `RelatedNotesFinder`, `QueryPlanner`, `NoteChatModel`, `NoteQuestionAnswering`, `CrossNoteAnswering` | Aufnahme, Use Cases |
-| `NotifyAIIntegrations` | `IntegrationService`, Obsidian, Notion, Webhooks | Aufnahme, Use Cases |
+| `NotifyAIIntegrations` | `IntegrationService`, Obsidian | Aufnahme, Use Cases |
 | `NotifyAIRecording` | `RecordingController`, Live-Transkript, Live-Kapitel, Wiederherstellung | Suche, Use Cases |
 | `NotifyAILibrary` | `NoteLibrary`, `NoteLabels`, `NoteCollections`, `SummaryTemplates`, `SpeakerDirectory`, `TranscriptEditor`, Import, Speicher, Diagnose, App-Sperre | Aufnahme |
 | `NotifyAIServices` | `ServiceContainer`, Re-Export aller Service-Module | eigene Logik |

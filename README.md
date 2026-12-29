@@ -75,76 +75,29 @@ Aufnahmen, Transkripte und Zusammenfassungen verlassen das Gerät nicht.
 - **macOS-Menüleiste:** Aufnahmen starten, pausieren, markieren und beenden, ohne das Hauptfenster zu öffnen.
 - **Export** als Markdown, PDF, Word (.docx) und Untertitel (SRT, WebVTT), optional anonymisiert (E-Mail,
   Telefonnummern, IBAN). Alle Formate entstehen aus demselben Dokumentmodell und haben denselben Inhalt.
-- **Integrationen:** Notizen in einen Obsidian-Ordner sichern (Markdown mit Eigenschaften; erneutes Sichern
-  aktualisiert dieselbe Datei), als Notion-Seite anlegen oder als signiertes JSON an einen Webhook senden (Zapier, Make,
-  n8n) – manuell über „Teilen“ oder automatisch, sobald eine Notiz fertig ist. Alles ist aus, bis es eingerichtet ist;
-  Zugangsschlüssel liegen im Schlüsselbund.
+- **Obsidian:** Notizen in einen Ordner des Vaults sichern (Markdown mit Eigenschaften; erneutes Sichern aktualisiert
+  dieselbe Datei) – manuell über „Teilen“ oder automatisch, sobald eine Notiz fertig ist. Aus, bis es eingerichtet ist.
 - **Sprachen der Oberfläche:** Deutsch (Quellsprache) und Englisch (String Catalogs).
 - **Diagnosebericht** zum Teilen mit dem Support: Versionen, Einstellungen, Speicher, Protokoll der Sitzung und
   MetricKit-Berichte, ohne Inhalte der Notizen. Nichts wird automatisch hochgeladen.
 - Optionale App-Sperre (Face ID / Touch ID / Code) als Sichtschutz in der App, Ausschluss aus Geräte-Backups. Die
   Dateien schützt die Verschlüsselung des Systems (iOS: bis zum ersten Entsperren nach dem Neustart, macOS: FileVault),
   nicht die App-Sperre: Aufnahme und Verarbeitung laufen auch bei gesperrtem Bildschirm weiter.
-- **Updates in der App (macOS):** Einstellungen → Updates oder NotifyAI → „Nach Updates suchen …“. Wahlweise automatisch
-  suchen (täglich / wöchentlich / monatlich) und automatisch laden und beim Beenden installieren – nie während einer Aufnahme.
 
 ## Voraussetzungen
 
 - Xcode 27, Swift 6 (Strict Concurrency)
-- iOS / iPadOS 26 oder macOS 26
+- iOS / iPadOS 26 oder macOS 26 (Mac mit Apple Silicon)
+- Metal-Toolchain für MLX: `xcodebuild -downloadComponent MetalToolchain`
 - Zusammenfassung mit Apple Intelligence: ein Gerät mit aktivierter Apple Intelligence
 - Geladene Sprachmodelle: iOS / macOS 27 auf echter Hardware (MLX läuft nicht im Simulator), je nach Modell 6–16 GB
   Arbeitsspeicher
 
-## Updates und Releases (macOS)
+## Releases
 
-Die Mac-App wird außerhalb des App Stores über GitHub Releases verteilt und aktualisiert sich mit
-[Sparkle](https://sparkle-project.org) selbst:
-
-```
-App ──(täglich, wenige KB)──▶ appcast.xml (dieses Repo, Branch main)
-                               │ neueste Version, Build-Nummer, Release-Notes, EdDSA-Signatur
-                               ▼ nur wenn neuer:
-                              NotifyAI-x.y.z.zip (Anhang am GitHub-Release, neben dem DMG für die Website)
-```
-
-- Die App lädt nur dann ein Archiv herunter, wenn `appcast.xml` eine höhere Build-Nummer nennt. Nutzer müssen
-  nicht selbst auf GitHub nach neuen Versionen suchen.
-- Jedes Archiv ist mit einem privaten EdDSA-Schlüssel signiert; die App prüft es gegen `SUPublicEDKey`
-  (`NotifyAI-macOS-Info.plist`) vor dem Entpacken. Manipulierte Downloads werden verworfen.
-- Die App ist sandboxed: Sparkle installiert über seinen Installer-Dienst (`SUEnableInstallerLauncherService`,
-  Mach-Lookup-Ausnahmen in `NotifyAI-macOS.entitlements`). Notizen und Einstellungen bleiben erhalten.
-- Hintergrund-Prüfungen werden während einer Aufnahme übersprungen (`AppUpdater`).
-- Builds ohne `SUPublicEDKey` (z. B. selbst aus dem Quellcode gebaut) starten Sparkle nicht und zeigen das in den Einstellungen.
-
-### Einmalig: Signaturschlüssel erzeugen
-
-```bash
-# nach dem ersten Build liegen die Sparkle-Werkzeuge in den SourcePackages, z. B.:
-build/release/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys
-```
-
-`generate_keys` legt den privaten Schlüssel im Schlüsselbund an und gibt den öffentlichen aus. Diesen in
-`NotifyAI-macOS-Info.plist` bei `SUPublicEDKey` eintragen und committen. Den privaten Schlüssel sichern
-(`generate_keys -x datei`) – geht er verloren, können bestehende Installationen keine Updates mehr annehmen.
-
-### Release veröffentlichen
-
-Ausführlich, inklusive App Store für iOS: [docs/Publishing.md](docs/Publishing.md).
-
-1. `release-notes/<version>.md` schreiben (siehe `release-notes/README.md`) und alles committen.
-2. `scripts/release.sh 1.0.0` – baut mit Developer ID, notarisiert App und DMG, packt
-   `build/release/NotifyAI-1.0.0.dmg` (Website) und `NotifyAI-1.0.0.zip` (Sparkle), signiert das ZIP für
-   Sparkle und trägt die Version in `appcast.xml` ein. Die Build-Nummer ist die Anzahl der Commits.
-3. Veröffentlichen – entweder mit `scripts/release.sh 1.0.0 --publish` (GitHub CLI `gh`) oder von Hand:
-   Tag pushen, GitHub-Release mit DMG und ZIP anlegen, **danach** `appcast.xml` committen und pushen.
-4. iOS: `scripts/release-ios.sh 1.0.0` lädt den Build zu App Store Connect hoch.
-
-### Installation für Nutzer
-
-`NotifyAI.dmg` von der Website (`website/`, GitHub Pages) oder unter Releases laden, öffnen und
-`NotifyAI.app` nach *Programme* ziehen. Die App ist notarisiert und öffnet sich ohne Warnung. Spätere
-Updates installiert sie selbst.
+NotifyAI erscheint für iPhone, iPad und Mac im App Store; auch Updates kommen von dort. `scripts/release.sh 1.0.0` baut
+beide Apps und lädt sie zu App Store Connect hoch. Die Mac-App gibt es nur für Apple Silicon. Ausführlich:
+[docs/Publishing.md](docs/Publishing.md).
 
 ## Architektur
 
@@ -155,7 +108,7 @@ Packages/NotifyAIKit/     Lokales Swift Package, vom Compiler erzwungene Schicht
 ├── NotifyAICore          Werte und Regeln, Logging, EventChannel, BackgroundWork
 ├── AudioCapture          Echtzeit-Aufnahmepfad: lock-freie Ringpuffer, Mischen, Echo, Schreiben  (→ Core)
 ├── NotifyAIPersistence   SwiftData-Schema V1–V8 mit Migrationen, NoteStore, Abfragen, Ablage  (→ Core)
-├── NotifyAISupport       Textanalyse, Embeddings, Plattform, Anzeigenamen, Schlüsselbund      (→ Persistence)
+├── NotifyAISupport       Textanalyse, Embeddings, Plattform, Anzeigenamen                     (→ Persistence)
 ├── NotifyAIAudio         Rekorder, Wiedergabe, Session, Geräte, Systemton, Audiodateien
 ├── NotifyAINeuralModels  Download und Prüfung der Core-ML-Modelle
 ├── NotifyAITranscription Apple Speech, Whisper, Parakeet
@@ -165,15 +118,14 @@ Packages/NotifyAIKit/     Lokales Swift Package, vom Compiler erzwungene Schicht
 ├── NotifyAIProcessing    Verarbeitungs-Warteschlange und Pipeline
 ├── NotifyAIExport        Markdown, PDF, Word, Untertitel
 ├── NotifyAIKnowledge     Suchindex, „Notizen fragen“, verwandte Notizen
-├── NotifyAIIntegrations  Obsidian, Notion, Webhooks
+├── NotifyAIIntegrations  Obsidian
 ├── NotifyAIRecording     Aufnahme mit Live-Transkript und Live-Kapiteln
 ├── NotifyAILibrary       Use Cases der Screens: Notizen, Labels, Sammlungen, Vorlagen, Sprecher, Import
 ├── NotifyAIServices      Composition Root (ServiceContainer), re-exportiert die Service-Module
 └── DesignSystem          Theme, Komponenten, Sichtbarkeits-Modifier                          (→ Core)
 NotifyAI/
 ├── App/            Einstieg, AppLaunch (Datenbank-Wiederherstellung), Composition Root, Lebenszyklus, Hinweise
-│   ├── Platform/   Live Activity, Hintergrundaufgaben (iOS), Audio-Umgebung (macOS)
-│   └── Updates/    Sparkle (macOS)
+│   └── Platform/   Live Activity, Hintergrundaufgaben (iOS), Audio-Umgebung (macOS)
 └── Features/       SwiftUI-Screens und View-Models: Library, Detail, Chat, Tasks, Recording, MenuBar, Settings, Onboarding
 Shared/             Live-Activity-Attribute und -Intents (App + Widget-Extension)
 NotifyAIWidgets/    Widget-Extension (nur iOS): Live Activity der Aufnahme

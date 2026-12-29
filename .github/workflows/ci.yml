@@ -11,9 +11,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'release-notes/**', 'appcast.xml', 'docs/**', 'website/**', 'design/**']
+    paths-ignore: ['**.md', 'release-notes/**', 'docs/**', 'website/**', 'design/**']
   pull_request:
-    paths-ignore: ['**.md', 'release-notes/**', 'appcast.xml', 'docs/**', 'website/**', 'design/**']
+    paths-ignore: ['**.md', 'release-notes/**', 'docs/**', 'website/**', 'design/**']
   workflow_dispatch:
 
 permissions:

@@ -1,13 +1,11 @@
 # Release-Notes
 
-Pro Version eine Datei `<version>.md`, z. B. `0.2.0.md`. `scripts/release.sh` verlangt sie,
-zeigt sie im Update-Fenster der App an und verwendet sie als Text des GitHub-Releases.
-
-Unterstützt werden für das Update-Fenster: `## Überschrift`, `- Aufzählung` und normale Absätze.
+Pro Version eine Datei `<version>.md`, z. B. `1.0.0.md`. Ihr Text wird in App Store Connect bei der
+Version unter „Neue Funktionen“ (What’s New) eingetragen, für iOS und macOS.
 
 ```markdown
 ## Neu
-- Updates direkt in der App (Einstellungen → Updates)
+- Notizen nachträglich ergänzen
 
 ## Behoben
 - Aufnahme startet wieder nach dem Wechsel des Ausgabegeräts

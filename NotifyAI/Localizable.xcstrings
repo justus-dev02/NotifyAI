@@ -1391,16 +1391,6 @@
         }
       }
     },
-    "Automatisch nach Updates suchen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically check for updates"
-          }
-        }
-      }
-    },
     "Bearbeiten" : {
       "localizations" : {
         "en" : {
@@ -2855,16 +2845,6 @@
         }
       }
     },
-    "Häufigkeit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frequency"
-          }
-        }
-      }
-    },
     "Heute" : {
       "localizations" : {
         "en" : {
@@ -2967,16 +2947,6 @@
         }
       }
     },
-    "In dieser Version sind keine Updates eingerichtet. Neue Versionen findest du auf GitHub." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates are not set up in this build. You can find new versions on GitHub."
-          }
-        }
-      }
-    },
     "In Geräte-Backups einschließen" : {
       "localizations" : {
         "en" : {
@@ -3064,16 +3034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download Now (%@)"
-          }
-        }
-      }
-    },
-    "Jetzt nach Updates suchen …" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for Updates Now…"
           }
         }
       }
@@ -3701,32 +3661,12 @@
         }
       }
     },
-    "Monatlich" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Monthly"
-          }
-        }
-      }
-    },
     "Nach Audioquelle getrennt." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Separated by audio source."
-          }
-        }
-      }
-    },
-    "Nach Updates suchen …" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for Updates…"
           }
         }
       }
@@ -4013,16 +3953,6 @@
         }
       }
     },
-    "Noch nie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Never"
-          }
-        }
-      }
-    },
     "NotifyAI" : {
       "localizations" : {
         "en" : {
@@ -4069,16 +3999,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NotifyAI appears in the Dock and the app switcher (⌘⇥) like other apps. You start recordings in the main window."
-          }
-        }
-      }
-    },
-    "NotifyAI fragt nur eine kleine Versionsliste ab und lädt eine neue Version erst, wenn es eine gibt. Jedes Update ist signiert und wird vor der Installation geprüft. Automatisch geladene Updates werden beim nächsten Beenden installiert – nie während einer Aufnahme. Deine Notizen bleiben erhalten." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NotifyAI only fetches a small list of versions and downloads a new version only when one is available. Every update is signed and verified before installation. Automatically downloaded updates are installed the next time you quit – never during a recording. Your notes are kept."
           }
         }
       }
@@ -5155,16 +5075,6 @@
         }
       }
     },
-    "Täglich" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Daily"
-          }
-        }
-      }
-    },
     "Teil von FluidAudio (Sprechererkennung)." : {
       "localizations" : {
         "en" : {
@@ -5481,26 +5391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unknown error."
-          }
-        }
-      }
-    },
-    "Updates" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Updates"
-          }
-        }
-      }
-    },
-    "Updates automatisch laden und installieren" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatically download and install updates"
           }
         }
       }
@@ -5909,16 +5799,6 @@
         }
       }
     },
-    "Wöchentlich" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weekly"
-          }
-        }
-      }
-    },
     "Worauf soll die Zusammenfassung achten?" : {
       "localizations" : {
         "en" : {
@@ -5965,16 +5845,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recent"
-          }
-        }
-      }
-    },
-    "Zuletzt gesucht" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last checked"
           }
         }
       }
