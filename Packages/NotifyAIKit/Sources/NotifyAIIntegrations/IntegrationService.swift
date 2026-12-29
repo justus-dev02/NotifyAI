@@ -16,8 +16,6 @@ import OSLog
 /// A place outside the app that notes can be sent to.
 public enum IntegrationTarget: String, CaseIterable, Identifiable, Sendable {
     case obsidian
-    case notion
-    case webhook
 
     public var id: String { rawValue }
 
@@ -25,16 +23,12 @@ public enum IntegrationTarget: String, CaseIterable, Identifiable, Sendable {
     public var name: String {
         switch self {
         case .obsidian: "Obsidian"
-        case .notion: "Notion"
-        case .webhook: "Webhook"
         }
     }
 
     public var symbolName: String {
         switch self {
         case .obsidian: "folder"
-        case .notion: "square.stack"
-        case .webhook: "arrow.up.forward.app"
         }
     }
 }
@@ -45,13 +39,10 @@ public enum IntegrationEvent: Sendable {
     case failed(IntegrationTarget, noteID: UUID, message: String)
 }
 
-/// Sends notes to Obsidian, Notion and webhooks: on request, and automatically when a note is
+/// Sends notes to an Obsidian folder: on request, and automatically when a note is
 /// ready if the user turned that on.
 ///
-/// Nothing leaves the device unless the user set up a target. The Obsidian folder stays on the
-/// device; Notion and webhooks are network services, which the settings say plainly. Secrets
-/// are kept in the keychain. Sending a note to Notion again moves the previous page to the
-/// trash and creates it anew, so the page always shows the current state.
+/// Nothing is written unless the user picked a folder, and nothing is sent over the network.
 @MainActor
 @Observable
 public final class IntegrationService {
@@ -59,39 +50,15 @@ public final class IntegrationService {
     @ObservationIgnored public let events = EventChannel<IntegrationEvent>()
     /// Targets that are sending right now, by note.
     public private(set) var sending: [UUID: Set<IntegrationTarget>] = [:]
-    /// Whether the keychain holds the Notion key / the webhook's signing secret.
-    public private(set) var hasNotionToken = false
-    public private(set) var hasWebhookSecret = false
 
     @ObservationIgnored private let store: NoteStore
     @ObservationIgnored private let settings: IntegrationSettings
-    @ObservationIgnored private let secrets: any SecretStoring
-    @ObservationIgnored private let transport: any HTTPTransport
-    @ObservationIgnored private let stateURL: URL?
-    @ObservationIgnored private var notionPages: [UUID: String]
     @ObservationIgnored private var subscriptions: [EventSubscription] = []
     @ObservationIgnored private var automaticExports: Task<Void, Never>?
 
-    static let notionTokenAccount = "notion.token"
-    static let webhookSecretAccount = "webhook.secret"
-
-    package init(
-        store: NoteStore,
-        settings: IntegrationSettings,
-        processing: ProcessingCoordinator,
-        secrets: any SecretStoring = KeychainSecretStore(),
-        transport: any HTTPTransport = URLSessionTransport(),
-        stateURL: URL?
-    ) {
+    package init(store: NoteStore, settings: IntegrationSettings, processing: ProcessingCoordinator) {
         self.store = store
         self.settings = settings
-        self.secrets = secrets
-        self.transport = transport
-        self.stateURL = stateURL
-        notionPages = stateURL.flatMap { try? Data(contentsOf: $0) }
-            .flatMap { try? JSONDecoder().decode([UUID: String].self, from: $0) } ?? [:]
-        hasNotionToken = secrets.secret(for: Self.notionTokenAccount) != nil
-        hasWebhookSecret = secrets.secret(for: Self.webhookSecretAccount) != nil
         processing.events.subscribe { [weak self] event in
             guard case .noteReady(let noteID) = event else { return }
             self?.noteBecameReady(noteID)
@@ -103,16 +70,12 @@ public final class IntegrationService {
     public func isConfigured(_ target: IntegrationTarget) -> Bool {
         switch target {
         case .obsidian: settings.obsidianBookmark != nil
-        case .notion: hasNotionToken && NotionClient.pageID(from: settings.notionPage) != nil
-        case .webhook: WebhookClient.validatedURL(settings.webhookURL) != nil
         }
     }
 
     public func isAutomatic(_ target: IntegrationTarget) -> Bool {
         switch target {
         case .obsidian: settings.obsidianAutomatic
-        case .notion: settings.notionAutomatic
-        case .webhook: settings.webhookAutomatic
         }
     }
 
@@ -128,26 +91,10 @@ public final class IntegrationService {
         settings.obsidianAutomatic = false
     }
 
-    public func setNotionToken(_ token: String?) throws {
-        try secrets.setSecret(token?.trimmingCharacters(in: .whitespacesAndNewlines), for: Self.notionTokenAccount)
-        hasNotionToken = secrets.secret(for: Self.notionTokenAccount) != nil
-        if !hasNotionToken { settings.notionAutomatic = false }
-    }
-
-    public func setWebhookSecret(_ secret: String?) throws {
-        try secrets.setSecret(secret?.trimmingCharacters(in: .whitespacesAndNewlines), for: Self.webhookSecretAccount)
-        hasWebhookSecret = secrets.secret(for: Self.webhookSecretAccount) != nil
-    }
-
-    /// Whether a link or text contains a Notion page ID.
-    public static func isNotionPage(_ text: String) -> Bool {
-        NotionClient.pageID(from: text) != nil
-    }
-
     // MARK: - Sending
 
     /// Sends the note to a target.
-    /// - Returns: Where it went: the file, the Notion page, or `nil` for a webhook.
+    /// - Returns: Where it went, e.g. the file.
     @discardableResult
     public func send(_ note: Note, to target: IntegrationTarget) async throws -> URL? {
         let noteID = note.id
@@ -156,10 +103,6 @@ public final class IntegrationService {
         let snapshot = MarkdownExporter.NoteSnapshot(note: note, segments: note.decodedTranscript())
         switch target {
         case .obsidian: return try await sendToObsidian(snapshot)
-        case .notion: return try await sendToNotion(snapshot)
-        case .webhook:
-            try await sendToWebhook(snapshot)
-            return nil
         }
     }
 
@@ -185,38 +128,6 @@ public final class IntegrationService {
         }
     }
 
-    private func sendToNotion(_ snapshot: MarkdownExporter.NoteSnapshot) async throws -> URL? {
-        guard let token = secrets.secret(for: Self.notionTokenAccount) else { throw IntegrationError.notConfigured(IntegrationTarget.notion.name) }
-        guard let parent = NotionClient.pageID(from: settings.notionPage) else { throw IntegrationError.invalidNotionPage }
-        let client = NotionClient(token: token, transport: transport)
-        let document = ExportDocument(note: snapshot, options: exportOptions)
-        let page = try await client.createPage(document, parentPageID: parent)
-        if let previous = notionPages[snapshot.id] {
-            do {
-                try await client.archivePage(previous)
-            } catch {
-                // The new page exists; an old one that cannot be archived is only a leftover.
-                Logger.processing.error("Archiving the previous Notion page failed: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-        notionPages[snapshot.id] = page.id
-        saveState()
-        return page.url
-    }
-
-    private func sendToWebhook(_ snapshot: MarkdownExporter.NoteSnapshot) async throws {
-        guard let url = WebhookClient.validatedURL(settings.webhookURL) else {
-            throw settings.webhookURL.isEmpty ? IntegrationError.notConfigured(IntegrationTarget.webhook.name) : IntegrationError.invalidAddress
-        }
-        let payload = WebhookClient.payload(for: snapshot, options: exportOptions)
-        try await WebhookClient(transport: transport).post(payload, to: url, secret: secrets.secret(for: Self.webhookSecretAccount))
-    }
-
-    /// Network targets carry the transcript only if the user wants that.
-    private var exportOptions: MarkdownExporter.Options {
-        MarkdownExporter.Options(includesTranscript: settings.includesTranscript, redactsPersonalData: settings.redactsPersonalData)
-    }
-
     // MARK: - Automatic
 
     /// Sends a note that just became ready to every target set to automatic, one after another.
@@ -240,15 +151,6 @@ public final class IntegrationService {
         } catch {
             Logger.processing.error("Sending to \(target.rawValue, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             events.send(.failed(target, noteID: noteID, message: error.localizedDescription))
-        }
-    }
-
-    private func saveState() {
-        guard let stateURL else { return }
-        do {
-            try JSONEncoder().encode(notionPages).write(to: stateURL, options: .atomic)
-        } catch {
-            Logger.processing.error("Saving the integration state failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

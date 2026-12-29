@@ -1791,16 +1791,6 @@
         }
       }
     },
-    "Der Link enthält keine Seiten-ID." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The link contains no page ID."
-          }
-        }
-      }
-    },
     "Der Name ersetzt „%@“ im ganzen Transkript." : {
       "localizations" : {
         "en" : {
@@ -1817,16 +1807,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export Diagnostic Report…"
-          }
-        }
-      }
-    },
-    "Die Adresse muss mit https:// beginnen (http:// nur für localhost)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The address must start with https:// (http:// only for localhost)."
           }
         }
       }
@@ -2053,26 +2033,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The note is in the Obsidian folder as “%@”."
-          }
-        }
-      }
-    },
-    "Die Notiz wurde als Seite in Notion angelegt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The note was created as a page in Notion."
-          }
-        }
-      }
-    },
-    "Die Notiz wurde an den Webhook übertragen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The note was sent to the webhook."
           }
         }
       }
@@ -2594,32 +2554,12 @@
         }
       }
     },
-    "Fertige Notizen automatisch senden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send finished notes automatically"
-          }
-        }
-      }
-    },
     "Fertige Notizen automatisch sichern" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save finished notes automatically"
-          }
-        }
-      }
-    },
-    "Fertige Notizen werden als JSON (Zusammenfassung, Aufgaben, Markdown, auf Wunsch das Transkript) per POST an diese Adresse übertragen. Mit Geheimnis trägt jede Anfrage die Signatur X-NotifyAI-Signature (HMAC-SHA256 über Zeitstempel und Inhalt)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finished notes are sent to this address as JSON (summary, tasks, Markdown, optionally the transcript) via POST. With a secret, every request carries the signature X-NotifyAI-Signature (HMAC-SHA256 over timestamp and content)."
           }
         }
       }
@@ -2795,16 +2735,6 @@
         }
       }
     },
-    "Geheimnis sichern" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save Secret"
-          }
-        }
-      }
-    },
     "Geladen · %@" : {
       "localizations" : {
         "en" : {
@@ -2915,16 +2845,6 @@
         }
       }
     },
-    "Gilt für Notion und Webhooks; der Obsidian-Ordner erhält immer das Transkript. „Persönliche Daten entfernen“ ersetzt E-Mail-Adressen, Telefonnummern und IBANs, auch in Obsidian." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applies to Notion and webhooks; the Obsidian folder always gets the transcript. “Remove personal data” replaces e-mail addresses, phone numbers and IBANs, in Obsidian too."
-          }
-        }
-      }
-    },
     "Groß- und Kleinschreibung beachten" : {
       "localizations" : {
         "en" : {
@@ -2971,16 +2891,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
-          }
-        }
-      }
-    },
-    "https://…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "https://…"
           }
         }
       }
@@ -3460,16 +3370,6 @@
         }
       }
     },
-    "Lege unter notion.so/profile/integrations eine interne Integration an, kopiere ihren Schlüssel und gib die gewünschte Seite über „Verbindungen“ für sie frei. Notizen werden als Unterseiten angelegt und dabei an Notion übertragen. Der Schlüssel liegt im Schlüsselbund dieses Geräts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create an internal integration at notion.so/profile/integrations, copy its key and share the page you want with it under “Connections”. Notes are created as subpages and are transferred to Notion. The key is stored in this device’s keychain."
-          }
-        }
-      }
-    },
     "Letzte 7 Tage" : {
       "localizations" : {
         "en" : {
@@ -3496,16 +3396,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last 90 Days"
-          }
-        }
-      }
-    },
-    "Link der übergeordneten Seite" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link of the parent page"
           }
         }
       }
@@ -4233,16 +4123,6 @@
         }
       }
     },
-    "Notion" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notion"
-          }
-        }
-      }
-    },
     "Notiz" : {
       "localizations" : {
         "en" : {
@@ -4456,16 +4336,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obsidian"
-          }
-        }
-      }
-    },
-    "Obsidian, Notion und Webhooks" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Obsidian, Notion and webhooks"
           }
         }
       }
@@ -4784,36 +4654,6 @@
         }
       }
     },
-    "Schlüssel" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Key"
-          }
-        }
-      }
-    },
-    "Schlüssel der Integration (ntn_…)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integration key (ntn_…)"
-          }
-        }
-      }
-    },
-    "Schlüssel sichern" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save Key"
-          }
-        }
-      }
-    },
     "Schon während der Aufnahme zusammenfassen" : {
       "localizations" : {
         "en" : {
@@ -4870,26 +4710,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save and Summarize Again"
-          }
-        }
-      }
-    },
-    "Signatur-Geheimnis" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing secret"
-          }
-        }
-      }
-    },
-    "Signatur-Geheimnis (optional)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing secret (optional)"
           }
         }
       }
@@ -5565,16 +5385,6 @@
         }
       }
     },
-    "Transkript mitsenden" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Include transcript"
-          }
-        }
-      }
-    },
     "Transkript und Zusammenfassung" : {
       "localizations" : {
         "en" : {
@@ -5914,16 +5724,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What needs to be done?"
-          }
-        }
-      }
-    },
-    "Webhook" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Webhook"
           }
         }
       }
@@ -6518,6 +6318,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search by meaning, part of the app. Changed: reduced to Latin script, fine-tuned with synthetic questions, converted to Core ML and quantized to 8 bits."
+          }
+        }
+      }
+    },
+    "Notizen in Obsidian sichern" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save notes to Obsidian"
+          }
+        }
+      }
+    },
+    "Ersetzt E-Mail-Adressen, Telefonnummern und IBANs in den gesicherten Dateien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replaces e-mail addresses, phone numbers and IBANs in the saved files."
           }
         }
       }

@@ -46,7 +46,7 @@ extension AppSettings {
             String(localized: "Sprechererkennung: \(String(describing: analysis.speakerDetection)), Ich/Andere aus Quelle: \(String(describing: analysis.speakersFromAudioSource)), Kapitel während der Aufnahme: \(String(describing: analysis.summarizeWhileRecording))", bundle: .module),
             String(localized: "App-Sperre: \(String(describing: privacy.appLockEnabled)), Backup: \(String(describing: privacy.includeInBackup)), Audio behalten: \(storage.audioRetention.rawValue)", bundle: .module),
             String(localized: "Darstellung: \(general.appPresence.rawValue)", bundle: .module),
-            String(localized: "Integrationen: Obsidian \(String(describing: integrations.obsidianBookmark != nil)), Notion \(String(describing: !integrations.notionPage.isEmpty)), Webhook \(String(describing: !integrations.webhookURL.isEmpty))", bundle: .module),
+            String(localized: "Integrationen: Obsidian \(String(describing: integrations.obsidianBookmark != nil))", bundle: .module),
         ]
     }
 }

@@ -96,7 +96,7 @@ extension SampleData {
             ("Me", "What happens after the meeting?"),
             ("Emma", "Someone writes a summary, usually a day later. By then nobody remembers who promised what."),
             ("Me", "If you had a summary right after the call, what would you do with it?"),
-            ("Emma", "Send it to Notion, definitely. And I'd want every point to link back to where it was said."),
+            ("Emma", "Put it in our wiki, definitely. And I'd want every point to link back to where it was said."),
             ("Me", "How important is it that recordings stay on the device?"),
             ("Emma", "Very. Our legal team won't approve anything that uploads customer calls to a cloud service."),
         ])
@@ -109,12 +109,12 @@ extension SampleData {
             outline: [
                 SummaryOutlineItem(title: "Notes today", text: "Someone types into a shared document; decisions get lost."),
                 SummaryOutlineItem(title: "After the meeting", text: "The summary arrives a day later, and nobody remembers who promised what."),
-                SummaryOutlineItem(title: "Notion and sources", text: "Emma wants summaries in Notion, linked to the moment something was said."),
+                SummaryOutlineItem(title: "Wiki and sources", text: "Emma wants summaries in the team wiki, linked to the moment something was said."),
                 SummaryOutlineItem(title: "Privacy", text: "Legal won’t approve uploading customer calls to a cloud service."),
             ],
             source: .appleIntelligence,
             createdAt: createdAt,
-            keywords: ["Interview", "Notion", "Privacy"]
+            keywords: ["Interview", "Wiki", "Privacy"]
         )
         return note
     }

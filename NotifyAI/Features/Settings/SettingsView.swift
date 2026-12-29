@@ -86,7 +86,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable {
         case .summary: String(localized: "Sprachmodell, Vorlagen und Suche")
         case .speakers: String(localized: "Sprechererkennung und gemerkte Stimmen")
         case .labels: String(localized: "Umbenennen, zusammenführen, entfernen")
-        case .integrations: String(localized: "Obsidian, Notion und Webhooks")
+        case .integrations: String(localized: "Notizen in Obsidian sichern")
         case .privacy: String(localized: "App-Sperre, Backups und Speicher")
         }
     }

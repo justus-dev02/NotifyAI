@@ -63,22 +63,6 @@
         }
       }
     },
-    "Integrationen: Obsidian %@, Notion %@, Webhook %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Integrationen: Obsidian %1$@, Notion %2$@, Webhook %3$@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrations: Obsidian %1$@, Notion %2$@, webhook %3$@"
-          }
-        }
-      }
-    },
     "Live-Transkript: %@, Füllwörter entfernen: %@, Vokabular: %lld Begriffe" : {
       "localizations" : {
         "de" : {
@@ -173,6 +157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speaker detection: %1$@, Me/Others from source: %2$@, chapters while recording: %3$@"
+          }
+        }
+      }
+    },
+    "Integrationen: Obsidian %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrations: Obsidian %@"
           }
         }
       }

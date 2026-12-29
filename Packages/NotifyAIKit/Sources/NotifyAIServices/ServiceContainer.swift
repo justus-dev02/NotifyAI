@@ -116,8 +116,7 @@ public final class ServiceContainer {
         speakers = SpeakerDirectory(store: store, detection: speakerDetection)
         transcriptEditor = TranscriptEditor(store: store)
         templates = SummaryTemplates(store: store, processing: processing, settings: settings.analysis)
-        let integrationState = inMemory ? nil : locations.integrationStateURL
-        integrations = IntegrationService(store: store, settings: settings.integrations, processing: processing, stateURL: integrationState)
+        integrations = IntegrationService(store: store, settings: settings.integrations, processing: processing)
         importer = ImportService(store: store, settings: settings, processing: processing)
         library = NoteLibrary(store: store, processing: processing)
         labels = NoteLabels(store: store)

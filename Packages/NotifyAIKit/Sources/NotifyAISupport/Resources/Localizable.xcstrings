@@ -131,16 +131,6 @@
         }
       }
     },
-    "Der Zugangsschlüssel konnte nicht im Schlüsselbund gesichert werden (Fehler %lld)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The key could not be saved in the keychain (error %lld)."
-          }
-        }
-      }
-    },
     "Fasst die wichtigsten Punkte in der Reihenfolge zusammen, in der sie besprochen wurden." : {
       "localizations" : {
         "en" : {

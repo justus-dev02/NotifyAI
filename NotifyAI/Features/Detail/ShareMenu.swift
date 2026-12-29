@@ -101,8 +101,6 @@ struct ShareMenu: View {
     private func confirmation(for target: IntegrationTarget, location: URL?) -> String {
         switch target {
         case .obsidian: String(localized: "Die Notiz liegt als „\(location?.lastPathComponent ?? note.title)“ im Obsidian-Ordner.")
-        case .notion: String(localized: "Die Notiz wurde als Seite in Notion angelegt.")
-        case .webhook: String(localized: "Die Notiz wurde an den Webhook übertragen.")
         }
     }
 }

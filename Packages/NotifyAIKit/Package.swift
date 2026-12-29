@@ -10,7 +10,7 @@
 //         ├─ NotifyAILibrary ─────── use cases of the screens: notes, labels,
 //         │                          collections, templates, speakers, import, app lock
 //         ├─ NotifyAIRecording ───── recording, live transcript, live chapters
-//         ├─ NotifyAIIntegrations ── Obsidian, Notion, webhooks
+//         ├─ NotifyAIIntegrations ── Obsidian
 //         ├─ NotifyAIKnowledge ───── search index, "Notizen fragen", related notes
 //         ├─ NotifyAIExport ──────── Markdown, PDF, Word, subtitles
 //         └─ NotifyAIProcessing ──── the queue: transcription → cleanup → speakers → summary
@@ -136,7 +136,7 @@ let package = Package(
         service("NotifyAIKnowledge", [
             "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAISummarization", "NotifyAISettings", "NotifyAILanguageModels",
         ]),
-        /// Obsidian, Notion and webhooks.
+        /// Notes saved to an Obsidian folder.
         service("NotifyAIIntegrations", [
             "NotifyAICore", "NotifyAIPersistence", "NotifyAISupport", "NotifyAIExport", "NotifyAIProcessing", "NotifyAISettings",
         ]),

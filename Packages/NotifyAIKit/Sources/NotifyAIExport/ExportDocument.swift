@@ -9,7 +9,7 @@ import NotifyAISupport
 
 /// A note as a structured document: the single description of what an export contains.
 ///
-/// Markdown, PDF, Word, Notion and the Obsidian folder all render this document, so every
+/// Markdown, PDF, Word and the Obsidian folder all render this document, so every
 /// format has the same sections in the same order with the same texts. Personal data is
 /// redacted here, once, when the options ask for it.
 public struct ExportDocument: Equatable, Sendable {
