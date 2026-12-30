@@ -42,19 +42,15 @@ xcodebuild -downloadComponent MetalToolchain
 | Bundle-ID | `com.justus.NotifyAI`. Erscheint, nachdem Xcode einmal signiert hat. Sonst unter developer.apple.com → Identifiers anlegen. |
 | SKU | `notifyai` (nur intern sichtbar) |
 
-### 1.4 Website
+### 1.4 Webseiten für Datenschutz und Support
 
-- [ ] Angaben in `website/impressum.html` und `website/datenschutz.html` prüfen. Das Impressum ist in
-      Deutschland Pflicht, die Datenschutzerklärung verlangt Apple. Die App verlinkt beide Seiten
-      (`NotifyAI/Features/Settings/AppLink.swift`); ändert sich die Adresse der Website, dort anpassen.
-- [ ] GitHub → *Settings → Pages → Source: GitHub Actions*. Beim nächsten Push auf `main`, der
-      `website/` ändert, veröffentlicht `.github/workflows/pages.yml` die Seite unter
-      **https://justus-dev02.github.io/NotifyAI/**. Von Hand: *Actions → Website → Run workflow*.
-- [ ] Optional eine eigene Domain (z. B. `notifyai.app`): unter *Settings → Pages → Custom domain*
-      eintragen und beim Domain-Anbieter einen CNAME auf `justus-dev02.github.io` setzen.
+Apple verlangt für iOS und macOS eine öffentliche Datenschutz-URL und eine Support-URL.
 
-Solange noch Platzhalter in `website/` stehen, bricht der Website-Workflow bewusst ab. Ein
-Impressum ohne Anschrift soll nicht online gehen.
+- [ ] Den **Inhalt** von `website/` auf den Webspace von electricitybird.eu in einen neuen Ordner `notifyai` hochladen,
+      samt Unterordner `en`. Danach muss **https://electricitybird.eu/notifyai/en/privacy.html** erreichbar sein.
+- [ ] Nach jeder Änderung an den Rechtstexten `scripts/legal-texts.py` ausführen und neu hochladen. Die App enthält
+      dieselben Texte auf Deutsch und Englisch (Einstellungen → Allgemein), die CI prüft das. Ändert sich die Adresse,
+      `AppLink.swift`, `scripts/legal-texts.py` und `docs/app-store/` anpassen.
 
 ### 1.5 Releases über GitHub Actions (optional)
 
@@ -80,90 +76,27 @@ Primäre Sprache des Eintrags: **English (U.S.)**. Grenzen: Untertitel 30 Zeiche
 Schlüsselwörter 100, Beschreibung 4000. Die Texte können ohne neuen Build geändert werden, der
 Werbetext sogar ohne neue Prüfung.
 
-**Name**
+Name: `NotifyAI`. Alles andere liegt als Datei bereit, z. B. `pbcopy < docs/app-store/en/description-ios.txt`:
 
-> NotifyAI
+| Feld | Datei in `docs/app-store/en/` und `de/` |
+|---|---|
+| Untertitel | `subtitle.txt` |
+| Werbetext | `promotional.txt` |
+| Beschreibung | `description-ios.txt`, `description-macos.txt` |
+| Schlüsselwörter | `keywords.txt` (keine fremden Marken, keine Wörter aus Name und Untertitel) |
 
-**Subtitle** (29 Zeichen)
-
-> Record, transcribe, summarize
-
-**Promotional Text** (153 Zeichen)
-
-> Record meetings, lectures and interviews, read along live and get a summary of how the conversation went – entirely on your device. No account, no cloud.
-
-**Short description** (für Portfolio, Website, Social Media; kein Feld in App Store Connect)
-
-> NotifyAI records conversations and meetings, transcribes them live and turns them into an overview and the course of the conversation – privately, on your iPhone, iPad and Mac.
-
-**Description** (knapp 2000 von 4000 Zeichen)
-
-> NotifyAI turns conversations, meetings, lectures and interviews into searchable notes. Record,
-> read along as the transcript appears, jot down your own notes, and get a summary that shows
-> how the conversation went. Everything happens on your device – your recordings never leave it.
->
-> RECORD AND READ ALONG
-> • Live transcript that appears word by word while you speak
-> • Add your own notes during the recording – each one keeps the moment it was written
-> • Mark important moments with a single tap
-> • Keeps recording in the background, with Live Activity and Dynamic Island
-> • Three speech engines: Apple Speech, Whisper and Parakeet
->
-> SUMMARIES THAT POINT TO THE SOURCE
-> • An overview and the course of the conversation: its parts in order, each with a title and one sentence
-> • Tap any part to jump to the moment it was said
-> • Your own notes flow into the summary
-> • Custom templates with your own sections and instructions
-> • Long recordings of several hours, split into chapters
-> • Summaries with Apple Intelligence, or with an open language model such as Qwen, Llama or Gemma that you download once and run on your device
->
-> ORGANIZE AND FIND
-> • Detects and names speakers, and recognizes voices in later recordings
-> • Ask questions across all your notes – answers cite their sources
-> • Labels, collections and related notes
-> • Correct the transcript and remove filler words
->
-> SHARE
-> • Export as Markdown, PDF, Word and subtitles, optionally anonymized
-> • Save notes to your Obsidian vault
->
-> PRIVATE BY DESIGN
-> No account, no cloud, no ads, no tracking. NotifyAI only goes online when you download a speech
-> or language model. An optional app lock with Face ID keeps
-> your notes private.
->
-> Summaries with Apple Intelligence require a device that supports Apple Intelligence. Without
-> it, NotifyAI creates a simpler, clearly labelled summary, or uses a downloaded language model
-> (iOS 27 or later, on devices with enough memory).
-
-**Description für macOS** (eigenes Feld): derselbe Text, aber statt der Zeile „Keeps recording in the background,
-with Live Activity and Dynamic Island“:
-
-> • Record online meetings: your microphone and the sound of Zoom, Teams, Discord or your browser, kept apart as “Me” and “Others”
-> • Start and control recordings from the menu bar
-
-**Keywords** (97 Zeichen; keine fremden Marken wie „Whisper“ oder „Zoom“, das lehnt Apple ab;
-Wörter aus Name und Untertitel nicht wiederholen)
-
-> transcribe,transcription,meeting,notes,minutes,dictation,lecture,interview,summary,recorder,voice
-
-**What’s New** (Version 1.0.0)
-
-> The first release of NotifyAI. Record, transcribe and summarize – privately, on your device.
-
-**Deutsche Lokalisierung (optional):** In App Store Connect unter *Lokalisierungen → Deutsch*
-hinzufügen, sonst sehen deutsche Nutzer den englischen Eintrag. Die App selbst ist bereits
-zweisprachig.
+„What’s New“ gibt es bei der ersten Version nicht. Deutsch unter *Lokalisierungen* hinzufügen, sonst sehen deutsche
+Nutzer den englischen Eintrag.
 
 **Weitere Felder**
 
 | Feld | Wert |
 |---|---|
-| Support-URL | `https://justus-dev02.github.io/NotifyAI/#support` |
-| Marketing-URL | `https://justus-dev02.github.io/NotifyAI/` |
-| Datenschutzrichtlinien-URL | `https://justus-dev02.github.io/NotifyAI/datenschutz.html` |
+| Support-URL | `https://electricitybird.eu/notifyai/en/#support` (Deutsch: `https://electricitybird.eu/notifyai/#support`) |
+| Marketing-URL (freiwillig) | `https://electricitybird.eu/notifyai/en/` |
+| Datenschutzrichtlinien-URL | `https://electricitybird.eu/notifyai/en/privacy.html` (Deutsch: `https://electricitybird.eu/notifyai/datenschutz.html`) |
 | Kategorie | Produktivität (zweite: Wirtschaft) |
-| Copyright | `2026 <dein Name>` |
+| Copyright | `2026 Justus Schmiernow` |
 | Preis | Kostenlos |
 | Altersfreigabe | Fragebogen: überall „Nein“ / „Keine“ → 4+ |
 | App-Datenschutz | „Daten werden nicht erfasst“. Das stimmt: Der Entwickler erhält keine Daten. |
@@ -172,7 +105,7 @@ zweisprachig.
 **Screenshots** (Pflicht, je Gerätegröße mindestens einer, höchstens zehn):
 
 ```sh
-scripts/screenshots.sh     # → ~/Downloads/NotifyAI-Screenshots
+scripts/screenshots.sh     # → screenshots/
 ```
 
 Das Skript startet die App mit englischer Oberfläche und englischen Beispielnotizen (nur in
@@ -209,8 +142,8 @@ steht in `NotifyAIUITests/ScreenshotTests.swift`, die Notizen in
 6. *Zur Prüfung hinzufügen → Zur Prüfung einreichen.* Die Prüfung dauert meist 1–2 Tage.
    Bei Ablehnung steht der Grund im *Resolution Center*: beheben oder dort antworten, neuen Build
    hochladen, erneut einreichen.
-7. Nach der Freigabe: Veröffentlichung automatisch oder per Klick. Danach in `website/index.html` den
-   App-Store-Button aktivieren (Kommentar dort), committen, pushen.
+7. Nach der Freigabe: Veröffentlichung automatisch oder per Klick. Danach in `website/index.html` und
+   `website/en/index.html` den App-Store-Button aktivieren (Kommentar dort) und beide neu hochladen.
 
 ### Häufige Fehler
 

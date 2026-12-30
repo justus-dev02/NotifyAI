@@ -1,0 +1,39 @@
+NotifyAI macht aus Gesprächen, Meetings, Vorlesungen und Interviews durchsuchbare Notizen. Nimm auf, lies das Transkript live mit, ergänze eigene Notizen und erhalte eine Zusammenfassung, die den Verlauf des Gesprächs zeigt. Alles geschieht auf deinem Gerät. Deine Aufnahmen verlassen es nie.
+
+AUFNEHMEN UND MITLESEN
+• Live-Transkript, das Wort für Wort erscheint, während du sprichst
+• Eigene Notizen während der Aufnahme, jede mit ihrem Zeitpunkt
+• Wichtige Stellen mit einem Klick markieren
+• Online-Meetings aufnehmen: dein Mikrofon und der Ton von Zoom, Teams, Discord oder dem Browser, getrennt als „Ich“ und „Andere“
+• Aufnahmen über die Menüleiste starten und steuern
+• Drei Spracherkennungen zur Wahl: Apple Speech, Whisper und Parakeet
+• Audiodateien, PDFs und Fotos importieren
+
+ZUSAMMENFASSUNGEN MIT BELEG
+• Überblick und Verlauf: die Teile des Gesprächs der Reihe nach, je mit Titel und einem Satz
+• Ein Klick auf einen Teil springt zur Stelle im Transkript
+• Deine eigenen Notizen fließen in die Zusammenfassung ein
+• Eigene Vorlagen mit eigenen Abschnitten und Anweisungen
+• Mehrstündige Aufnahmen, in Kapitel geteilt
+
+ORDNEN UND FINDEN
+• Unterscheidet Sprecher, lässt dich sie benennen und kann ihre Stimmen in späteren Aufnahmen wiedererkennen
+• Stelle Fragen an alle deine Notizen und sieh die Quellen jeder Antwort
+• Labels, Sammlungen und verwandte Notizen
+• Transkript korrigieren und Füllwörter entfernen
+
+TEILEN
+• Export als Markdown, PDF, Word oder Untertitel, auf Wunsch anonymisiert
+• Notizen im Obsidian-Ordner sichern
+
+PRIVAT VON ANFANG AN
+Kein Konto, keine Cloud, keine Werbung, kein Tracking. NotifyAI geht nur ins Internet, um Sprach- und KI-Modelle zu laden. Eine optionale App-Sperre schützt deine Notizen.
+
+GUT ZU WISSEN
+• Zusammenfassungen mit Apple Intelligence brauchen ein Gerät, das Apple Intelligence unterstützt. Ohne sie erstellt NotifyAI eine einfachere, klar gekennzeichnete Zusammenfassung.
+• Statt Apple Intelligence kannst du ein offenes Sprachmodell wie Qwen, Llama oder Gemma laden (ab macOS 27, auf Geräten mit genug Arbeitsspeicher).
+• Transkripte und Zusammenfassungen entstehen automatisch und können Fehler enthalten.
+• Nimm Gespräche bitte nur mit Zustimmung aller Beteiligten auf.
+
+Nutzungsbedingungen: https://electricitybird.eu/notifyai/nutzungsbedingungen.html
+Datenschutzerklärung: https://electricitybird.eu/notifyai/datenschutz.html

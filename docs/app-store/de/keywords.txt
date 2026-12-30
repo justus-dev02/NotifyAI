@@ -1,0 +1,1 @@
+Meeting,Notizen,Transkript,Protokoll,Diktat,Vorlesung,Interview,Diktiergerät,Sprache,Text,offline
