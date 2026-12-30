@@ -12,3 +12,6 @@ build/
 # Swift packages
 .build/
 .swiftpm/
+
+# App-Store-Screenshots (scripts/screenshots.sh)
+/screenshots/

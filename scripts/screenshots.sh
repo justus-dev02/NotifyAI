@@ -6,7 +6,7 @@
 #   scripts/screenshots.sh                 alle Geräte
 #   scripts/screenshots.sh iphone ipad     nur die genannten (iphone, ipad, mac)
 #
-# Ziel ist ~/Downloads/NotifyAI-Screenshots, ein anderer Ordner geht mit SCREENSHOTS_DIR=….
+# Ziel ist screenshots/ im Projekt (nicht in Git), ein anderer Ordner geht mit SCREENSHOTS_DIR=….
 # Für den Mac braucht der Test-Runner die Bedienungshilfen-Berechtigung (siehe README, Bekannte Grenzen);
 # Maus und Tastatur dabei nicht benutzen.
 #
@@ -21,7 +21,7 @@ step() { echo "▸ $*"; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-DEST="${SCREENSHOTS_DIR:-$HOME/Downloads/NotifyAI-Screenshots}"
+DEST="${SCREENSHOTS_DIR:-$ROOT/screenshots}"
 OUT="build/screenshots"
 TARGETS=("$@")
 [[ ${#TARGETS[@]} -gt 0 ]] || TARGETS=(iphone ipad mac)
