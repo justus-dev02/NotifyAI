@@ -11,7 +11,6 @@ Nur der Release-Workflow braucht deinen Mac, weil er mit deinem Apple-Account si
 | `git push` | SwiftLint, ShellCheck, actionlint, Paket-Tests (~15 s) | Hook `.githooks/pre-push` |
 | Push auf `main`, Pull Request | Lint, Veröffentlichungs-Checks, Paket- und Architekturtests, App-Tests auf macOS, UI-Tests auf macOS, iOS-Simulator-Build, Übersetzungen | `.github/workflows/ci.yml` (GitHub-Mac) |
 | Von Hand: Actions → Release | komplette CI, danach `scripts/release.sh` (Upload zu App Store Connect) | `.github/workflows/release.yml` (dein Mac, self-hosted Runner) |
-| Push auf `main`, der `website/` ändert | Website auf GitHub Pages veröffentlichen | `.github/workflows/pages.yml` (GitHub-Linux-Maschine) |
 
 Alle Prüfungen stehen in `scripts/ci.sh`. Lokal laufen sie genau wie in der CI:
 

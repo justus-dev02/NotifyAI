@@ -114,6 +114,30 @@ final class NotifyAIUITests: XCTestCase {
         tap(cancel)
     }
 
+    @MainActor
+    func testSettingsShowLegalPages() throws {
+        let app = makeApp()
+        app.launch()
+        #if os(iOS)
+        tap(app.buttons["Einstellungen"].firstMatch)
+        #else
+        app.typeKey(",", modifierFlags: .command)
+        #endif
+        let general = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allgemein")).firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 5))
+        tap(general)
+        let imprint = app.buttons["Impressum"].firstMatch
+        XCTAssertTrue(imprint.waitForExistence(timeout: 5))
+        tap(imprint)
+        XCTAssertTrue(element("Angaben gemäß § 5 DDG", in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(element("Justus Schmiernow", in: app).exists)
+
+        let screenshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        screenshot.name = "Impressum"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     // MARK: - Accessibility
 
     @MainActor

@@ -6222,6 +6222,16 @@
         }
       }
     },
+    "Nutzungsbedingungen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        }
+      }
+    },
     "Ersetzt E-Mail-Adressen, Telefonnummern und IBANs in den gesicherten Dateien." : {
       "localizations" : {
         "en" : {

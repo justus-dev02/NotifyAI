@@ -130,6 +130,9 @@ dist_checks() {
     cmp -s LICENSE NotifyAI/Licenses/License-NotifyAI.txt \
         || fail "NotifyAI/Licenses/License-NotifyAI.txt weicht von LICENSE ab – bitte LICENSE dorthin kopieren."
 
+    # Impressum, Datenschutz und Nutzungsbedingungen in der App sind dieselben wie auf der Website.
+    python3 scripts/legal-texts.py --check || fail "Rechtstexte in der App sind veraltet (siehe oben)."
+
     # App-Icons: iOS braucht 1024 × 1024 ohne Transparenz, macOS alle Größen aus Contents.json.
     python3 - NotifyAI/Assets.xcassets/AppIcon.appiconset <<'EOF' || fail "App-Icon unvollständig (siehe oben)."
 import json, subprocess, sys
@@ -159,14 +162,14 @@ EOF
 
     # Website: jede lokal verlinkte Datei existiert.
     local ref missing=0
-    for f in website/*.html; do
+    for f in website/*.html website/en/*.html; do
         while read -r ref; do
-            [[ -e "website/${ref%%#*}" ]] || { echo "  $f verweist auf fehlende Datei: $ref" >&2; missing=1; }
+            [[ -e "$(dirname "$f")/${ref%%#*}" ]] || { echo "  $f verweist auf fehlende Datei: $ref" >&2; missing=1; }
         done < <(grep -oE '(href|src)="[^"]+"' "$f" | sed -E 's/^(href|src)="//; s/"$//' | grep -vE '^#|:|/$' || true)
     done
     [[ $missing -eq 0 ]] || fail "Website enthält tote Links."
-    if grep -qE "BITTE AUSFÜLLEN|BITTE-AUSFUELLEN" website/*.html; then
-        echo "  Hinweis: website/ enthält noch Platzhalter (BITTE AUSFÜLLEN). Die Website wird erst veröffentlicht, wenn sie ersetzt sind."
+    if grep -qE "BITTE AUSFÜLLEN|BITTE-AUSFUELLEN" website/*.html website/en/*.html; then
+        fail "website/ enthält noch Platzhalter (BITTE AUSFÜLLEN)."
     fi
     echo "  ok"
 }

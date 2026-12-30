@@ -171,6 +171,11 @@ private struct AboutSettingsSection: View {
             NavigationLink("Lizenzen") {
                 LicensesView()
             }
+            ForEach(LegalDocument.allCases) { document in
+                NavigationLink(document.title) {
+                    LegalView(document: document)
+                }
+            }
             ForEach(AppLink.allCases) { link in
                 if let url = link.url {
                     Link(link.title, destination: url)
