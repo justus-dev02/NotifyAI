@@ -101,7 +101,8 @@ beide Apps und lädt sie zu App Store Connect hoch. Die Mac-App gibt es nur für
 
 ## Architektur
 
-Ausführlich in [docs/Architecture.md](docs/Architecture.md).
+Ausführlich in [docs/Architecture.md](docs/Architecture.md). Ausfälle, Cache-Invalidierung, Datenqualität und Trade-offs:
+[docs/DesignNotes.md](docs/DesignNotes.md).
 
 ```
 Packages/NotifyAIKit/     Lokales Swift Package, vom Compiler erzwungene Schichten
@@ -129,7 +130,7 @@ NotifyAI/
 └── Features/       SwiftUI-Screens und View-Models: Library, Detail, Chat, Tasks, Recording, MenuBar, Settings, Onboarding
 Shared/             Live-Activity-Attribute und -Intents (App + Widget-Extension)
 NotifyAIWidgets/    Widget-Extension (nur iOS): Live Activity der Aufnahme
-docs/               Architecture.md, Quality.md, Performance.md, CI.md
+docs/               Architecture.md, DesignNotes.md, Quality.md, Performance.md, CI.md
 ```
 
 - **Lesen ja, schreiben nein:** Modelle und Store sind für die App lesbar, alle Schreibzugriffe sind `package`.
